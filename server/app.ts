@@ -49,7 +49,9 @@ export function createApp(): Express {
   app.use("/api", generalApiLimiter);
 
   app.use(cookieParser());
-  app.use(express.json({ limit: "10mb" }));
+  // Current binary Data URL payloads are capped below 700 KB; 1 MB leaves overhead
+  // while avoiding a 10 MB per-request JSON parsing budget on every API endpoint.
+  app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: true }));
 
   // Global CSRF verification middleware for state-changing requests
