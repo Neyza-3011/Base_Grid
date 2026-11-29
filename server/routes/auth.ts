@@ -38,6 +38,7 @@ import { getRuntimeMode } from "../runtime-mode";
 
 export const authRouter = Router();
 const MAX_AUTH_TOKEN_LENGTH = 256;
+const MAX_GOOGLE_ID_TOKEN_LENGTH = 16_384;
 const teamService = new TeamService(db);
 
 const isProduction = getRuntimeMode() === "production";
@@ -688,6 +689,23 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       return;
     }
 
+    // Validate optional client-supplied company name before any database writes.
+    // Never coerce arbitrary objects/numbers into persisted tenant names.
+    const rawCompanyName = req.body?.companyName;
+    let companyName: string | undefined;
+    if (rawCompanyName !== undefined && rawCompanyName !== null && rawCompanyName !== "") {
+      if (typeof rawCompanyName !== "string") {
+        res.status(400).json({ detail: "Il nome dell'azienda deve essere una stringa valida." });
+        return;
+      }
+      const trimmedCompanyName = rawCompanyName.trim();
+      if (trimmedCompanyName.length > 0 && (trimmedCompanyName.length < 2 || trimmedCompanyName.length > 100)) {
+        res.status(400).json({ detail: "Il nome dell'azienda deve contenere da 2 a 100 caratteri." });
+        return;
+      }
+      companyName = trimmedCompanyName || undefined;
+    }
+
     // 3. Extract Google ID token from request (reject plain email/fullName)
     const rawIdToken =
       req.body?.credential || req.body?.idToken || req.body?.id_token || req.body?.token;
@@ -699,10 +717,16 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       return;
     }
 
+    const idToken = rawIdToken.trim();
+    if (idToken.length > MAX_GOOGLE_ID_TOKEN_LENGTH) {
+      res.status(400).json({ detail: "Il token Google supera la dimensione massima consentita." });
+      return;
+    }
+
     // 4. Server-side verification using google-auth-library
     let googlePayload;
     try {
-      googlePayload = await verifyGoogleIdToken(rawIdToken.trim(), config.GOOGLE_CLIENT_ID);
+      googlePayload = await verifyGoogleIdToken(idToken, config.GOOGLE_CLIENT_ID);
     } catch (verifyErr: any) {
       res.status(401).json({
         detail: verifyErr.message || "Token Google non valido o non verificabile.",
@@ -733,7 +757,7 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
     const { user } = await db.createGoogleUser({
       email: normalizedEmail,
       fullName: googlePayload.fullName,
-      companyName: req.body?.companyName ? String(req.body.companyName).trim() : undefined,
+      companyName,
     });
 
     if (!user.isActive) {

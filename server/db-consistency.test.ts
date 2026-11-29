@@ -48,6 +48,75 @@ describe("In-memory user creation concurrency contract", () => {
     expect(await db.findUserByEmail(email)).not.toBeNull();
   });
 
+  it("serializes concurrent team invitations against the company's active-user limit", async () => {
+    const db = new DatabaseStore();
+    const { user: owner, company } = await db.createUser({
+      email: `seat-owner-${randomUUID()}@example.test`,
+      fullName: "Seat Limit Owner",
+      password: "TestPassword123!",
+      companyName: "Seat Limit Test",
+    });
+    await db.updateCompany(company.id, { maxUsers: 2 });
+
+    const inviteParams = {
+      companyId: company.id,
+      companyName: company.name,
+      inviterId: owner.id,
+      fullName: "Seat Limit Technician",
+      role: "technician" as const,
+      passwordHash: "test-hash",
+      salt: "test-salt",
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    const results = await Promise.allSettled([
+      db.createTeamMemberWithInvite({ ...inviteParams, email: `seat-a-${randomUUID()}@example.test`, tokenHash: randomUUID() }),
+      db.createTeamMemberWithInvite({ ...inviteParams, email: `seat-b-${randomUUID()}@example.test`, tokenHash: randomUUID() }),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
+    const activeUsers = (await db.getUsersByCompany(company.id)).filter((member) => member.isActive);
+    expect(activeUsers).toHaveLength(2);
+  });
+
+  it("rejects reactivating a team member when the company is already at its active-user limit", async () => {
+    const db = new DatabaseStore();
+    const { user: owner, company } = await db.createUser({
+      email: `seat-reactivation-owner-${randomUUID()}@example.test`,
+      fullName: "Seat Reactivation Owner",
+      password: "TestPassword123!",
+      companyName: "Seat Reactivation Test",
+    });
+    await db.updateCompany(company.id, { maxUsers: 2 });
+
+    const inviteParams = {
+      companyId: company.id,
+      companyName: company.name,
+      inviterId: owner.id,
+      fullName: "Seat Limit Technician",
+      role: "technician" as const,
+      passwordHash: "test-hash",
+      salt: "test-salt",
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    const first = await db.createTeamMemberWithInvite({
+      ...inviteParams,
+      email: `seat-first-${randomUUID()}@example.test`,
+      tokenHash: randomUUID(),
+    });
+    await db.updateTeamMember(first.user.id, company.id, { isActive: false }, { incrementAuthVersion: true });
+    await db.createTeamMemberWithInvite({
+      ...inviteParams,
+      email: `seat-second-${randomUUID()}@example.test`,
+      tokenHash: randomUUID(),
+    });
+
+    await expect(
+      db.updateTeamMember(first.user.id, company.id, { isActive: true }, { incrementAuthVersion: true }),
+    ).rejects.toThrow(/limite utenti raggiunto/i);
+    expect((await db.getUserByIdAndCompany(first.user.id, company.id))?.isActive).toBe(false);
+  });
+
   it("reuses the same Google user for concurrent sign-ins with the same normalized email", async () => {
     const db = new DatabaseStore();
     const email = `google-race-${randomUUID()}@example.test`;

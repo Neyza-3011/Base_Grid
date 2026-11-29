@@ -982,7 +982,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
           address: "",
           defaultHourlyRate: 50,
           reportFooterNotes: "Servizi di manutenzione e installazione.",
-          stripeSubscriptionStatus: "Attivo (Piano Google OAuth)",
+          stripeSubscriptionStatus: "Non configurato",
           maxUsers: 5,
           featurePdfExport: true,
           createdAt: now,
@@ -1931,6 +1931,27 @@ export class PostgresAdapter implements IDatabaseAdapter {
       const now = new Date().toISOString();
       const normalized = normalizeEmail(params.email);
 
+      // Serialize seat allocation per tenant so concurrent invitations cannot exceed maxUsers.
+      const companyResult = await client.query(
+        'SELECT id, "maxUsers" FROM companies WHERE id = $1 FOR UPDATE',
+        [params.companyId],
+      );
+      if (!companyResult.rows[0]) throw new NotFoundError("Azienda non trovata.");
+      const rawMaxUsers = companyResult.rows[0].maxUsers;
+      if (rawMaxUsers !== null && rawMaxUsers !== undefined) {
+        const maxUsers = Number(rawMaxUsers);
+        if (!Number.isSafeInteger(maxUsers) || maxUsers < 1) {
+          throw new ConflictError("Il limite utenti dell'azienda non è configurato correttamente.");
+        }
+        const activeUsersResult = await client.query(
+          'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND "isActive" = true AND role <> \'superadmin\'',
+          [params.companyId],
+        );
+        if (Number(activeUsersResult.rows[0]?.count ?? 0) >= maxUsers) {
+          throw new ConflictError("Limite utenti raggiunto per questa azienda.");
+        }
+      }
+
       // Check if user already exists
       const existing = await client.query("SELECT id FROM users WHERE email = $1 LIMIT 1", [normalized]);
       if (existing.rowCount && existing.rowCount > 0) {
@@ -2041,15 +2062,16 @@ export class PostgresAdapter implements IDatabaseAdapter {
     }
 
     return this.withTransaction(async (client) => {
-      const guardAdminInvariant = updates.role !== undefined || updates.isActive === false;
-      if (guardAdminInvariant) {
-        // Serialize role/deactivation changes per tenant so concurrent requests cannot
-        // both pass a stale "another active admin exists" check.
+      const guardTenantMutation = updates.role !== undefined || updates.isActive !== undefined;
+      let companyMaxUsers: unknown = null;
+      if (guardTenantMutation) {
+        // Serialize role, activation, and deactivation mutations per tenant.
         const companyResult = await client.query(
-          "SELECT id FROM companies WHERE id = $1 FOR UPDATE",
+          'SELECT id, "maxUsers" FROM companies WHERE id = $1 FOR UPDATE',
           [companyId],
         );
         if (!companyResult.rows[0]) return null;
+        companyMaxUsers = companyResult.rows[0].maxUsers;
       }
 
       const existingResult = await client.query(
@@ -2058,6 +2080,20 @@ export class PostgresAdapter implements IDatabaseAdapter {
       );
       if (!existingResult.rows[0]) return null;
       const existing = mapUserRow(existingResult.rows[0]);
+
+      if (updates.isActive === true && !existing.isActive && companyMaxUsers !== null && companyMaxUsers !== undefined) {
+        const maxUsers = Number(companyMaxUsers);
+        if (!Number.isSafeInteger(maxUsers) || maxUsers < 1) {
+          throw new ConflictError("Il limite utenti dell'azienda non è configurato correttamente.");
+        }
+        const activeUsersResult = await client.query(
+          'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND "isActive" = true AND role <> \'superadmin\' AND id <> $2',
+          [companyId, userId],
+        );
+        if (Number(activeUsersResult.rows[0]?.count ?? 0) >= maxUsers) {
+          throw new ConflictError("Limite utenti raggiunto per questa azienda.");
+        }
+      }
 
       const nextRole = updates.role ?? existing.role;
       const nextIsActive = updates.isActive ?? existing.isActive;
