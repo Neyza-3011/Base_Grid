@@ -925,15 +925,18 @@ export class DatabaseStore implements IDatabaseAdapter {
 
     const company = this.companies.get(params.companyId);
     if (!company) throw new NotFoundError("Azienda non trovata.");
-    const maxUsers = company.maxUsers;
-    if (!Number.isSafeInteger(maxUsers) || maxUsers < 1) {
-      throw new ConflictError("Il limite utenti dell'azienda non è configurato correttamente.");
-    }
-    const activeUsers = Array.from(this.users.values()).filter(
-      (user) => user.companyId === params.companyId && user.isActive && user.role !== "superadmin",
-    ).length;
-    if (activeUsers >= maxUsers) {
-      throw new ConflictError("Limite utenti raggiunto per questa azienda.");
+    const rawMaxUsers = company.maxUsers as number | null | undefined;
+    if (rawMaxUsers !== null && rawMaxUsers !== undefined) {
+      const maxUsers = Number(rawMaxUsers);
+      if (!Number.isSafeInteger(maxUsers) || maxUsers < 1) {
+        throw new ConflictError("Il limite utenti dell'azienda non è configurato correttamente.");
+      }
+      const activeUsers = Array.from(this.users.values()).filter(
+        (user) => user.companyId === params.companyId && user.isActive && user.role !== "superadmin",
+      ).length;
+      if (activeUsers >= maxUsers) {
+        throw new ConflictError("Limite utenti raggiunto per questa azienda.");
+      }
     }
 
     const now = new Date().toISOString();
@@ -1004,15 +1007,18 @@ export class DatabaseStore implements IDatabaseAdapter {
 
     if (updates.isActive === true && !user.isActive) {
       const company = this.companies.get(companyId);
-      const maxUsers = company?.maxUsers;
-      if (!Number.isSafeInteger(maxUsers) || (maxUsers as number) < 1) {
-        throw new ConflictError("Il limite utenti dell'azienda non è configurato correttamente.");
-      }
-      const activeUsers = Array.from(this.users.values()).filter(
-        (candidate) => candidate.companyId === companyId && candidate.isActive && candidate.role !== "superadmin",
-      ).length;
-      if (activeUsers >= (maxUsers as number)) {
-        throw new ConflictError("Limite utenti raggiunto per questa azienda.");
+      const rawMaxUsers = company?.maxUsers as number | null | undefined;
+      if (rawMaxUsers !== null && rawMaxUsers !== undefined) {
+        const maxUsers = Number(rawMaxUsers);
+        if (!Number.isSafeInteger(maxUsers) || maxUsers < 1) {
+          throw new ConflictError("Il limite utenti dell'azienda non è configurato correttamente.");
+        }
+        const activeUsers = Array.from(this.users.values()).filter(
+          (candidate) => candidate.companyId === companyId && candidate.isActive && candidate.role !== "superadmin",
+        ).length;
+        if (activeUsers >= maxUsers) {
+          throw new ConflictError("Limite utenti raggiunto per questa azienda.");
+        }
       }
     }
 
