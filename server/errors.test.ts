@@ -144,7 +144,7 @@ describe("Application Error Model (server/errors.ts)", () => {
     expect(loggedCalls).toContain("[ServerError]");
 
     // Client-controlled validation messages must not be copied into logs.
-    const untrustedMessage = "Stato non valido\\n[ServerError] forged entry";
+    const untrustedMessage = "Stato non valido\n[ServerError] forged entry";
     listSpy.mockImplementationOnce(() => {
       throw new BadRequestError(untrustedMessage);
     });
@@ -154,7 +154,7 @@ describe("Application Error Model (server/errors.ts)", () => {
     expect(clientErrorRes.status).toBe(400);
     expect(clientErrorRes.body.detail).toBe(untrustedMessage);
 
-    const allLoggedCalls = consoleErrorSpy.mock.calls.map((call) => call.join(" ")).join("\\n");
+    const allLoggedCalls = consoleErrorSpy.mock.calls.map((call) => call.join(" ")).join("\n");
     expect(allLoggedCalls).not.toContain(untrustedMessage);
     expect(allLoggedCalls).not.toContain("[ServerError] forged entry");
     expect(allLoggedCalls).toContain("[ClientError] BadRequestError: Request rejected (status 400)");
