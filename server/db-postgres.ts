@@ -24,7 +24,7 @@ import {
   CreateAdminAuditEventInput,
 } from "./types";
 import { tokenStore } from "./token-store";
-import { BadRequestError, ForbiddenError } from "./errors";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { hashPassword } from "./security";
 import { getRuntimeMode } from "./runtime-mode";
 import { getPostgresConnectionOptions } from "./postgres-connection-options";
@@ -1417,11 +1417,21 @@ export class PostgresAdapter implements IDatabaseAdapter {
       // one transaction so a stale service-level preflight cannot race the status change.
       return this.withTransaction(async (client) => {
         const interventionResult = await client.query(
-          `SELECT status FROM interventions WHERE id = $1 AND "companyId" = $2 FOR UPDATE`,
+          `SELECT status, "customerId", "locationId" FROM interventions WHERE id = $1 AND "companyId" = $2 FOR UPDATE`,
           [newReport.interventionId, companyId],
         );
-        if (interventionResult.rows[0]?.status === "fatturato") {
+        const lockedIntervention = interventionResult.rows[0];
+        if (!lockedIntervention) {
+          throw new NotFoundError("Intervento non trovato o non accessibile.");
+        }
+        if (lockedIntervention.status === "fatturato") {
           throw new BadRequestError("Non è possibile creare un rapportino per un intervento già fatturato.");
+        }
+        if (
+          (newReport.customerId != null && newReport.customerId !== lockedIntervention.customerId) ||
+          (newReport.locationId != null && newReport.locationId !== lockedIntervention.locationId)
+        ) {
+          throw new ConflictError("L'intervento è cambiato durante la creazione del rapportino. Ricarica e riprova.");
         }
         await client.query(insertSql, insertParams);
         return newReport;

@@ -173,6 +173,41 @@ describe("P1.7 Database Contract & Atomic Report Deletion with Intervention Regr
       expect(await store.getReportsByCompany(companyA)).toHaveLength(0);
     });
 
+    it("3c. rejects linked reports whose supplied customer or location no longer matches the intervention", async () => {
+      const intervention = await store.createIntervention(companyA, {
+        customerId: "cust-original",
+        locationId: "loc-original",
+        description: "Intervento con relazioni originali",
+        createdBy: "usr-a",
+        updatedBy: "usr-a",
+      });
+      const reportData = {
+        date: "2026-11-29",
+        time: "07:00",
+        workHours: 1,
+        travelHours: 0,
+        status: "submitted" as const,
+        interventionId: intervention.id,
+      };
+
+      await expect(
+        store.createReport(companyA, {
+          ...reportData,
+          customerId: "cust-stale",
+          locationId: "loc-original",
+        }),
+      ).rejects.toThrow(/intervento è cambiato durante la creazione del rapportino/i);
+      await expect(
+        store.createReport(companyA, {
+          ...reportData,
+          customerId: "cust-original",
+          locationId: "loc-stale",
+        }),
+      ).rejects.toThrow(/intervento è cambiato durante la creazione del rapportino/i);
+
+      expect(await store.getReportsByCompany(companyA)).toHaveLength(0);
+    });
+
     // 4. Regression to 'verificato' when linked intervention is 'pronto_per_fatturazione'
     it("4. regresses linked intervention from 'pronto_per_fatturazione' to 'verificato' when report is deleted", async () => {
       const int = await store.createIntervention(companyA, {

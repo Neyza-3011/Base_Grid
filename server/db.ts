@@ -21,7 +21,7 @@ import {
 } from "./types";
 import { hashPassword, normalizeEmail } from "./security";
 import { tokenStore } from "./token-store";
-import { BadRequestError, ForbiddenError } from "./errors";
+import { BadRequestError, ConflictError, ForbiddenError } from "./errors";
 import { config, ServerConfig } from "./config";
 import { getRuntimeMode } from "./runtime-mode";
 import { IDatabaseAdapter, TransactionClient, PostgresAdapter, DeleteReportWithRegressionResult, UpdateDraftReportResult } from "./db-postgres";
@@ -523,6 +523,12 @@ export class DatabaseStore implements IDatabaseAdapter {
       }
       if (intervention.status === "fatturato") {
         throw new BadRequestError("Non è possibile creare un rapportino per un intervento già fatturato.");
+      }
+      if (
+        (data.customerId != null && data.customerId !== intervention.customerId) ||
+        (data.locationId != null && data.locationId !== intervention.locationId)
+      ) {
+        throw new ConflictError("L'intervento è cambiato durante la creazione del rapportino. Ricarica e riprova.");
       }
     }
 
