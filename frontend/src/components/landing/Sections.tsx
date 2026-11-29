@@ -1,4 +1,3 @@
-import { trackAnalyticsEvent } from "@/lib/analytics";
 import {
   Check,
   ClipboardList,
@@ -227,7 +226,6 @@ export function Support() {
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
               <a
                 href="mailto:supporto@rapportini.app"
-                onClick={() => trackAnalyticsEvent("contact_click")}
                 className="h-12 px-6 rounded-full bg-white text-slate-900 font-medium hover:bg-white/90 active:scale-95 transition"
               >
                 Contatta il supporto

@@ -1,10 +1,6 @@
 export type AnalyticsConsent = "accepted" | "rejected" | null;
 export type BaseGridAnalyticsEvent =
-  | "login_start"
-  | "sign_up_start"
-  | "login"
-  | "sign_up"
-  | "contact_click";
+  "login_start" | "sign_up_start" | "login" | "sign_up";
 
 const GTM_CONTAINER_ID = "GTM-WG2JP3NB";
 const CONSENT_STORAGE_KEY = "basegrid_analytics_consent";
@@ -66,6 +62,27 @@ function ensureGtagQueue(): void {
   }
 }
 
+function clearGoogleAnalyticsCookies(): void {
+  const cookieNames = document.cookie
+    .split(";")
+    .map((cookie) => cookie.split("=")[0]?.trim())
+    .filter(
+      (name): name is string =>
+        Boolean(
+          name &&
+            (/^_ga(?:_|$)/.test(name) ||
+              /^_gid$/.test(name) ||
+              /^_gat(?:_|$)/.test(name) ||
+              /^_gac_/.test(name)),
+        ),
+    );
+
+  for (const name of cookieNames) {
+    document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax`;
+    document.cookie = `${name}=; Max-Age=0; Path=/; Domain=${window.location.hostname}; SameSite=Lax`;
+  }
+}
+
 export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>): void {
   consentGrantedInMemory = consent === "accepted";
 
@@ -79,22 +96,30 @@ export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>): v
 
   if (consent === "rejected") {
     window.gtag?.("consent", "update", CONSENT_DENIED);
+    clearGoogleAnalyticsCookies();
     return;
   }
 
+  // Do not load the analytics container on routes that are not in the tracking allow-list.
+  if (!getAnalyticsPage(window.location.pathname)) return;
+
+  const scriptAlreadyAdded = Boolean(document.querySelector('script[data-basegrid-gtm="true"]'));
   ensureGtagQueue();
+
+  if (scriptAlreadyAdded) {
+    window.gtag?.("consent", "update", CONSENT_GRANTED);
+    return;
+  }
+
   window.gtag?.("consent", "default", CONSENT_DENIED);
   window.gtag?.("consent", "update", CONSENT_GRANTED);
-
-  if (!document.querySelector('script[data-basegrid-gtm="true"]')) {
-    // Match GTM's canonical bootstrap event so container initialization triggers fire.
-    window.dataLayer?.push({ "gtm.start": Date.now(), event: "gtm.js" });
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`;
-    script.dataset.basegridGtm = "true";
-    document.head.appendChild(script);
-  }
+  // Match GTM's canonical bootstrap event so container initialization triggers fire.
+  window.dataLayer?.push({ "gtm.start": Date.now(), event: "gtm.js" });
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`;
+  script.dataset.basegridGtm = "true";
+  document.head.appendChild(script);
 }
 
 export function trackAnalyticsPageView(pathname: string): void {
@@ -102,7 +127,12 @@ export function trackAnalyticsPageView(pathname: string): void {
   if (!consentGrantedInMemory && getStoredAnalyticsConsent() !== "accepted") return;
 
   const page = getAnalyticsPage(pathname);
-  if (!page || !window.dataLayer) return;
+  if (!page) return;
+
+  if (!window.dataLayer || !document.querySelector('script[data-basegrid-gtm="true"]')) {
+    setAnalyticsConsent("accepted");
+  }
+  if (!window.dataLayer) return;
 
   // Deliberately omit query strings, hashes, dynamic IDs, referrers and form data.
   window.dataLayer.push({
