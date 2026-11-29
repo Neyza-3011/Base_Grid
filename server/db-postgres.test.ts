@@ -45,6 +45,77 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
     };
   });
 
+  it("rejects a team invitation when PostgreSQL reports the company seat limit is reached", async () => {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (sql === "BEGIN" || sql === "ROLLBACK") return { rowCount: 0, rows: [] };
+      if (sql.includes('SELECT id, "maxUsers" FROM companies WHERE id = $1 FOR UPDATE')) {
+        return { rowCount: 1, rows: [{ id: "company-alpha", maxUsers: 1 }] };
+      }
+      if (sql.includes('SELECT COUNT(*)::int AS count FROM users')) {
+        return { rowCount: 1, rows: [{ count: 1 }] };
+      }
+      return { rowCount: 0, rows: [] };
+    });
+
+    const adapter = new PostgresAdapter(mockPool);
+    await expect(adapter.createTeamMemberWithInvite({
+      companyId: "company-alpha",
+      companyName: "Alpha",
+      inviterId: "owner-alpha",
+      email: "seat-limit@example.test",
+      fullName: "Seat Limit User",
+      role: "technician",
+      passwordHash: "test-hash",
+      salt: "test-salt",
+      tokenHash: "seat-limit-token-hash",
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    })).rejects.toThrow(/limite utenti raggiunto/i);
+
+    expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+    expect(mockClient.query.mock.calls.some(([sql]) => sql.includes("INSERT INTO users"))).toBe(false);
+  });
+
+  it("rejects reactivating a PostgreSQL team member when the company seat limit is reached", async () => {
+    const inactiveUser = {
+      id: "usr-seat-inactive",
+      email: "seat-inactive@example.test",
+      fullName: "Inactive Technician",
+      role: "technician",
+      companyId: "company-alpha",
+      companyName: "Alpha",
+      passwordHash: "hash",
+      salt: "salt",
+      isActive: false,
+      provider: "local",
+      emailConfirmed: true,
+      phoneNumber: "",
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      authVersion: 0,
+    };
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (sql === "BEGIN" || sql === "ROLLBACK") return { rowCount: 0, rows: [] };
+      if (sql.includes('SELECT id, "maxUsers" FROM companies WHERE id = $1 FOR UPDATE')) {
+        return { rowCount: 1, rows: [{ id: "company-alpha", maxUsers: 1 }] };
+      }
+      if (sql.includes('SELECT * FROM users WHERE id = $1 AND "companyId" = $2 FOR UPDATE')) {
+        return { rowCount: 1, rows: [inactiveUser] };
+      }
+      if (sql.includes('SELECT COUNT(*)::int AS count FROM users')) {
+        return { rowCount: 1, rows: [{ count: 1 }] };
+      }
+      return { rowCount: 0, rows: [] };
+    });
+
+    const adapter = new PostgresAdapter(mockPool);
+    await expect(
+      adapter.updateTeamMember("usr-seat-inactive", "company-alpha", { isActive: true }),
+    ).rejects.toThrow(/limite utenti raggiunto/i);
+
+    expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+    expect(mockClient.query.mock.calls.some(([sql]) => sql.startsWith("UPDATE users SET"))).toBe(false);
+  });
+
   it("rejects a Google sign-in race when the winning email belongs to a local account", async () => {
     const localUser = {
       id: "usr-local-race",
@@ -1241,6 +1312,27 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
         const rawUuid = cid.replace("comp-", "");
         expect(rawUuid).toMatch(UUID_REGEX);
       }
+    });
+
+    it("does not claim a Stripe subscription for a newly created Google OAuth company", async () => {
+      const adapter = new PostgresAdapter(mockPool);
+      mockClient.query.mockImplementation(async (sql: string) => {
+        if (sql === "BEGIN" || sql === "COMMIT") return { rowCount: 0, rows: [] };
+        if (sql.includes("SELECT * FROM users WHERE email")) return { rowCount: 0, rows: [] };
+        if (sql.includes("INSERT INTO companies") || sql.includes("INSERT INTO users")) return { rowCount: 1, rows: [] };
+        return { rowCount: 0, rows: [] };
+      });
+
+      const result = await adapter.createGoogleUser({
+        email: "oauth-plan@example.test",
+        fullName: "OAuth User",
+        companyName: "OAuth Test Company",
+      });
+
+      expect(result.company.stripeSubscriptionStatus).toBe("Non configurato");
+      expect(result.company.featurePdfExport).toBe(true);
+      const companyInsert = mockClient.query.mock.calls.find(([sql]) => sql.includes("INSERT INTO companies"));
+      expect(companyInsert?.[1]).toContain("Non configurato");
     });
 
     it("generates collision-resistant UUIDs for concurrent Google user creations", async () => {

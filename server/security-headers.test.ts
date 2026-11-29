@@ -67,10 +67,24 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
       expect(res.headers["x-frame-options"]).toBe("DENY");
       expect(res.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
       expect(res.headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+      expect(res.headers["cache-control"]).toBe("no-store");
+      expect(res.headers["pragma"]).toBe("no-cache");
+      expect(res.headers["expires"]).toBe("0");
       // HSTS must not be set in development / test
       expect(res.headers["strict-transport-security"]).toBeUndefined();
       // X-Powered-By must be removed
       expect(res.headers["x-powered-by"]).toBeUndefined();
+    });
+
+    it("rejects JSON API bodies above the configured 1 MB parser limit", async () => {
+      process.env.NODE_ENV = "test";
+      const app = createApp();
+
+      const res = await request(app)
+        .post("/api/v1/auth/google")
+        .send({ credential: "x".repeat(1_100_000) });
+
+      expect(res.status).toBe(413);
     });
 
     it("ensures /health responds normally and includes security headers without HSTS in development", async () => {
