@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X, Mail, Lock, User, Building2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { loginUser, signupUser, requestPasswordReset, googleAuthUser } from "@/lib/auth";
 import { GoogleAuthButton, googleAuthConfigured } from "./GoogleAuthButton";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 export function AuthModal({
   open,
@@ -22,11 +23,24 @@ export function AuthModal({
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
+  const previousTrackedMode = useRef<"login" | "signup" | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
   }, [open]);
+
+  useEffect(() => {
+    if (!open || mode === "forgot") {
+      previousTrackedMode.current = null;
+      return;
+    }
+
+    if (previousTrackedMode.current !== mode) {
+      trackAnalyticsEvent(mode === "signup" ? "sign_up_start" : "login_start");
+      previousTrackedMode.current = mode;
+    }
+  }, [open, mode]);
 
   if (!open) return null;
 
@@ -38,6 +52,7 @@ export function AuthModal({
       if (mode === "login") {
         const res = await loginUser(email, password);
         if (res.success && res.user) {
+          trackAnalyticsEvent("login");
           toast.success(`Accesso effettuato! Benvenuto ${res.user.fullName}`);
           onClose();
           navigate({ to: "/dashboard" });
@@ -47,12 +62,14 @@ export function AuthModal({
       } else if (mode === "signup") {
         const res = await signupUser(email, password, fullName, companyName);
         if (res.success && res.verificationRequired) {
+          trackAnalyticsEvent("sign_up");
           toast.success(
             res.message || "Controlla la tua email per verificare l'account prima di accedere.",
           );
           onClose();
           onSwitch("login");
         } else if (res.success && res.user) {
+          trackAnalyticsEvent("sign_up");
           toast.success("Account registrato.");
           onClose();
           navigate({ to: "/dashboard" });
@@ -91,6 +108,7 @@ export function AuthModal({
         intent === "signup" ? companyName.trim() : undefined,
       );
       if (res.success && res.user) {
+        trackAnalyticsEvent(intent === "signup" ? "sign_up" : "login");
         toast.success(
           intent === "signup"
             ? "Registrazione con Google completata."
