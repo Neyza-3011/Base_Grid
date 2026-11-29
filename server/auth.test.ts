@@ -3139,6 +3139,26 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       verifyIdTokenSpy?.mockRestore();
     });
 
+    it("rejects malformed or oversized companyName before creating a Google account", async () => {
+      const createGoogleUserSpy = vi.spyOn(db, "createGoogleUser");
+      try {
+        for (const companyName of [{ nested: "object" }, 42, "A", "X".repeat(101)]) {
+          const res = await apiRequest("/api/v1/auth/google", {
+            method: "POST",
+            body: {
+              credential: "valid-google-id-token",
+              companyName,
+            },
+          });
+          expect(res.status).toBe(400);
+          expect(res.body.detail).toMatch(/nome dell'azienda/i);
+        }
+        expect(createGoogleUserSpy).not.toHaveBeenCalled();
+      } finally {
+        createGoogleUserSpy.mockRestore();
+      }
+    });
+
     it("rejects Google auth requests missing ID token / credential with 400", async () => {
       const res = await apiRequest("/api/v1/auth/google", {
         method: "POST",
