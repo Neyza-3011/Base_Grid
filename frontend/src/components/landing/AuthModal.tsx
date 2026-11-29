@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { X, Mail, Lock, User, Building2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
-import { loginUser, signupUser, requestPasswordReset, googleAuthUser, googleAuthConfigured } from "@/lib/auth";
+import {
+  loginUser,
+  signupUser,
+  requestPasswordReset,
+  googleAuthUser,
+  googleAuthConfigured,
+} from "@/lib/auth";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 
