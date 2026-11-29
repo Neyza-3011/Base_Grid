@@ -316,7 +316,7 @@ export class DatabaseStore implements IDatabaseAdapter {
       serviceCategories: [],
       locale: "it-IT",
       timeZone: "Europe/Rome",
-      stripeSubscriptionStatus: "Attivo (Piano Google OAuth)",
+      stripeSubscriptionStatus: "Non configurato",
       maxUsers: 5,
       featurePdfExport: true,
       createdAt: now,
