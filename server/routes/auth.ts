@@ -775,13 +775,24 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       return;
     }
 
-    // 6. Only the explicit signup intent may create a Google-backed account.
-    // Login is allowed only for an existing Google-provider account.
-    const { user } = await db.createGoogleUser({
-      email: normalizedEmail,
-      fullName: googlePayload.fullName,
-      companyName: intent === "signup" ? companyName : undefined,
-    });
+    // 6. Only signup calls the create adapter. Login reuses the already-found
+    // Google user, so a race cannot turn a login request into account creation.
+    let user = existingUser;
+    if (intent === "signup") {
+      const created = await db.createGoogleUser({
+        email: normalizedEmail,
+        fullName: googlePayload.fullName,
+        companyName,
+      });
+      user = created.user;
+    }
+
+    if (!user) {
+      res.status(404).json({
+        detail: "Non esiste un account BaseGrid associato a questo account Google. Registrati prima.",
+      });
+      return;
+    }
 
     if (!user.isActive) {
       res.status(401).json({ detail: "Account disattivato." });
