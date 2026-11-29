@@ -3146,6 +3146,7 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
           const res = await apiRequest("/api/v1/auth/google", {
             method: "POST",
             body: {
+              intent: "signup",
               credential: "valid-google-id-token",
               companyName,
             },
@@ -3246,7 +3247,9 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       const res = await apiRequest("/api/v1/auth/google", {
         method: "POST",
         body: {
+          intent: "signup",
           credential: "valid-google-id-token",
+          companyName: "Rossi Impianti",
         },
       });
 
@@ -3276,10 +3279,62 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       expect(record?.status).toBe("active");
     });
 
+    it("rejects Google login for an unknown account without creating a user", async () => {
+      const createGoogleUserSpy = vi.spyOn(db, "createGoogleUser");
+      try {
+        const res = await apiRequest("/api/v1/auth/google", {
+          method: "POST",
+          body: { intent: "login", credential: "valid-google-id-token" },
+        });
+
+        expect(res.status).toBe(404);
+        expect(res.body.detail).toMatch(/registrati prima/i);
+        expect(createGoogleUserSpy).not.toHaveBeenCalled();
+        expect(await db.findUserByEmail("google.contractor@gmail.com")).toBeNull();
+        expect(res.setCookieHeaders.some((c) => c.startsWith("access_token="))).toBe(false);
+      } finally {
+        createGoogleUserSpy.mockRestore();
+      }
+    });
+
+    it("requires a company name for Google sign-up before creating a user", async () => {
+      const createGoogleUserSpy = vi.spyOn(db, "createGoogleUser");
+      try {
+        const res = await apiRequest("/api/v1/auth/google", {
+          method: "POST",
+          body: { intent: "signup", credential: "valid-google-id-token" },
+        });
+
+        expect(res.status).toBe(400);
+        expect(res.body.detail).toMatch(/nome dell'azienda è obbligatorio/i);
+        expect(createGoogleUserSpy).not.toHaveBeenCalled();
+        expect(await db.findUserByEmail("google.contractor@gmail.com")).toBeNull();
+      } finally {
+        createGoogleUserSpy.mockRestore();
+      }
+    });
+
+    it("rejects a verified Google token when the client omits login/signup intent", async () => {
+      const createGoogleUserSpy = vi.spyOn(db, "createGoogleUser");
+      try {
+        const res = await apiRequest("/api/v1/auth/google", {
+          method: "POST",
+          body: { credential: "valid-google-id-token", companyName: "Rossi Impianti" },
+        });
+
+        expect(res.status).toBe(400);
+        expect(res.body.detail).toMatch(/specifica se vuoi accedere o registrarti/i);
+        expect(createGoogleUserSpy).not.toHaveBeenCalled();
+      } finally {
+        createGoogleUserSpy.mockRestore();
+      }
+    });
+
     it("rejects automatic linking/takeover when email belongs to existing local account (409 Conflict)", async () => {
       const res = await apiRequest("/api/v1/auth/google", {
         method: "POST",
         body: {
+          intent: "login",
           credential: "local-collision-token", // email: admin@rossi.it (local account)
         },
       });
@@ -3308,7 +3363,7 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
 
       const res = await apiRequest("/api/v1/auth/google", {
         method: "POST",
-        body: { credential: "valid-existing-google-token" },
+        body: { intent: "login", credential: "valid-existing-google-token" },
       });
 
       expect(res.status).toBe(403);
@@ -3321,7 +3376,7 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       // 1. First login/registration
       const res1 = await apiRequest("/api/v1/auth/google", {
         method: "POST",
-        body: { credential: "valid-existing-google-token" },
+        body: { intent: "signup", credential: "valid-existing-google-token", companyName: "Existing Google Co" },
       });
       expect(res1.status).toBe(200);
       const userId1 = res1.body.id;
@@ -3329,7 +3384,7 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       // 2. Second login with valid Google token for same user
       const res2 = await apiRequest("/api/v1/auth/google", {
         method: "POST",
-        body: { credential: "valid-existing-google-token" },
+        body: { intent: "login", credential: "valid-existing-google-token" },
       });
       expect(res2.status).toBe(200);
       expect(res2.body.id).toBe(userId1);
