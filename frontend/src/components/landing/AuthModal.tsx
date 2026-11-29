@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X, Mail, Lock, User, KeyRound, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { loginUser, signupUser, requestPasswordReset } from "@/lib/auth";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 export function AuthModal({
   open,
@@ -19,7 +20,20 @@ export function AuthModal({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const previousTrackedMode = useRef<"login" | "signup" | null>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!open || mode === "forgot") {
+      previousTrackedMode.current = null;
+      return;
+    }
+
+    if (previousTrackedMode.current !== mode) {
+      trackAnalyticsEvent(mode === "signup" ? "sign_up_start" : "login_start");
+      previousTrackedMode.current = mode;
+    }
+  }, [open, mode]);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -35,6 +49,7 @@ export function AuthModal({
       if (mode === "login") {
         const res = await loginUser(email, password);
         if (res.success && res.user) {
+          trackAnalyticsEvent("login");
           toast.success(`Accesso effettuato! Benvenuto ${res.user.fullName}`);
           onClose();
           navigate({ to: "/dashboard" });
@@ -44,12 +59,14 @@ export function AuthModal({
       } else if (mode === "signup") {
         const res = await signupUser(email, password, fullName);
         if (res.success && res.verificationRequired) {
+          trackAnalyticsEvent("sign_up");
           toast.success(
             res.message || "Controlla la tua email per verificare l'account prima di accedere.",
           );
           onClose();
           onSwitch("login");
         } else if (res.success && res.user) {
+          trackAnalyticsEvent("sign_up");
           toast.success("Account registrato.");
           onClose();
           navigate({ to: "/dashboard" });
