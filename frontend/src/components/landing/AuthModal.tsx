@@ -92,7 +92,9 @@ export function AuthModal({
       );
       if (res.success && res.user) {
         toast.success(
-          intent === "signup" ? "Registrazione con Google completata." : "Accesso con Google completato.",
+          intent === "signup"
+            ? "Registrazione con Google completata."
+            : "Accesso con Google completato.",
         );
         onClose();
         navigate({ to: "/dashboard" });
