@@ -63,13 +63,13 @@ function ensureGtagQueue(): void {
 export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>): void {
   consentGrantedInMemory = consent === "accepted";
 
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
   try {
     window.localStorage.setItem(CONSENT_STORAGE_KEY, consent);
   } catch {
     // Consent still applies for this page session; it will be requested again next visit.
   }
-
-  if (typeof window === "undefined" || typeof document === "undefined") return;
 
   if (consent === "rejected") {
     window.gtag?.("consent", "update", CONSENT_DENIED);
