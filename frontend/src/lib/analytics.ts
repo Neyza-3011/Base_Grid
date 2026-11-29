@@ -68,10 +68,10 @@ function clearGoogleAnalyticsCookies(): void {
     .filter((name): name is string =>
       Boolean(
         name &&
-          (/^_ga(?:_|$)/.test(name) ||
-            /^_gid$/.test(name) ||
-            /^_gat(?:_|$)/.test(name) ||
-            /^_gac_/.test(name)),
+        (/^_ga(?:_|$)/.test(name) ||
+          /^_gid$/.test(name) ||
+          /^_gat(?:_|$)/.test(name) ||
+          /^_gac_/.test(name)),
       ),
     );
 
