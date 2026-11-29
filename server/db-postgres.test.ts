@@ -626,7 +626,7 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
   it("createReport properly persists interventionId when linked to an intervention", async () => {
     mockClient.query.mockImplementation(async (sql: string) => {
       if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rows: [] };
-      if (sql.includes("SELECT status FROM interventions")) return { rows: [{ status: "verificato" }] };
+      if (sql.includes('SELECT status, "customerId", "locationId" FROM interventions')) return { rows: [{ status: "verificato", customerId: "cust-1", locationId: "loc-1" }] };
       if (sql.includes("INSERT INTO reports")) return { rows: [] };
       return { rows: [] };
     });
@@ -647,7 +647,7 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
     expect(report.customerId).toBe("cust-1");
     expect(report.locationId).toBe("loc-1");
     expect(mockClient.query).toHaveBeenCalledWith(
-      expect.stringContaining("SELECT status FROM interventions"),
+      expect.stringContaining('SELECT status, "customerId", "locationId" FROM interventions'),
       ["int-456", "comp-123"],
     );
     expect(mockClient.query).toHaveBeenCalledWith(
@@ -660,7 +660,7 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
   it("rejects linked report creation when the locked intervention is already invoiced", async () => {
     mockClient.query.mockImplementation(async (sql: string) => {
       if (sql === "BEGIN" || sql === "ROLLBACK") return { rows: [] };
-      if (sql.includes("SELECT status FROM interventions")) return { rows: [{ status: "fatturato" }] };
+      if (sql.includes('SELECT status, "customerId", "locationId" FROM interventions')) return { rows: [{ status: "fatturato" }] };
       return { rows: [] };
     });
 
@@ -678,6 +678,76 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
       expect.stringContaining("FOR UPDATE"),
       ["int-456", "comp-123"],
     );
+    expect(mockClient.query.mock.calls.some(([sql]) => typeof sql === "string" && sql.includes("INSERT INTO reports"))).toBe(false);
+    expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+    expect(mockPool.query).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      relation: "customer",
+      reportCustomerId: "cust-stale",
+      reportLocationId: "loc-1",
+      lockedCustomerId: "cust-current",
+      lockedLocationId: "loc-1",
+    },
+    {
+      relation: "location",
+      reportCustomerId: "cust-1",
+      reportLocationId: "loc-stale",
+      lockedCustomerId: "cust-1",
+      lockedLocationId: "loc-current",
+    },
+  ])("rejects linked report creation when the locked intervention's $relation changed", async ({
+    reportCustomerId,
+    reportLocationId,
+    lockedCustomerId,
+    lockedLocationId,
+  }) => {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (sql === "BEGIN" || sql === "ROLLBACK") return { rows: [] };
+      if (sql.includes('SELECT status, "customerId", "locationId" FROM interventions')) {
+        return { rows: [{
+          status: "verificato",
+          customerId: lockedCustomerId,
+          locationId: lockedLocationId,
+        }] };
+      }
+      return { rows: [] };
+    });
+
+    const adapter = new PostgresAdapter(mockPool);
+    await expect(
+      adapter.createReport("comp-123", {
+        customerId: reportCustomerId,
+        locationId: reportLocationId,
+        interventionId: "int-456",
+        client: { name: "Cliente Alpha" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+
+    expect(mockClient.query.mock.calls.some(([sql]) => typeof sql === "string" && sql.includes("INSERT INTO reports"))).toBe(false);
+    expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+    expect(mockPool.query).not.toHaveBeenCalled();
+  });
+
+  it("rejects linked report creation when the intervention is missing at the transaction lock", async () => {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (sql === "BEGIN" || sql === "ROLLBACK") return { rows: [] };
+      if (sql.includes('SELECT status, "customerId", "locationId" FROM interventions')) return { rows: [] };
+      return { rows: [] };
+    });
+
+    const adapter = new PostgresAdapter(mockPool);
+    await expect(
+      adapter.createReport("comp-123", {
+        customerId: "cust-1",
+        locationId: "loc-1",
+        interventionId: "int-missing",
+        client: { name: "Cliente Alpha" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
+
     expect(mockClient.query.mock.calls.some(([sql]) => typeof sql === "string" && sql.includes("INSERT INTO reports"))).toBe(false);
     expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
     expect(mockPool.query).not.toHaveBeenCalled();

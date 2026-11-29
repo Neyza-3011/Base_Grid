@@ -217,7 +217,7 @@ describePostgres("P1.4 report draft persistence with PostgreSQL", () => {
            WHERE datname = current_database()
              AND pid <> pg_backend_pid()
              AND wait_event_type = 'Lock'
-             AND query ILIKE '%SELECT status FROM interventions%'
+             AND query ILIKE '%SELECT status, "customerId", "locationId" FROM interventions%'
            LIMIT 1`,
         );
         if (waiting.rows.length > 0) {
@@ -246,6 +246,74 @@ describePostgres("P1.4 report draft persistence with PostgreSQL", () => {
       if (settledAttempt) await settledAttempt;
     }
   }, 30_000);
+
+  it("rejects linked report creation when intervention relationships changed after preflight", async () => {
+    const actor = await adapter!.createTeamMember({
+      companyId: companyA,
+      companyName: "P1.4 Test Company A",
+      email: `p06-report-relation-race-${runId}@example.test`,
+      fullName: "Report Relation Race Admin",
+      role: "admin",
+      passwordHash: "test-hash",
+      salt: "test-salt",
+      isActive: true,
+      emailConfirmed: true,
+    });
+    const originalCustomer = await adapter!.createCustomer(companyA, { displayName: "Original Customer" });
+    const originalLocation = await adapter!.createLocation(companyA, originalCustomer.id, {
+      name: "Original Location",
+      address: "Via Originale 1",
+      city: "Roma",
+    });
+    const currentCustomer = await adapter!.createCustomer(companyA, { displayName: "Current Customer" });
+    const currentLocation = await adapter!.createLocation(companyA, currentCustomer.id, {
+      name: "Current Location",
+      address: "Via Attuale 2",
+      city: "Roma",
+    });
+    const intervention = await adapter!.createIntervention(companyA, {
+      customerId: originalCustomer.id,
+      locationId: originalLocation.id,
+      description: "Report relation stale-preflight test",
+      createdBy: actor.id,
+      updatedBy: actor.id,
+    });
+
+    // Simulate a concurrent edit committing after the service preflight but before the report write lock.
+    const updated = await adapter!.updateIntervention(
+      companyA,
+      intervention.id,
+      {
+        customerId: currentCustomer.id,
+        locationId: currentLocation.id,
+        updatedBy: actor.id,
+      },
+      intervention.status,
+    );
+    expect(updated).toMatchObject({
+      customerId: currentCustomer.id,
+      locationId: currentLocation.id,
+    });
+
+    await expect(
+      adapter!.createReport(companyA, {
+        interventionId: intervention.id,
+        customerId: originalCustomer.id,
+        locationId: originalLocation.id,
+        date: "2026-11-29",
+        time: "07:00",
+        workHours: 1,
+        travelHours: 0,
+        status: "submitted",
+        client: { name: "Original Customer" },
+        technician: { fullName: actor.fullName },
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+
+    expect(await adapter!.getReportByInterventionId(companyA, intervention.id)).toBeNull();
+    expect((await adapter!.getInterventionByIdAndCompany(intervention.id, companyA))?.customerId)
+      .toBe(currentCustomer.id);
+  });
 
   it("does not allow another draft update after the report has been submitted", async () => {
     const reportId = `report-submitted-${runId}`;
