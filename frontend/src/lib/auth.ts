@@ -375,6 +375,8 @@ export function appendCsrfHeaders(headers: HeadersInit = {}): HeadersInit {
   return headers;
 }
 
+export const googleAuthConfigured = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim());
+
 /**
  * Authenticates with a Google Identity Services ID token. The backend verifies
  * the token and enforces the explicit login/signup intent before issuing cookies.
