@@ -45,6 +45,54 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
     };
   });
 
+  it("rejects a Google sign-in race when the winning email belongs to a local account", async () => {
+    const localUser = {
+      id: "usr-local-race",
+      email: "oauth-race@example.test",
+      fullName: "Local Account",
+      role: "owner",
+      platformRole: null,
+      companyId: "comp-local-race",
+      companyName: "Local Company",
+      passwordHash: "hash",
+      salt: "salt",
+      isActive: true,
+      provider: "local",
+      emailConfirmed: true,
+      phoneNumber: "",
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      authVersion: 0,
+    };
+    const duplicateEmailError: any = new Error('duplicate key value violates unique constraint "uq_users_email"');
+    duplicateEmailError.code = "23505";
+    duplicateEmailError.detail = "Key (email)=(oauth-race@example.test) already exists.";
+
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (sql === "BEGIN" || sql === "ROLLBACK") return { rowCount: 0, rows: [] };
+      if (sql.includes("SELECT * FROM users WHERE email")) return { rowCount: 0, rows: [] };
+      if (sql.includes("INSERT INTO companies")) return { rowCount: 1, rows: [] };
+      if (sql.includes("INSERT INTO users")) throw duplicateEmailError;
+      return { rowCount: 0, rows: [] };
+    });
+    mockPool.query.mockImplementation(async (sql: string) => {
+      if (sql.includes("SELECT * FROM users WHERE email")) return { rowCount: 1, rows: [localUser] };
+      return { rowCount: 0, rows: [] };
+    });
+
+    const adapter = new PostgresAdapter(mockPool);
+    await expect(adapter.createGoogleUser({
+      email: "oauth-race@example.test",
+      fullName: "Google Account",
+    })).rejects.toThrow("Account exists with non-Google provider");
+
+    expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+    expect(mockPool.query).not.toHaveBeenCalledWith(
+      expect.stringContaining("SELECT * FROM companies"),
+      expect.anything(),
+    );
+  });
+
   it("serializes company service categories as JSON for PostgreSQL JSONB updates", async () => {
     const adapter = new PostgresAdapter(mockPool);
 

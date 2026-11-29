@@ -1056,6 +1056,11 @@ export class PostgresAdapter implements IDatabaseAdapter {
         const normalized = normalizeEmail(params.email);
         const existing = await this.findUserByEmail(normalized);
         if (existing) {
+          // A concurrent Google sign-in may race with account creation. Never treat a
+          // local-password account with the same email as a successful Google login.
+          if (existing.provider !== "google") {
+            throw new Error("Account exists with non-Google provider");
+          }
           const company = await this.findCompanyById(existing.companyId);
           if (company) {
             return { user: existing, company };
