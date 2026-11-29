@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { X, Mail, Lock, User, Building2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
-import { loginUser, signupUser, requestPasswordReset, googleAuthUser } from "@/lib/auth";
-import { GoogleAuthButton, googleAuthConfigured } from "./GoogleAuthButton";
+import { loginUser, signupUser, requestPasswordReset, googleAuthUser, googleAuthConfigured } from "@/lib/auth";
+import { GoogleAuthButton } from "./GoogleAuthButton";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 
 export function AuthModal({
