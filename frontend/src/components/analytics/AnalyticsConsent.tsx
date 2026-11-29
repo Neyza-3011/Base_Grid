@@ -41,7 +41,9 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
         >
           <h2 className="text-sm font-semibold">Preferenze privacy</h2>
           <p className="mt-2 text-sm leading-relaxed text-white/75">
-            {"BaseGrid usa Google Analytics per misurare le visite e migliorare il servizio. Il container di analisi viene caricato solo dopo il consenso. Non inviamo email, dati dei clienti o contenuti dei moduli agli eventi di navigazione."}
+            {
+              "BaseGrid usa Google Analytics per misurare le visite e migliorare il servizio. Il container di analisi viene caricato solo dopo il consenso. Non inviamo email, dati dei clienti o contenuti dei moduli agli eventi di navigazione."
+            }
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button
