@@ -45,6 +45,36 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
     };
   });
 
+  it("rejects a team invitation when PostgreSQL reports the company seat limit is reached", async () => {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (sql === "BEGIN" || sql === "ROLLBACK") return { rowCount: 0, rows: [] };
+      if (sql.includes('SELECT id, "maxUsers" FROM companies WHERE id = $1 FOR UPDATE')) {
+        return { rowCount: 1, rows: [{ id: "company-alpha", maxUsers: 1 }] };
+      }
+      if (sql.includes('SELECT COUNT(*)::int AS count FROM users')) {
+        return { rowCount: 1, rows: [{ count: 1 }] };
+      }
+      return { rowCount: 0, rows: [] };
+    });
+
+    const adapter = new PostgresAdapter(mockPool);
+    await expect(adapter.createTeamMemberWithInvite({
+      companyId: "company-alpha",
+      companyName: "Alpha",
+      inviterId: "owner-alpha",
+      email: "seat-limit@example.test",
+      fullName: "Seat Limit User",
+      role: "technician",
+      passwordHash: "test-hash",
+      salt: "test-salt",
+      tokenHash: "seat-limit-token-hash",
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    })).rejects.toThrow(/limite utenti raggiunto/i);
+
+    expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+    expect(mockClient.query.mock.calls.some(([sql]) => sql.includes("INSERT INTO users"))).toBe(false);
+  });
+
   it("rejects a Google sign-in race when the winning email belongs to a local account", async () => {
     const localUser = {
       id: "usr-local-race",
