@@ -67,6 +67,9 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
       expect(res.headers["x-frame-options"]).toBe("DENY");
       expect(res.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
       expect(res.headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+      expect(res.headers["cache-control"]).toBe("no-store");
+      expect(res.headers["pragma"]).toBe("no-cache");
+      expect(res.headers["expires"]).toBe("0");
       // HSTS must not be set in development / test
       expect(res.headers["strict-transport-security"]).toBeUndefined();
       // X-Powered-By must be removed
