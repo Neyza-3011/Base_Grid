@@ -1,3 +1,4 @@
+import { trackAnalyticsEvent } from "@/lib/analytics";
 import {
   Check,
   ClipboardList,
