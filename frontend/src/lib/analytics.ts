@@ -1,6 +1,5 @@
 export type AnalyticsConsent = "accepted" | "rejected" | null;
-export type BaseGridAnalyticsEvent =
-  "login_start" | "sign_up_start" | "login" | "sign_up";
+export type BaseGridAnalyticsEvent = "login_start" | "sign_up_start" | "login" | "sign_up";
 
 const GTM_CONTAINER_ID = "GTM-WG2JP3NB";
 const CONSENT_STORAGE_KEY = "basegrid_analytics_consent";
@@ -66,15 +65,14 @@ function clearGoogleAnalyticsCookies(): void {
   const cookieNames = document.cookie
     .split(";")
     .map((cookie) => cookie.split("=")[0]?.trim())
-    .filter(
-      (name): name is string =>
-        Boolean(
-          name &&
-            (/^_ga(?:_|$)/.test(name) ||
-              /^_gid$/.test(name) ||
-              /^_gat(?:_|$)/.test(name) ||
-              /^_gac_/.test(name)),
-        ),
+    .filter((name): name is string =>
+      Boolean(
+        name &&
+          (/^_ga(?:_|$)/.test(name) ||
+            /^_gid$/.test(name) ||
+            /^_gat(?:_|$)/.test(name) ||
+            /^_gac_/.test(name)),
+      ),
     );
 
   for (const name of cookieNames) {
