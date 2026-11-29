@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { X, Mail, Lock, User, KeyRound, ArrowLeft } from "lucide-react";
+import { X, Mail, Lock, User, Building2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
-import { loginUser, signupUser, requestPasswordReset } from "@/lib/auth";
+import { loginUser, signupUser, requestPasswordReset, googleAuthUser } from "@/lib/auth";
+import { GoogleAuthButton } from "./GoogleAuthButton";
 
 export function AuthModal({
   open,
@@ -19,6 +20,8 @@ export function AuthModal({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [googleLoading, setGoogleLoading] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -42,7 +45,7 @@ export function AuthModal({
           toast.error(res.error || "Credenziali non valide.");
         }
       } else if (mode === "signup") {
-        const res = await signupUser(email, password, fullName);
+        const res = await signupUser(email, password, fullName, companyName);
         if (res.success && res.verificationRequired) {
           toast.success(
             res.message || "Controlla la tua email per verificare l'account prima di accedere.",
@@ -72,6 +75,37 @@ export function AuthModal({
     }
   };
 
+  const handleGoogleCredential = async (credential: string) => {
+    if (googleLoading || mode === "forgot") return;
+    if (mode === "signup" && companyName.trim().length < 2) {
+      toast.error("Inserisci il nome dell'azienda per registrarti con Google.");
+      return;
+    }
+
+    const intent = mode === "signup" ? "signup" : "login";
+    setGoogleLoading(true);
+    try {
+      const res = await googleAuthUser(
+        credential,
+        intent,
+        intent === "signup" ? companyName.trim() : undefined,
+      );
+      if (res.success && res.user) {
+        toast.success(
+          intent === "signup" ? "Registrazione con Google completata." : "Accesso con Google completato.",
+        );
+        onClose();
+        navigate({ to: "/dashboard" });
+      } else {
+        toast.error(res.error || "Autenticazione Google non riuscita.");
+      }
+    } catch {
+      toast.error("Errore di rete durante l'autenticazione Google.");
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto overscroll-contain p-3 sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-md" onClick={onClose} />
@@ -93,7 +127,7 @@ export function AuthModal({
         </h2>
         <p className="mt-1 text-sm text-white/60">
           {mode === "signup"
-            ? "30 giorni gratuiti. Autenticazione sicura via Email & Password."
+            ? "30 giorni gratuiti. Registrati con email o Google."
             : mode === "forgot"
               ? "Inserisci la tua email per ricevere le istruzioni di reimpostazione."
               : "Accedi con le tue credenziali aziendali."}
@@ -110,6 +144,23 @@ export function AuthModal({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Nome e cognome"
+                  className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+            </label>
+          )}
+          {mode === "signup" && (
+            <label className="block">
+              <span className="sr-only">Nome azienda</span>
+              <div className="relative">
+                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                <input
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="Nome azienda"
                   className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
               </div>
@@ -162,7 +213,7 @@ export function AuthModal({
           )}
 
           <button
-            disabled={loading}
+            disabled={loading || googleLoading}
             className="w-full h-11 rounded-xl bg-primary text-white font-medium btn-glow hover:bg-primary/90 active:scale-[0.98] transition disabled:opacity-60"
           >
             {loading
@@ -174,6 +225,28 @@ export function AuthModal({
                   : "Accedi"}
           </button>
         </form>
+
+        {mode !== "forgot" && (
+          <div className="mt-5">
+            <div className="flex items-center gap-3 text-xs text-white/40">
+              <span className="h-px flex-1 bg-white/10" />
+              oppure continua con
+              <span className="h-px flex-1 bg-white/10" />
+            </div>
+            {mode === "login" || companyName.trim().length >= 2 ? (
+              <GoogleAuthButton mode={mode} onCredential={handleGoogleCredential} />
+            ) : (
+              <p className="mt-3 text-center text-xs text-white/50">
+                Inserisci il nome dell'azienda per registrarti con Google.
+              </p>
+            )}
+            {googleLoading && (
+              <p role="status" className="mt-2 text-center text-xs text-white/60">
+                Autenticazione Google in corso…
+              </p>
+            )}
+          </div>
+        )}
 
         {mode === "forgot" ? (
           <p className="mt-5 text-center text-sm text-white/60">
