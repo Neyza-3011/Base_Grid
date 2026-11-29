@@ -1,5 +1,10 @@
 export type AnalyticsConsent = "accepted" | "rejected" | null;
-export type BaseGridAnalyticsEvent = "login_start" | "sign_up_start" | "login" | "sign_up" | "generate_lead";
+export type BaseGridAnalyticsEvent =
+  | "login_start"
+  | "sign_up_start"
+  | "login"
+  | "sign_up"
+  | "generate_lead";
 
 const GTM_CONTAINER_ID = "GTM-WG2JP3NB";
 const CONSENT_STORAGE_KEY = "basegrid_analytics_consent";
@@ -55,6 +60,7 @@ function ensureGtagQueue(): void {
   window.dataLayer = window.dataLayer || [];
   if (!window.gtag) {
     window.gtag = function gtag(..._args: unknown[]) {
+      // eslint-disable-next-line prefer-rest-params -- GTM gtag commands use the Arguments object.
       window.dataLayer?.push(arguments);
     };
   }
