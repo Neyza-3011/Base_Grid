@@ -3372,6 +3372,37 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       expect(res.setCookieHeaders.some((c) => c.startsWith("refresh_token="))).toBe(false);
     });
 
+    it("rejects Google sign-up when a Google account already exists", async () => {
+      await db.createUser({
+        email: "existing.google.user@gmail.com",
+        fullName: "Existing Google Contractor",
+        password: "UnusedLocalPassword123!",
+        companyName: "Existing Google Co",
+        emailConfirmed: true,
+        role: "owner",
+        provider: "google",
+      });
+
+      const createGoogleUserSpy = vi.spyOn(db, "createGoogleUser");
+      try {
+        const res = await apiRequest("/api/v1/auth/google", {
+          method: "POST",
+          body: {
+            intent: "signup",
+            credential: "valid-existing-google-token",
+            companyName: "Duplicate Company",
+          },
+        });
+
+        expect(res.status).toBe(409);
+        expect(res.body.detail).toMatch(/esiste già\. Accedi con Google/i);
+        expect(createGoogleUserSpy).not.toHaveBeenCalled();
+        expect(res.setCookieHeaders.some((c) => c.startsWith("access_token="))).toBe(false);
+      } finally {
+        createGoogleUserSpy.mockRestore();
+      }
+    });
+
     it("allows repeat login for existing Google provider account", async () => {
       // 1. First login/registration
       const res1 = await apiRequest("/api/v1/auth/google", {
