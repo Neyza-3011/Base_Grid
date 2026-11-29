@@ -375,7 +375,6 @@ export function appendCsrfHeaders(headers: HeadersInit = {}): HeadersInit {
   return headers;
 }
 
-
 /**
  * Authenticates with a Google Identity Services ID token. The backend verifies
  * the token and enforces the explicit login/signup intent before issuing cookies.
