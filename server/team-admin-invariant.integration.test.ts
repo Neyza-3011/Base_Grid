@@ -49,6 +49,49 @@ describePostgres("PostgreSQL team last-admin invariant under concurrency", () =>
     if (adminPool) await adminPool.end();
   }, 15_000);
 
+  it("serializes concurrent invitations so a tenant cannot exceed maxUsers", async () => {
+    const companyOwner = await adapter!.createUser({
+      email: `seat-limit-owner-${randomUUID()}@example.test`,
+      fullName: "Seat Limit Owner",
+      companyName: "Seat Limit Integration Test",
+      password: "Test-only-password-123!",
+      role: "owner",
+    });
+    const companyId = companyOwner.company.id;
+    await adapter!.updateCompany(companyId, { maxUsers: 2 });
+
+    const inviteParams = {
+      companyId,
+      companyName: companyOwner.company.name,
+      inviterId: companyOwner.user.id,
+      fullName: "Seat Limit Technician",
+      role: "technician" as const,
+      passwordHash: "test-hash",
+      salt: "test-salt",
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    const outcomes = await Promise.allSettled([
+      adapter!.createTeamMemberWithInvite({
+        ...inviteParams,
+        email: `seat-limit-a-${randomUUID()}@example.test`,
+        tokenHash: randomUUID(),
+      }),
+      adapter!.createTeamMemberWithInvite({
+        ...inviteParams,
+        email: `seat-limit-b-${randomUUID()}@example.test`,
+        tokenHash: randomUUID(),
+      }),
+    ]);
+
+    expect(outcomes.filter((outcome) => outcome.status === "fulfilled")).toHaveLength(1);
+    expect(outcomes.filter((outcome) => outcome.status === "rejected")).toHaveLength(1);
+    const rejected = outcomes.find((outcome) => outcome.status === "rejected") as PromiseRejectedResult;
+    expect(String(rejected.reason?.message ?? rejected.reason)).toMatch(/limite utenti raggiunto/i);
+
+    const members = await adapter!.getUsersByCompany(companyId);
+    expect(members.filter((member) => member.isActive && member.role !== "superadmin")).toHaveLength(2);
+  }, 30_000);
+
   it("serializes concurrent demotions so an active tenant admin always remains", async () => {
     const companyOwner = await adapter!.createUser({
       email: `team-admin-owner-${randomUUID()}@example.test`,
