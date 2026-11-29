@@ -982,7 +982,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
           address: "",
           defaultHourlyRate: 50,
           reportFooterNotes: "Servizi di manutenzione e installazione.",
-          stripeSubscriptionStatus: "Attivo (Piano Google OAuth)",
+          stripeSubscriptionStatus: "Non configurato",
           maxUsers: 5,
           featurePdfExport: true,
           createdAt: now,
