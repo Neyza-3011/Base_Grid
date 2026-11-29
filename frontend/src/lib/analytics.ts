@@ -62,6 +62,20 @@ function ensureGtagQueue(): void {
   }
 }
 
+function clearGoogleAnalyticsCookies(): void {
+  const cookieNames = document.cookie
+    .split(";")
+    .map((cookie) => cookie.split("=")[0]?.trim())
+    .filter((name): name is string =>
+      Boolean(name && (/^_ga(?:_|$)/.test(name) || /^_gid$/.test(name) || /^_gat(?:_|$)/.test(name) || /^_gac_/.test(name))),
+    );
+
+  for (const name of cookieNames) {
+    document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax`;
+    document.cookie = `${name}=; Max-Age=0; Path=/; Domain=${window.location.hostname}; SameSite=Lax`;
+  }
+}
+
 export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>): void {
   consentGrantedInMemory = consent === "accepted";
 
@@ -75,6 +89,7 @@ export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>): v
 
   if (consent === "rejected") {
     window.gtag?.("consent", "update", CONSENT_DENIED);
+    clearGoogleAnalyticsCookies();
     return;
   }
 
