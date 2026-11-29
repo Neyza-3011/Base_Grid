@@ -232,7 +232,6 @@ export function Support() {
               </a>
               <a
                 href="tel:+390000000000"
-                onClick={() => trackAnalyticsEvent("contact_click")}
                 className="h-12 px-6 rounded-full border border-white/15 text-white hover:bg-white/5 flex items-center"
               >
                 Parla con noi
