@@ -688,6 +688,23 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       return;
     }
 
+    // Validate optional client-supplied company name before any database writes.
+    // Never coerce arbitrary objects/numbers into persisted tenant names.
+    const rawCompanyName = req.body?.companyName;
+    let companyName: string | undefined;
+    if (rawCompanyName !== undefined && rawCompanyName !== null && rawCompanyName !== "") {
+      if (typeof rawCompanyName !== "string") {
+        res.status(400).json({ detail: "Il nome dell'azienda deve essere una stringa valida." });
+        return;
+      }
+      const trimmedCompanyName = rawCompanyName.trim();
+      if (trimmedCompanyName.length > 0 && (trimmedCompanyName.length < 2 || trimmedCompanyName.length > 100)) {
+        res.status(400).json({ detail: "Il nome dell'azienda deve contenere da 2 a 100 caratteri." });
+        return;
+      }
+      companyName = trimmedCompanyName || undefined;
+    }
+
     // 3. Extract Google ID token from request (reject plain email/fullName)
     const rawIdToken =
       req.body?.credential || req.body?.idToken || req.body?.id_token || req.body?.token;
@@ -733,7 +750,7 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
     const { user } = await db.createGoogleUser({
       email: normalizedEmail,
       fullName: googlePayload.fullName,
-      companyName: req.body?.companyName ? String(req.body.companyName).trim() : undefined,
+      companyName,
     });
 
     if (!user.isActive) {
