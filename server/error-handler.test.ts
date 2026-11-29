@@ -42,7 +42,7 @@ describe("App Express Error Handler Integration", () => {
     consoleSpy.mockRestore();
   });
 
-  it("Error handler exposes err.message for expected client errors (400)", async () => {
+  it("Error handler exposes expected client error response without logging the untrusted message", async () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     
     authRouter.get("/test-trigger-400", (_req, _res, next) => {
@@ -57,9 +57,9 @@ describe("App Express Error Handler Integration", () => {
     expect(response.status).toBe(400);
     expect(response.body.detail).toBe("Invalid payload format");
     expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining("[ServerError]"),
-      "Invalid payload format"
+      "[ClientError] Error: Request rejected (status 400)"
     );
+    expect(consoleSpy.mock.calls.flat().join(" ")).not.toContain("Invalid payload format");
     
     consoleSpy.mockRestore();
   });
