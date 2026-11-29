@@ -1195,6 +1195,27 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
       }
     });
 
+    it("does not claim a Stripe subscription for a newly created Google OAuth company", async () => {
+      const adapter = new PostgresAdapter(mockPool);
+      mockClient.query.mockImplementation(async (sql: string) => {
+        if (sql === "BEGIN" || sql === "COMMIT") return { rowCount: 0, rows: [] };
+        if (sql.includes("SELECT * FROM users WHERE email")) return { rowCount: 0, rows: [] };
+        if (sql.includes("INSERT INTO companies") || sql.includes("INSERT INTO users")) return { rowCount: 1, rows: [] };
+        return { rowCount: 0, rows: [] };
+      });
+
+      const result = await adapter.createGoogleUser({
+        email: "oauth-plan@example.test",
+        fullName: "OAuth User",
+        companyName: "OAuth Test Company",
+      });
+
+      expect(result.company.stripeSubscriptionStatus).toBe("Non configurato");
+      expect(result.company.featurePdfExport).toBe(true);
+      const companyInsert = mockClient.query.mock.calls.find(([sql]) => sql.includes("INSERT INTO companies"));
+      expect(companyInsert?.[1]).toContain("Non configurato");
+    });
+
     it("generates collision-resistant UUIDs for concurrent Google user creations", async () => {
       const adapter = new PostgresAdapter(mockPool);
       const N = 20;
