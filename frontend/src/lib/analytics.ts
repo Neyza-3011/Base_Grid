@@ -1,9 +1,6 @@
 export type AnalyticsConsent = "accepted" | "rejected" | null;
 export type BaseGridAnalyticsEvent =
-  | "login_start"
-  | "sign_up_start"
-  | "login"
-  | "sign_up"
+  | "login_start" | "sign_up_start" | "login" | "sign_up"
   | "contact_click";
 
 const GTM_CONTAINER_ID = "GTM-WG2JP3NB";
