@@ -3,7 +3,7 @@ import { X, Mail, Lock, User, Building2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { loginUser, signupUser, requestPasswordReset, googleAuthUser } from "@/lib/auth";
-import { GoogleAuthButton } from "./GoogleAuthButton";
+import { GoogleAuthButton, googleAuthConfigured } from "./GoogleAuthButton";
 
 export function AuthModal({
   open,
@@ -226,7 +226,7 @@ export function AuthModal({
           </button>
         </form>
 
-        {mode !== "forgot" && (
+        {mode !== "forgot" && googleAuthConfigured && (
           <div className="mt-5">
             <div className="flex items-center gap-3 text-xs text-white/40">
               <span className="h-px flex-1 bg-white/10" />
