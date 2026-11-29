@@ -1,6 +1,6 @@
 export type AnalyticsConsent = "accepted" | "rejected" | null;
 export type BaseGridAnalyticsEvent =
-  "login_start" | "sign_up_start" | "login" | "sign_up" | "contact_click";
+  "login_start" | "sign_up_start" | "login" | "sign_up";
 
 const GTM_CONTAINER_ID = "GTM-WG2JP3NB";
 const CONSENT_STORAGE_KEY = "basegrid_analytics_consent";
