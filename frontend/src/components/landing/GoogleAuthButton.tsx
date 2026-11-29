@@ -29,6 +29,8 @@ type GoogleAuthButtonProps = {
   onCredential: (credential: string) => void;
 };
 
+export const googleAuthConfigured = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim());
+
 export function GoogleAuthButton({ mode, onCredential }: GoogleAuthButtonProps) {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
   const containerRef = useRef<HTMLDivElement>(null);
