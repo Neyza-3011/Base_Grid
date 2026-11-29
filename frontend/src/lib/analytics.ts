@@ -4,7 +4,7 @@ export type BaseGridAnalyticsEvent =
   | "sign_up_start"
   | "login"
   | "sign_up"
-  | "generate_lead";
+  | "contact_click";
 
 const GTM_CONTAINER_ID = "GTM-WG2JP3NB";
 const CONSENT_STORAGE_KEY = "basegrid_analytics_consent";
