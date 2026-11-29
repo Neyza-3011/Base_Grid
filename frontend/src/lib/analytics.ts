@@ -66,8 +66,15 @@ function clearGoogleAnalyticsCookies(): void {
   const cookieNames = document.cookie
     .split(";")
     .map((cookie) => cookie.split("=")[0]?.trim())
-    .filter((name): name is string =>
-      Boolean(name && (/^_ga(?:_|$)/.test(name) || /^_gid$/.test(name) || /^_gat(?:_|$)/.test(name) || /^_gac_/.test(name))),
+    .filter(
+      (name): name is string =>
+        Boolean(
+          name &&
+            (/^_ga(?:_|$)/.test(name) ||
+              /^_gid$/.test(name) ||
+              /^_gat(?:_|$)/.test(name) ||
+              /^_gac_/.test(name)),
+        ),
     );
 
   for (const name of cookieNames) {
