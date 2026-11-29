@@ -12,6 +12,7 @@ declare global {
 }
 
 let consentGrantedInMemory = false;
+let lastTrackedPageLocation: string | null = null;
 
 const CONSENT_DENIED = {
   analytics_storage: "denied",
@@ -93,6 +94,7 @@ export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>): v
   }
 
   if (consent === "rejected") {
+    lastTrackedPageLocation = null;
     window.gtag?.("consent", "update", CONSENT_DENIED);
     clearGoogleAnalyticsCookies();
     return;
@@ -132,13 +134,17 @@ export function trackAnalyticsPageView(pathname: string): void {
   }
   if (!window.dataLayer) return;
 
-  // Deliberately omit query strings, hashes, dynamic IDs, referrers and form data.
+  // Omit query strings, hashes, dynamic IDs and form data. Use only a previous
+  // allow-listed page as referrer; never forward document.referrer or its query.
+  const pageLocation = `${window.location.origin}${page.pagePath}`;
   window.dataLayer.push({
     event: "basegrid_page_view",
     page_path: page.pagePath,
     page_title: page.pageTitle,
-    page_location: `${window.location.origin}${page.pagePath}`,
+    page_location: pageLocation,
+    page_referrer: lastTrackedPageLocation ?? "",
   });
+  lastTrackedPageLocation = pageLocation;
 }
 
 export function trackAnalyticsEvent(eventName: BaseGridAnalyticsEvent): void {
