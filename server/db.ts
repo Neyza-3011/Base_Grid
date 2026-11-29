@@ -21,7 +21,7 @@ import {
 } from "./types";
 import { hashPassword, normalizeEmail } from "./security";
 import { tokenStore } from "./token-store";
-import { BadRequestError, ConflictError, ForbiddenError } from "./errors";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { config, ServerConfig } from "./config";
 import { getRuntimeMode } from "./runtime-mode";
 import { IDatabaseAdapter, TransactionClient, PostgresAdapter, DeleteReportWithRegressionResult, UpdateDraftReportResult } from "./db-postgres";
@@ -923,6 +923,22 @@ export class DatabaseStore implements IDatabaseAdapter {
       }
     }
 
+    const company = this.companies.get(params.companyId);
+    if (!company) throw new NotFoundError("Azienda non trovata.");
+    const rawMaxUsers = company.maxUsers as number | null | undefined;
+    if (rawMaxUsers !== null && rawMaxUsers !== undefined) {
+      const maxUsers = Number(rawMaxUsers);
+      if (!Number.isSafeInteger(maxUsers) || maxUsers < 1) {
+        throw new ConflictError("Il limite utenti dell'azienda non è configurato correttamente.");
+      }
+      const activeUsers = Array.from(this.users.values()).filter(
+        (user) => user.companyId === params.companyId && user.isActive && user.role !== "superadmin",
+      ).length;
+      if (activeUsers >= maxUsers) {
+        throw new ConflictError("Limite utenti raggiunto per questa azienda.");
+      }
+    }
+
     const now = new Date().toISOString();
 
     // Revoke previous pending invites synchronously so another create request
@@ -989,7 +1005,24 @@ export class DatabaseStore implements IDatabaseAdapter {
     const user = this.users.get(userId);
     if (!user || user.companyId !== companyId) return null;
 
-    const guardAdminInvariant = updates.role !== undefined || updates.isActive === false;
+    if (updates.isActive === true && !user.isActive) {
+      const company = this.companies.get(companyId);
+      const rawMaxUsers = company?.maxUsers as number | null | undefined;
+      if (rawMaxUsers !== null && rawMaxUsers !== undefined) {
+        const maxUsers = Number(rawMaxUsers);
+        if (!Number.isSafeInteger(maxUsers) || maxUsers < 1) {
+          throw new ConflictError("Il limite utenti dell'azienda non è configurato correttamente.");
+        }
+        const activeUsers = Array.from(this.users.values()).filter(
+          (candidate) => candidate.companyId === companyId && candidate.isActive && candidate.role !== "superadmin",
+        ).length;
+        if (activeUsers >= maxUsers) {
+          throw new ConflictError("Limite utenti raggiunto per questa azienda.");
+        }
+      }
+    }
+
+    const guardAdminInvariant = updates.role !== undefined || updates.isActive !== undefined;
     if (guardAdminInvariant && user.isActive && (user.role === "owner" || user.role === "admin")) {
       const nextRole = updates.role ?? user.role;
       const nextIsActive = updates.isActive ?? user.isActive;
