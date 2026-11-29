@@ -3381,14 +3381,20 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       expect(res1.status).toBe(200);
       const userId1 = res1.body.id;
 
-      // 2. Second login with valid Google token for same user
-      const res2 = await apiRequest("/api/v1/auth/google", {
-        method: "POST",
-        body: { intent: "login", credential: "valid-existing-google-token" },
-      });
-      expect(res2.status).toBe(200);
-      expect(res2.body.id).toBe(userId1);
-      expect(res2.body.email).toBe("existing.google.user@gmail.com");
+      // 2. Login must reuse the existing user and must not call the creation adapter.
+      const createGoogleUserSpy = vi.spyOn(db, "createGoogleUser");
+      try {
+        const res2 = await apiRequest("/api/v1/auth/google", {
+          method: "POST",
+          body: { intent: "login", credential: "valid-existing-google-token" },
+        });
+        expect(res2.status).toBe(200);
+        expect(res2.body.id).toBe(userId1);
+        expect(res2.body.email).toBe("existing.google.user@gmail.com");
+        expect(createGoogleUserSpy).not.toHaveBeenCalled();
+      } finally {
+        createGoogleUserSpy.mockRestore();
+      }
     });
 
     it("rejects Google auth with 403 when GOOGLE_AUTH_ENABLED is false", async () => {
