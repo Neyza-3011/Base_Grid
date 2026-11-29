@@ -73,6 +73,17 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
       expect(res.headers["x-powered-by"]).toBeUndefined();
     });
 
+    it("rejects JSON API bodies above the configured 1 MB parser limit", async () => {
+      process.env.NODE_ENV = "test";
+      const app = createApp();
+
+      const res = await request(app)
+        .post("/api/v1/auth/google")
+        .send({ credential: "x".repeat(1_100_000) });
+
+      expect(res.status).toBe(413);
+    });
+
     it("ensures /health responds normally and includes security headers without HSTS in development", async () => {
       process.env.NODE_ENV = "development";
       const app = createApp();
