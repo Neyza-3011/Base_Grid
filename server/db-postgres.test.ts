@@ -626,7 +626,7 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
   it("createReport properly persists interventionId when linked to an intervention", async () => {
     mockClient.query.mockImplementation(async (sql: string) => {
       if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rows: [] };
-      if (sql.includes("SELECT status, "customerId", "locationId" FROM interventions")) return { rows: [{ status: "verificato", customerId: "cust-1", locationId: "loc-1" }] };
+      if (sql.includes('SELECT status, "customerId", "locationId" FROM interventions')) return { rows: [{ status: "verificato", customerId: "cust-1", locationId: "loc-1" }] };
       if (sql.includes("INSERT INTO reports")) return { rows: [] };
       return { rows: [] };
     });
@@ -647,7 +647,7 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
     expect(report.customerId).toBe("cust-1");
     expect(report.locationId).toBe("loc-1");
     expect(mockClient.query).toHaveBeenCalledWith(
-      expect.stringContaining("SELECT status, "customerId", "locationId" FROM interventions"),
+      expect.stringContaining('SELECT status, "customerId", "locationId" FROM interventions'),
       ["int-456", "comp-123"],
     );
     expect(mockClient.query).toHaveBeenCalledWith(
@@ -660,7 +660,7 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
   it("rejects linked report creation when the locked intervention is already invoiced", async () => {
     mockClient.query.mockImplementation(async (sql: string) => {
       if (sql === "BEGIN" || sql === "ROLLBACK") return { rows: [] };
-      if (sql.includes("SELECT status, "customerId", "locationId" FROM interventions")) return { rows: [{ status: "fatturato" }] };
+      if (sql.includes('SELECT status, "customerId", "locationId" FROM interventions')) return { rows: [{ status: "fatturato" }] };
       return { rows: [] };
     });
 
