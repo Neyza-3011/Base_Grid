@@ -38,6 +38,7 @@ import { getRuntimeMode } from "../runtime-mode";
 
 export const authRouter = Router();
 const MAX_AUTH_TOKEN_LENGTH = 256;
+const MAX_GOOGLE_ID_TOKEN_LENGTH = 16_384;
 const teamService = new TeamService(db);
 
 const isProduction = getRuntimeMode() === "production";
@@ -716,10 +717,16 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       return;
     }
 
+    const idToken = rawIdToken.trim();
+    if (idToken.length > MAX_GOOGLE_ID_TOKEN_LENGTH) {
+      res.status(400).json({ detail: "Il token Google supera la dimensione massima consentita." });
+      return;
+    }
+
     // 4. Server-side verification using google-auth-library
     let googlePayload;
     try {
-      googlePayload = await verifyGoogleIdToken(rawIdToken.trim(), config.GOOGLE_CLIENT_ID);
+      googlePayload = await verifyGoogleIdToken(idToken, config.GOOGLE_CLIENT_ID);
     } catch (verifyErr: any) {
       res.status(401).json({
         detail: verifyErr.message || "Token Google non valido o non verificabile.",

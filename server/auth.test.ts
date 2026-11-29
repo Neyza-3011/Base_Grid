@@ -3182,6 +3182,18 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       expect(res.body.detail).toMatch(/Google ID token/i);
     });
 
+    it("rejects oversized Google ID tokens before cryptographic verification", async () => {
+      const oversizedToken = "x".repeat(16_385);
+      const res = await apiRequest("/api/v1/auth/google", {
+        method: "POST",
+        body: { credential: oversizedToken },
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.detail).toMatch(/dimensione massima/i);
+      expect(verifyIdTokenSpy).not.toHaveBeenCalled();
+    });
+
     it("rejects invalid Google ID tokens with 401", async () => {
       const res = await apiRequest("/api/v1/auth/google", {
         method: "POST",
