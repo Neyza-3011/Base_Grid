@@ -73,7 +73,11 @@ export function parseStoredAnalyticsConsent(value: string | null): AnalyticsCons
     }
 
     const consent = parsed as Record<string, unknown>;
-    if (consent.version !== 1 || typeof consent.analytics !== "boolean" || typeof consent.updatedAt !== "string") {
+    if (
+      consent.version !== 1 ||
+      typeof consent.analytics !== "boolean" ||
+      typeof consent.updatedAt !== "string"
+    ) {
       return null;
     }
 
@@ -110,14 +114,15 @@ function clearGoogleAnalyticsCookies(): void {
   const cookieNames = document.cookie
     .split(";")
     .map((cookie) => cookie.split("=")[0]?.trim())
-    .filter((name): name is string =>
-      Boolean(
-        name &&
-          (/^_ga(?:_|$)/.test(name) ||
-            /^_gid$/.test(name) ||
-            /^_gat(?:_|$)/.test(name) ||
-            /^_gac_/.test(name)),
-      ),
+    .filter(
+      (name): name is string =>
+        Boolean(
+          name &&
+            (/^_ga(?:_|$)/.test(name) ||
+              /^_gid$/.test(name) ||
+              /^_gat(?:_|$)/.test(name) ||
+              /^_gac_/.test(name)),
+        ),
     );
 
   for (const name of cookieNames) {
