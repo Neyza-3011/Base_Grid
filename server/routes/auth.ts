@@ -690,7 +690,6 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
     }
 
     // Validate optional client-supplied company name before any database writes.
-    // Never coerce arbitrary objects/numbers into persisted tenant names.
     const rawCompanyName = req.body?.companyName;
     let companyName: string | undefined;
     if (rawCompanyName !== undefined && rawCompanyName !== null && rawCompanyName !== "") {
@@ -723,7 +722,7 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       return;
     }
 
-    // 4. Server-side verification using google-auth-library
+    // 4. Verify the ID token server-side before using any identity claims.
     let googlePayload;
     try {
       googlePayload = await verifyGoogleIdToken(idToken, config.GOOGLE_CLIENT_ID);
@@ -734,15 +733,33 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       return;
     }
 
+    // The UI must explicitly distinguish sign-up from login. A login request must
+    // never create a new tenant or user as a side effect.
+    const intent = req.body?.intent;
+    if (intent !== "login" && intent !== "signup") {
+      res.status(400).json({ detail: "Specifica se vuoi accedere o registrarti con Google." });
+      return;
+    }
+    if (intent === "signup" && (!companyName || companyName.length < 2 || companyName.length > 100)) {
+      res.status(400).json({ detail: "Il nome dell'azienda è obbligatorio per registrarsi con Google." });
+      return;
+    }
+
     const normalizedEmail = normalizeEmail(googlePayload.email);
 
-    // 5. Check if user already exists
+    // 5. Check account existence before any create/login adapter call.
     const existingUser = await db.findUserByEmail(normalizedEmail);
     if (existingUser) {
-      // Do not automatically convert or link local accounts to Google without explicit verification
       if (existingUser.provider !== "google") {
         res.status(409).json({
           detail: "Un account con questo indirizzo email esiste già con credenziali locali. L'accesso tramite Google non è consentito per questo account.",
+        });
+        return;
+      }
+
+      if (intent === "signup") {
+        res.status(409).json({
+          detail: "Un account Google con questo indirizzo email esiste già. Accedi con Google.",
         });
         return;
       }
@@ -751,14 +768,31 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
         res.status(401).json({ detail: "Account disattivato." });
         return;
       }
+    } else if (intent === "login") {
+      res.status(404).json({
+        detail: "Non esiste un account BaseGrid associato a questo account Google. Registrati prima.",
+      });
+      return;
     }
 
-    // 6. Create or login Google user
-    const { user } = await db.createGoogleUser({
-      email: normalizedEmail,
-      fullName: googlePayload.fullName,
-      companyName,
-    });
+    // 6. Only signup calls the create adapter. Login reuses the already-found
+    // Google user, so a race cannot turn a login request into account creation.
+    let user = existingUser;
+    if (intent === "signup") {
+      const created = await db.createGoogleUser({
+        email: normalizedEmail,
+        fullName: googlePayload.fullName,
+        companyName,
+      });
+      user = created.user;
+    }
+
+    if (!user) {
+      res.status(404).json({
+        detail: "Non esiste un account BaseGrid associato a questo account Google. Registrati prima.",
+      });
+      return;
+    }
 
     if (!user.isActive) {
       res.status(401).json({ detail: "Account disattivato." });
@@ -780,7 +814,7 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       return;
     }
 
-    // 7. Issue session tokens with rotation registration
+    // 7. Issue session tokens with rotation registration.
     const { accessToken, refreshToken, jti, familyId } = generateTokens(user);
     await tokenStore.registerToken({
       token: refreshToken,
@@ -810,7 +844,6 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
     res.status(500).json({ detail: "Errore durante l'autenticazione Google." });
   }
 }));
-
 /**
  * GET /api/v1/auth/csrf-token
  * Issues/returns current CSRF token cookie for frontend clients.
