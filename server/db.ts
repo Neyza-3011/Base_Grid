@@ -331,7 +331,7 @@ export class DatabaseStore implements IDatabaseAdapter {
       id: userId,
       email: normalized,
       fullName: params.fullName,
-      role: "admin",
+      role: "owner",
       companyId: companyId,
       companyName: newCompany.name,
       passwordHash: hash,
