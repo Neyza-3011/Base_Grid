@@ -30,12 +30,17 @@ describe("stored analytics consent", () => {
     expect(parseStoredAnalyticsConsent("rejected")?.analytics).toBe(false);
   });
 
-  it("reads versioned preferences", () => {
+  it("reads versioned preferences and preserves an explicit disabled choice", () => {
     expect(
       parseStoredAnalyticsConsent(
         JSON.stringify({ version: 1, analytics: true, updatedAt: "2026-11-30T12:00:00.000Z" }),
       ),
     ).toEqual({ version: 1, analytics: true, updatedAt: "2026-11-30T12:00:00.000Z" });
+    expect(
+      parseStoredAnalyticsConsent(
+        JSON.stringify({ version: 1, analytics: false, updatedAt: "2026-11-30T12:00:00.000Z" }),
+      )?.analytics,
+    ).toBe(false);
   });
 
   it("fails closed for missing, malformed, or unsupported preferences", () => {
