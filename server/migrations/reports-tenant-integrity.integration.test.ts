@@ -3,12 +3,13 @@ import path from "path";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadMigrationsFromDir, runMigrations } from "../migrator";
+import { getDisposablePostgresTestUrl } from "../test-utils/disposable-postgres-url";
 
 // Only use a disposable PostgreSQL database. Never read DATABASE_URL here.
-const postgresDescribe = process.env.MIGRATOR_TEST_DATABASE_URL ? describe : describe.skip;
+const databaseUrl = getDisposablePostgresTestUrl(process.env.MIGRATOR_TEST_DATABASE_URL);
+const postgresDescribe = databaseUrl ? describe : describe.skip;
 
 postgresDescribe("PostgreSQL report customer/location tenant integrity", () => {
-  const databaseUrl = process.env.MIGRATOR_TEST_DATABASE_URL!;
   const adminPool = new Pool({ connectionString: databaseUrl, max: 2, connectionTimeoutMillis: 5000 });
   let schemaName = "";
   let testPool: Pool;
