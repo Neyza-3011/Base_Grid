@@ -24,6 +24,6 @@ describe("getDisposablePostgresTestUrl", () => {
     "postgres://user:pass@localhost:5432/production",
     "postgres://user:pass@localhost:5432/basegrid",
   ])("rejects unsafe or invalid target %s before a connection is opened", (url) => {
-    expect(() => getDisposablePostgresTestUrl(url)).toThrow(/loopback PostgreSQL database.*ends with _test/i);
+    expect(() => getDisposablePostgresTestUrl(url)).toThrow(/MIGRATOR_TEST_DATABASE_URL/i);
   });
 });
