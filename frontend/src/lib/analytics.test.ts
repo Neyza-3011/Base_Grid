@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAnalyticsPage } from "./analytics";
+import { getAnalyticsPage, parseStoredAnalyticsConsent } from "./analytics";
 
 describe("analytics page allow-list", () => {
   it("maps only fixed, non-sensitive route paths to analytics labels", () => {
@@ -21,5 +21,27 @@ describe("analytics page allow-list", () => {
     expect(getAnalyticsPage("/billing")).toBeNull();
     expect(getAnalyticsPage("/admin/super-dashboard")).toBeNull();
     expect(getAnalyticsPage("/customers/123")).toBeNull();
+  });
+});
+
+describe("stored analytics consent", () => {
+  it("preserves previous explicit accepted and rejected choices", () => {
+    expect(parseStoredAnalyticsConsent("accepted")?.analytics).toBe(true);
+    expect(parseStoredAnalyticsConsent("rejected")?.analytics).toBe(false);
+  });
+
+  it("reads versioned preferences", () => {
+    expect(
+      parseStoredAnalyticsConsent(
+        JSON.stringify({ version: 1, analytics: true, updatedAt: "2026-11-30T12:00:00.000Z" }),
+      ),
+    ).toEqual({ version: 1, analytics: true, updatedAt: "2026-11-30T12:00:00.000Z" });
+  });
+
+  it("fails closed for missing, malformed, or unsupported preferences", () => {
+    expect(parseStoredAnalyticsConsent(null)).toBeNull();
+    expect(parseStoredAnalyticsConsent("not-json")).toBeNull();
+    expect(parseStoredAnalyticsConsent(JSON.stringify({ version: 2, analytics: true, updatedAt: "x" }))).toBeNull();
+    expect(parseStoredAnalyticsConsent(JSON.stringify({ version: 1, analytics: "yes", updatedAt: "x" }))).toBeNull();
   });
 });
