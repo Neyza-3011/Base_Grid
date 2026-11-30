@@ -31,6 +31,18 @@ export function AuthModal({
   const [googleLoading, setGoogleLoading] = useState(false);
   const previousTrackedMode = useRef<"login" | "signup" | null>(null);
   const navigate = useNavigate();
+  const navigateAfterAuth = (
+    user: { platformRole?: "ceo" | null; role: string },
+    forceOnboarding = false,
+  ) => {
+    if (user.platformRole === "ceo") {
+      navigate({ to: "/admin/super-dashboard" });
+    } else if (forceOnboarding || user.role === "owner") {
+      navigate({ to: "/onboarding" });
+    } else {
+      navigate({ to: "/dashboard" });
+    }
+  };
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -52,6 +64,24 @@ export function AuthModal({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      toast.error("Inserisci un indirizzo email valido.");
+      return;
+    }
+    if (mode === "signup" && (fullName.trim().length < 2 || fullName.trim().length > 100)) {
+      toast.error("Inserisci nome e cognome (2–100 caratteri).");
+      return;
+    }
+    if (mode !== "forgot" && !password) {
+      toast.error("Inserisci la password.");
+      return;
+    }
+    if (mode === "signup" && password.length < 8) {
+      toast.error("La password deve contenere almeno 8 caratteri.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -61,7 +91,7 @@ export function AuthModal({
           trackAnalyticsEvent("login");
           toast.success(`Accesso effettuato! Benvenuto ${res.user.fullName}`);
           onClose();
-          navigate({ to: "/dashboard" });
+          navigateAfterAuth(res.user);
         } else {
           toast.error(res.error || "Credenziali non valide.");
         }
@@ -76,9 +106,9 @@ export function AuthModal({
           onSwitch("login");
         } else if (res.success && res.user) {
           trackAnalyticsEvent("sign_up");
-          toast.success("Account registrato.");
+          toast.success("Account registrato. Completa ora la configurazione aziendale.");
           onClose();
-          navigate({ to: "/dashboard" });
+          navigateAfterAuth(res.user, true);
         } else {
           toast.error(res.error || "Errore durante la registrazione.");
         }
@@ -100,11 +130,6 @@ export function AuthModal({
 
   const handleGoogleCredential = async (credential: string) => {
     if (googleLoading || mode === "forgot") return;
-    if (mode === "signup" && companyName.trim().length < 2) {
-      toast.error("Inserisci il nome dell'azienda per registrarti con Google.");
-      return;
-    }
-
     const intent = mode === "signup" ? "signup" : "login";
     setGoogleLoading(true);
     try {
@@ -121,7 +146,7 @@ export function AuthModal({
             : "Accesso con Google completato.",
         );
         onClose();
-        navigate({ to: "/dashboard" });
+        navigateAfterAuth(res.user, intent === "signup");
       } else {
         toast.error(res.error || "Autenticazione Google non riuscita.");
       }
@@ -159,7 +184,7 @@ export function AuthModal({
               : "Accedi con le tue credenziali aziendali."}
         </p>
 
-        <form onSubmit={submit} className="space-y-4 mt-6">
+        <form onSubmit={submit} noValidate className="space-y-4 mt-6">
           {mode === "signup" && (
             <label className="block">
               <span className="sr-only">Nome e Cognome</span>
@@ -181,8 +206,6 @@ export function AuthModal({
               <div className="relative">
                 <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
                 <input
-                  required
-                  minLength={2}
                   maxLength={100}
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
@@ -259,13 +282,7 @@ export function AuthModal({
               oppure continua con
               <span className="h-px flex-1 bg-white/10" />
             </div>
-            {mode === "login" || companyName.trim().length >= 2 ? (
-              <GoogleAuthButton mode={mode} onCredential={handleGoogleCredential} />
-            ) : (
-              <p className="mt-3 text-center text-xs text-white/50">
-                Inserisci il nome dell'azienda per registrarti con Google.
-              </p>
-            )}
+            <GoogleAuthButton mode={mode} onCredential={handleGoogleCredential} />
             {googleLoading && (
               <p role="status" className="mt-2 text-center text-xs text-white/60">
                 Autenticazione Google in corso…
