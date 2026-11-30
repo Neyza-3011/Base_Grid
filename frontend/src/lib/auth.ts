@@ -374,3 +374,43 @@ export function appendCsrfHeaders(headers: HeadersInit = {}): HeadersInit {
   }
   return headers;
 }
+
+export const googleAuthConfigured = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim());
+
+/**
+ * Authenticates with a Google Identity Services ID token. The backend verifies
+ * the token and enforces the explicit login/signup intent before issuing cookies.
+ */
+export async function googleAuthUser(
+  credential: string,
+  intent: "login" | "signup",
+  companyName?: string,
+): Promise<{ success: boolean; user?: UserSession; error?: string }> {
+  try {
+    const res = await fetch("/api/v1/auth/google", {
+      method: "POST",
+      headers: appendCsrfHeaders({ "Content-Type": "application/json" }),
+      credentials: "include",
+      body: JSON.stringify({
+        credential,
+        intent,
+        ...(intent === "signup" ? { companyName: companyName?.trim() } : {}),
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      return { success: true, user: parseUserSession(data) };
+    }
+
+    return {
+      success: false,
+      error: data.detail || "Autenticazione Google non riuscita.",
+    };
+  } catch {
+    return {
+      success: false,
+      error: "Errore di rete durante l'autenticazione Google.",
+    };
+  }
+}
