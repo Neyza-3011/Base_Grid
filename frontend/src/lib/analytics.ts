@@ -1,4 +1,9 @@
-export type AnalyticsConsent = "accepted" | "rejected" | null;
+export type AnalyticsConsentPreferences = {
+  version: 1;
+  analytics: boolean;
+  updatedAt: string;
+};
+export type AnalyticsConsent = AnalyticsConsentPreferences | null;
 export type BaseGridAnalyticsEvent = "login_start" | "sign_up_start" | "login" | "sign_up";
 
 const GTM_CONTAINER_ID = "GTM-WG2JP3NB";
@@ -42,11 +47,54 @@ export function getAnalyticsPage(pathname: string): { pagePath: string; pageTitl
   return { pagePath: pathname, pageTitle };
 }
 
+/**
+ * Parses current versioned preferences and the previous string format.
+ * Invalid or unknown values fail closed: optional analytics stays disabled.
+ */
+export function parseStoredAnalyticsConsent(value: string | null): AnalyticsConsent {
+  if (value === "accepted") {
+    return { version: 1, analytics: true, updatedAt: "" };
+  }
+  if (value === "rejected") {
+    return { version: 1, analytics: false, updatedAt: "" };
+  }
+  if (!value) return null;
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      !("version" in parsed) ||
+      !("analytics" in parsed) ||
+      !("updatedAt" in parsed)
+    ) {
+      return null;
+    }
+
+    const consent = parsed as Record<string, unknown>;
+    if (
+      consent.version !== 1 ||
+      typeof consent.analytics !== "boolean" ||
+      typeof consent.updatedAt !== "string"
+    ) {
+      return null;
+    }
+
+    return {
+      version: 1,
+      analytics: consent.analytics,
+      updatedAt: consent.updatedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function getStoredAnalyticsConsent(): AnalyticsConsent {
   if (typeof window === "undefined") return null;
   try {
-    const value = window.localStorage.getItem(CONSENT_STORAGE_KEY);
-    return value === "accepted" || value === "rejected" ? value : null;
+    return parseStoredAnalyticsConsent(window.localStorage.getItem(CONSENT_STORAGE_KEY));
   } catch {
     return null;
   }
@@ -62,19 +110,17 @@ function ensureGtagQueue(): void {
   }
 }
 
+const GOOGLE_ANALYTICS_COOKIE_PATTERN = /^_(?:ga(?:_|$)|gid$|gat(?:_|$)|gac_)/;
+
+function isGoogleAnalyticsCookie(name: string | undefined): name is string {
+  return Boolean(name && GOOGLE_ANALYTICS_COOKIE_PATTERN.test(name));
+}
+
 function clearGoogleAnalyticsCookies(): void {
   const cookieNames = document.cookie
     .split(";")
     .map((cookie) => cookie.split("=")[0]?.trim())
-    .filter((name): name is string =>
-      Boolean(
-        name &&
-        (/^_ga(?:_|$)/.test(name) ||
-          /^_gid$/.test(name) ||
-          /^_gat(?:_|$)/.test(name) ||
-          /^_gac_/.test(name)),
-      ),
-    );
+    .filter(isGoogleAnalyticsCookie);
 
   for (const name of cookieNames) {
     document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax`;
@@ -82,18 +128,31 @@ function clearGoogleAnalyticsCookies(): void {
   }
 }
 
-export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>): void {
-  consentGrantedInMemory = consent === "accepted";
+/**
+ * Applies the user's analytics choice. persist=false is used only when restoring
+ * an already stored choice, so opening the app does not rewrite its timestamp.
+ */
+export function setAnalyticsConsent(analytics: boolean, persist = true): void {
+  consentGrantedInMemory = analytics;
 
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
-  try {
-    window.localStorage.setItem(CONSENT_STORAGE_KEY, consent);
-  } catch {
-    // Consent still applies for this page session; it will be requested again next visit.
+  if (persist) {
+    try {
+      window.localStorage.setItem(
+        CONSENT_STORAGE_KEY,
+        JSON.stringify({
+          version: 1,
+          analytics,
+          updatedAt: new Date().toISOString(),
+        } satisfies AnalyticsConsentPreferences),
+      );
+    } catch {
+      // The choice applies in memory for this page session; failure remains fail-closed after reload.
+    }
   }
 
-  if (consent === "rejected") {
+  if (!analytics) {
     lastTrackedPageLocation = null;
     window.gtag?.("consent", "update", CONSENT_DENIED);
     clearGoogleAnalyticsCookies();
@@ -111,9 +170,9 @@ export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>): v
     return;
   }
 
+  // GTM is not loaded until the user has explicitly enabled optional analytics.
   window.gtag?.("consent", "default", CONSENT_DENIED);
   window.gtag?.("consent", "update", CONSENT_GRANTED);
-  // Match GTM's canonical bootstrap event so container initialization triggers fire.
   window.dataLayer?.push({ "gtm.start": Date.now(), event: "gtm.js" });
   const script = document.createElement("script");
   script.async = true;
@@ -124,15 +183,15 @@ export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>): v
 
 export function trackAnalyticsPageView(pathname: string): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
-  if (!consentGrantedInMemory && getStoredAnalyticsConsent() !== "accepted") return;
+  if (!consentGrantedInMemory && getStoredAnalyticsConsent()?.analytics !== true) return;
 
   const page = getAnalyticsPage(pathname);
   if (!page) return;
 
-  if (!window.dataLayer || !document.querySelector('script[data-basegrid-gtm="true"]')) {
-    setAnalyticsConsent("accepted");
+  if (!document.querySelector('script[data-basegrid-gtm="true"]')) {
+    setAnalyticsConsent(true, false);
   }
-  if (!window.dataLayer) return;
+  if (!window.dataLayer || !document.querySelector('script[data-basegrid-gtm="true"]')) return;
 
   // Omit query strings, hashes, dynamic IDs and form data. Use only a previous
   // allow-listed page as referrer; never forward document.referrer or its query.
@@ -149,7 +208,7 @@ export function trackAnalyticsPageView(pathname: string): void {
 
 export function trackAnalyticsEvent(eventName: BaseGridAnalyticsEvent): void {
   if (typeof window === "undefined") return;
-  if (!consentGrantedInMemory && getStoredAnalyticsConsent() !== "accepted") return;
+  if (!consentGrantedInMemory && getStoredAnalyticsConsent()?.analytics !== true) return;
   if (!window.dataLayer) return;
 
   // Event names are allow-listed; caller data/PII is intentionally not accepted.
