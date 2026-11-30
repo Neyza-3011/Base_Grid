@@ -2,13 +2,17 @@ import { randomUUID } from "crypto";
 import { Pool } from "pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { MigrationFile, runMigrations } from "../migrator";
+import { getDisposablePostgresTestUrl } from "../test-utils/disposable-postgres-url";
 
 // Set MIGRATOR_TEST_DATABASE_URL only to a disposable, isolated PostgreSQL test database.
 // This test creates and drops one uniquely named schema and never targets DATABASE_URL.
-const postgresDescribe = process.env.MIGRATOR_TEST_DATABASE_URL ? describe : describe.skip;
+const configuredDatabaseUrl = getDisposablePostgresTestUrl(
+  process.env.MIGRATOR_TEST_DATABASE_URL,
+);
+const postgresDescribe = configuredDatabaseUrl ? describe : describe.skip;
 
 postgresDescribe("PostgreSQL migrator real-session concurrency", () => {
-  const databaseUrl = process.env.MIGRATOR_TEST_DATABASE_URL!;
+  const databaseUrl = configuredDatabaseUrl!;
   const adminPool = new Pool({ connectionString: databaseUrl, max: 2, connectionTimeoutMillis: 5000 });
   let schemaName = "";
 
