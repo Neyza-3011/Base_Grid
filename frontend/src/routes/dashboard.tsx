@@ -90,6 +90,10 @@ function Dashboard() {
     async function initSession() {
       const sessionUser = await fetchServerSession();
       if (sessionUser) {
+        if (sessionUser.platformRole === "ceo") {
+          navigate({ to: "/admin/super-dashboard" });
+          return;
+        }
         if (sessionUser.platformRole !== "ceo") {
           try {
             const settingsResponse = await fetch("/api/v1/company/settings?include_logo=false", {
