@@ -223,10 +223,10 @@ export function Support() {
             <p className="mt-4 text-white/70 max-w-xl mx-auto">
               Gestisci gli interventi, organizza i rapportini e riduci il lavoro amministrativo.
             </p>
-            <div className="mt-8 flex items-center justify-center gap-3">
+            <div className="mt-8 flex justify-center">
               <a
                 href="mailto:supporto@rapportini.app"
-                className="h-12 px-6 rounded-full bg-white text-slate-900 font-medium hover:bg-white/90 active:scale-95 transition"
+                className="mx-auto inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full bg-white px-6 text-center font-medium text-slate-900 transition hover:bg-white/90 active:scale-95"
               >
                 Contatta il supporto
               </a>
