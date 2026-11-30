@@ -110,20 +110,17 @@ function ensureGtagQueue(): void {
   }
 }
 
+const GOOGLE_ANALYTICS_COOKIE_PATTERN = /^_(?:ga(?:_|$)|gid$|gat(?:_|$)|gac_)/;
+
+function isGoogleAnalyticsCookie(name: string | undefined): name is string {
+  return Boolean(name && GOOGLE_ANALYTICS_COOKIE_PATTERN.test(name));
+}
+
 function clearGoogleAnalyticsCookies(): void {
   const cookieNames = document.cookie
     .split(";")
     .map((cookie) => cookie.split("=")[0]?.trim())
-    .filter(
-      (name): name is string =>
-        Boolean(
-          name &&
-            (/^_ga(?:_|$)/.test(name) ||
-              /^_gid$/.test(name) ||
-              /^_gat(?:_|$)/.test(name) ||
-              /^_gac_/.test(name)),
-        ),
-    );
+    .filter(isGoogleAnalyticsCookie);
 
   for (const name of cookieNames) {
     document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax`;
