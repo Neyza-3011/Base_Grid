@@ -112,7 +112,7 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
             <button
               type="button"
               onClick={() => chooseConsent(true)}
-              className="min-h-10 rounded-lg bg-primary px-4 text-sm font-medium text-white hover:bg-primary/90"
+              className="min-h-10 rounded-lg border border-white/20 px-4 text-sm font-medium hover:bg-white/5"
             >
               Accetta tutti
             </button>
