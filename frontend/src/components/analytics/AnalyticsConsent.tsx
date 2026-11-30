@@ -59,10 +59,14 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
           <h2 id="basegrid-consent-title" className="text-sm font-semibold">
             Preferenze cookie e privacy
           </h2>
-          <p id="basegrid-consent-description" className="mt-2 text-sm leading-relaxed text-white/75">
+          <p
+            id="basegrid-consent-description"
+            className="mt-2 text-sm leading-relaxed text-white/75"
+          >
             I cookie tecnici necessari al funzionamento e alla sicurezza restano attivi. Gli strumenti di analisi
-            facoltativi, incluso Google Tag Manager, vengono caricati solo se abiliti Analytics. Puoi rifiutare gli
-            strumenti facoltativi senza perdere l'accesso al servizio e modificare la scelta in qualsiasi momento.
+            facoltativi, incluso Google Tag Manager, vengono caricati solo se
+            abiliti Analytics. Puoi rifiutare gli strumenti facoltativi senza perdere l'accesso al
+            servizio e modificare la scelta in qualsiasi momento.
           </p>
 
           <div className="mt-4 rounded-lg border border-white/10 p-3">
