@@ -41,7 +41,11 @@ describe("stored analytics consent", () => {
   it("fails closed for missing, malformed, or unsupported preferences", () => {
     expect(parseStoredAnalyticsConsent(null)).toBeNull();
     expect(parseStoredAnalyticsConsent("not-json")).toBeNull();
-    expect(parseStoredAnalyticsConsent(JSON.stringify({ version: 2, analytics: true, updatedAt: "x" }))).toBeNull();
-    expect(parseStoredAnalyticsConsent(JSON.stringify({ version: 1, analytics: "yes", updatedAt: "x" }))).toBeNull();
+    expect(
+      parseStoredAnalyticsConsent(JSON.stringify({ version: 2, analytics: true, updatedAt: "x" })),
+    ).toBeNull();
+    expect(
+      parseStoredAnalyticsConsent(JSON.stringify({ version: 1, analytics: "yes", updatedAt: "x" })),
+    ).toBeNull();
   });
 });
