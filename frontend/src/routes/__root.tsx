@@ -87,11 +87,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Software per imprese di impiantistica: gestione degli interventi, rapportini digitali, firme e PDF.",
       },
-      { property: "og:title", content: "BaseGrid — Gestione digitale degli interventi e rapportini" },
+      {
+        property: "og:title",
+        content: "BaseGrid — Gestione digitale degli interventi e rapportini",
+      },
       {
         property: "og:description",
-        content:
-          "Gestisci gli interventi sul campo, raccogli le firme e genera rapportini PDF.",
+        content: "Gestisci gli interventi sul campo, raccogli le firme e genera rapportini PDF.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
