@@ -221,20 +221,14 @@ export function Support() {
               Pronto a dire addio alla carta?
             </h2>
             <p className="mt-4 text-white/70 max-w-xl mx-auto">
-              Migliaia di artigiani hanno già digitalizzato il loro cantiere. Inizia oggi, gratis.
+              Gestisci gli interventi, organizza i rapportini e riduci il lavoro amministrativo.
             </p>
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <div className="mt-8 flex justify-center">
               <a
                 href="mailto:supporto@rapportini.app"
-                className="h-12 px-6 rounded-full bg-white text-slate-900 font-medium hover:bg-white/90 active:scale-95 transition"
+                className="mx-auto inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full bg-white px-6 text-center font-medium text-slate-900 transition hover:bg-white/90 active:scale-95"
               >
                 Contatta il supporto
-              </a>
-              <a
-                href="tel:+390000000000"
-                className="h-12 px-6 rounded-full border border-white/15 text-white hover:bg-white/5 flex items-center"
-              >
-                Parla con noi
               </a>
             </div>
           </div>
