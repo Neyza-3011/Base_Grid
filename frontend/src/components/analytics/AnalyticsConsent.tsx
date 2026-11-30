@@ -63,9 +63,10 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
             id="basegrid-consent-description"
             className="mt-2 text-sm leading-relaxed text-white/75"
           >
-            I cookie tecnici necessari al funzionamento e alla sicurezza restano attivi. Gli strumenti di analisi facoltativi, incluso Google Tag Manager, si attivano solo se
-            abiliti Analytics. Puoi rifiutarli senza perdere l'accesso al servizio e modificare la
-            scelta in qualsiasi momento.
+            I cookie tecnici necessari al funzionamento e alla sicurezza restano attivi.
+            Gli strumenti di analisi facoltativi, incluso Google Tag Manager, si attivano
+            solo se abiliti Analytics. Puoi rifiutarli senza perdere l'accesso al servizio
+            e modificare la scelta in qualsiasi momento.
           </p>
 
           <div className="mt-4 rounded-lg border border-white/10 p-3">
