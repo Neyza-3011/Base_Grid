@@ -81,17 +81,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "BaseGrid — Digitalizza i rapportini in 30 secondi" },
+      { title: "BaseGrid — Gestione digitale degli interventi e rapportini" },
       {
         name: "description",
         content:
-          "Software per artigiani: rapportini di lavoro digitali, firma su display e PDF in tempo reale. Prova gratis 30 giorni.",
+          "Software per imprese di impiantistica: gestione degli interventi, rapportini digitali, firme e PDF.",
       },
-      { property: "og:title", content: "BaseGrid — Digitalizza i rapportini in 30 secondi" },
+      {
+        property: "og:title",
+        content: "BaseGrid — Gestione digitale degli interventi e rapportini",
+      },
       {
         property: "og:description",
-        content:
-          "Basta carta e ore perse. Compila sul campo, fai firmare, l'ufficio fattura subito.",
+        content: "Gestisci gli interventi sul campo, raccogli le firme e genera rapportini PDF.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -115,7 +117,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="it" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
