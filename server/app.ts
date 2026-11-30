@@ -122,7 +122,9 @@ export function createApp(): Express {
       const errorId = crypto.randomUUID();
       console.error(`[ServerError] ${err?.name || "Error"}: Internal Server Error (ID: ${errorId})`);
     } else {
-      console.error(`[ServerError] ${err?.name || "Error"}:`, err?.message || "Client error");
+      // Client error messages may contain attacker-controlled values or control characters.
+      // Keep logs structured and bounded; the safe response message is still returned below.
+      console.error(`[ClientError] ${err?.name || "Error"}: Request rejected (status ${status})`);
     }
     
     // Only return the exact error message to the client for expected HTTP errors (status < 500)
