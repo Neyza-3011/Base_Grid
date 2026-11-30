@@ -153,7 +153,7 @@ export function AuthModal({
         </h2>
         <p className="mt-1 text-sm text-white/60">
           {mode === "signup"
-            ? "30 giorni gratuiti. Registrati con email o Google."
+            ? "Crea il tuo account aziendale con email o Google."
             : mode === "forgot"
               ? "Inserisci la tua email per ricevere le istruzioni di reimpostazione."
               : "Accedi con le tue credenziali aziendali."}
