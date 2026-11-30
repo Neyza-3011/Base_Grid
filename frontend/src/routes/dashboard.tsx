@@ -94,7 +94,7 @@ function Dashboard() {
           navigate({ to: "/admin/super-dashboard" });
           return;
         }
-      try {
+        try {
           const settingsResponse = await fetch("/api/v1/company/settings?include_logo=false", {
             credentials: "include",
             headers: { Accept: "application/json" },
@@ -108,8 +108,8 @@ function Dashboard() {
               return;
             }
           }
-      } catch {
-        // The API guard remains authoritative; a transient read failure must not mark setup complete.
+        } catch {
+          // The API guard remains authoritative; a transient read failure must not mark setup complete.
         }
         setUser(sessionUser);
       } else {
