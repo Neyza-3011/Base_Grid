@@ -98,10 +98,9 @@ function Dashboard() {
             });
             if (settingsResponse.ok) {
               const companySettings = await settingsResponse.json();
-              if (
-                !String(companySettings.name || "").trim() ||
-                !String(companySettings.address || "").trim()
-              ) {
+              // Keep the guided setup active until every required onboarding
+              // field is complete, not merely the company name and address.
+              if (companySettings.setup_complete !== true) {
                 navigate({ to: "/onboarding" });
                 return;
               }
