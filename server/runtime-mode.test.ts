@@ -124,7 +124,7 @@ describe("Runtime Mode & Dual-Environment Architecture", () => {
         loadConfig({
           BASEGRID_RUNTIME_MODE: "production",
           JWT_SECRET: "valid-production-secret-key-at-least-32-chars",
-          DATABASE_URL: "postgres://user:pass@localhost:5432/db",
+          DATABASE_URL: "postgres://user:pass@db.example.com:5432/db",
           SUPERADMIN_EMAIL: "jack.cardinali15@gmail.com",
           SUPERADMIN_PASSWORD: "SuperAdminPassword123!",
           FRONTEND_URL: "https://app.basegrid.io",
