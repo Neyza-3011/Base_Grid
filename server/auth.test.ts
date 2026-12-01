@@ -3421,6 +3421,54 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       }
     });
 
+    it("rejects Google login for a deactivated existing local account without issuing cookies", async () => {
+      const target = await db.findUserByEmail("admin@rossi.it");
+      expect(target).toBeTruthy();
+      await db.updateUser(target!.id, { isActive: false });
+      const createGoogleUserSpy = vi.spyOn(db, "createGoogleUser");
+
+      try {
+        const res = await apiRequest("/api/v1/auth/google", {
+          method: "POST",
+          body: { intent: "login", credential: "local-collision-token" },
+        });
+
+        expect(res.status).toBe(401);
+        expect(res.body.detail).toMatch(/disattivato/i);
+        expect(res.setCookieHeaders.some((c) => c.startsWith("access_token="))).toBe(false);
+        expect(res.setCookieHeaders.some((c) => c.startsWith("refresh_token="))).toBe(false);
+        expect(createGoogleUserSpy).not.toHaveBeenCalled();
+        expect((await db.findUserById(target!.id))?.isActive).toBe(false);
+      } finally {
+        createGoogleUserSpy.mockRestore();
+      }
+    });
+
+    it("fails closed with 503 when tokenStore is unavailable during Google login", async () => {
+      const target = await db.findUserByEmail("admin@rossi.it");
+      expect(target).toBeTruthy();
+      const before = await db.findUserById(target!.id);
+      const availabilitySpy = vi.spyOn(tokenStore, "isAvailable").mockReturnValue(false);
+
+      try {
+        const res = await apiRequest("/api/v1/auth/google", {
+          method: "POST",
+          body: { intent: "login", credential: "local-collision-token" },
+        });
+
+        expect(res.status).toBe(503);
+        expect(res.setCookieHeaders.some((c) => c.startsWith("access_token="))).toBe(false);
+        expect(res.setCookieHeaders.some((c) => c.startsWith("refresh_token="))).toBe(false);
+        expect(await db.findUserById(target!.id)).toMatchObject({
+          role: before!.role,
+          isActive: before!.isActive,
+          companyId: before!.companyId,
+        });
+      } finally {
+        availabilitySpy.mockRestore();
+      }
+    });
+
     it("rejects Google login for an existing user in a suspended tenant without issuing cookies", async () => {
       const { user } = await db.createUser({
         email: "existing.google.user@gmail.com",
