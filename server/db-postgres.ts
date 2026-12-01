@@ -530,7 +530,10 @@ export class PostgresAdapter implements IDatabaseAdapter {
   private isClosed = false;
   public tokenStore = tokenStore;
 
-  constructor(customPoolOrUrl?: Pool | string) {
+  constructor(
+    customPoolOrUrl?: Pool | string,
+    runtimeOptions?: { isProduction?: boolean; ca?: string },
+  ) {
     if (customPoolOrUrl && typeof (customPoolOrUrl as any).query === "function") {
       this.pool = customPoolOrUrl as Pool;
       if (typeof (this.pool as any).on === "function") {
@@ -541,8 +544,9 @@ export class PostgresAdapter implements IDatabaseAdapter {
       return;
     }
 
-    const mode = getRuntimeMode();
-    const isProd = mode === "production";
+    // A caller supplying explicit runtime options (the database factory) must not
+    // have its production TLS policy inferred from unrelated process.env values.
+    const isProd = runtimeOptions?.isProduction ?? (getRuntimeMode() === "production");
     const dbUrl = typeof customPoolOrUrl === "string"
       ? customPoolOrUrl
       : (isProd ? process.env.DATABASE_URL : (process.env.DATABASE_URL || config.DATABASE_URL));
@@ -551,7 +555,11 @@ export class PostgresAdapter implements IDatabaseAdapter {
       throw new Error("CRITICAL SECURITY ERROR: DATABASE_URL is missing in production.");
     }
 
-    const connectionOptions = getPostgresConnectionOptions(dbUrl, isProd, config.DATABASE_SSL_CA);
+    const connectionOptions = getPostgresConnectionOptions(
+      dbUrl,
+      isProd,
+      runtimeOptions?.ca ?? config.DATABASE_SSL_CA,
+    );
 
     const maxConnections = Number(process.env.PG_POOL_MAX) || 20;
     const connectionTimeoutMillis = Number(process.env.PG_CONNECTION_TIMEOUT_MS) || 5000;
