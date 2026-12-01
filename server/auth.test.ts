@@ -3099,7 +3099,7 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
                 sub: "google-sub-collision",
                 email: "admin@rossi.it", // matches existing local user!
                 email_verified: true,
-                name: "Attacker Impersonating Local Admin",
+                name: "Google Identity For Existing Local Account",
               }),
             } as any;
           }
@@ -3365,17 +3365,60 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       expect(res.setCookieHeaders.some((c) => c.startsWith("access_token="))).toBe(true);
     });
 
-    it("rejects automatic linking/takeover when email belongs to existing local account (409 Conflict)", async () => {
-      const res = await apiRequest("/api/v1/auth/google", {
-        method: "POST",
-        body: {
-          intent: "login",
-          credential: "local-collision-token", // email: admin@rossi.it (local account)
-        },
-      });
+    it("allows Google login for an existing local account with the same verified email without changing account privileges", async () => {
+      const before = (await db.findUserByEmail("admin@rossi.it"))!;
+      expect(before.provider).toBe("local");
+      const createGoogleUserSpy = vi.spyOn(db, "createGoogleUser");
 
-      expect(res.status).toBe(409);
-      expect(res.body.detail).toMatch(/credenziali locali/i);
+      try {
+        const res = await apiRequest("/api/v1/auth/google", {
+          method: "POST",
+          body: {
+            intent: "login",
+            credential: "local-collision-token", // verified Google email: admin@rossi.it
+          },
+        });
+
+        expect(res.status).toBe(200);
+        expect(res.body.id).toBe(before.id);
+        expect(res.body.email).toBe(before.email);
+        expect(res.body.role).toBe(before.role);
+        expect(res.body.companyId).toBe(before.companyId);
+        expect(res.body.provider).toBe("local");
+        expect(res.body.platformRole).toBe(before.platformRole);
+        expect(res.setCookieHeaders.some((c) => c.startsWith("access_token="))).toBe(true);
+        expect(res.setCookieHeaders.some((c) => c.startsWith("refresh_token="))).toBe(true);
+        expect(createGoogleUserSpy).not.toHaveBeenCalled();
+
+        const after = await db.findUserByEmail("admin@rossi.it");
+        expect(after?.id).toBe(before.id);
+        expect(after?.role).toBe(before.role);
+        expect(after?.companyId).toBe(before.companyId);
+        expect(after?.provider).toBe("local");
+        expect(after?.platformRole).toBe(before.platformRole);
+      } finally {
+        createGoogleUserSpy.mockRestore();
+      }
+    });
+
+    it("rejects Google sign-up for an existing local account without creating a duplicate", async () => {
+      const createGoogleUserSpy = vi.spyOn(db, "createGoogleUser");
+      try {
+        const res = await apiRequest("/api/v1/auth/google", {
+          method: "POST",
+          body: {
+            intent: "signup",
+            credential: "local-collision-token",
+          },
+        });
+
+        expect(res.status).toBe(409);
+        expect(res.body.detail).toMatch(/accounto con questo indirizzo email esiste già/i);
+        expect(createGoogleUserSpy).not.toHaveBeenCalled();
+        expect(res.setCookieHeaders.some((c) => c.startsWith("access_token="))).toBe(false);
+      } finally {
+        createGoogleUserSpy.mockRestore();
+      }
     });
 
     it("rejects Google login for an existing user in a suspended tenant without issuing cookies", async () => {
