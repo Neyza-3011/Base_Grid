@@ -13,14 +13,21 @@ describe("Database Provider Factory (server/db.ts)", () => {
     expect(testAdapter).toBeInstanceOf(DatabaseStore);
   });
 
-  it("selects PostgresAdapter in production environment", () => {
-    const prodConfig: any = {
+  it("applies production connection security from the supplied config", () => {
+    const localProdConfig: any = {
       NODE_ENV: "production",
       DATABASE_URL: "postgresql://user:pass@localhost:5432/testdb",
     };
 
+    expect(() => createDatabaseAdapter(localProdConfig)).toThrow(/remote PostgreSQL host/i);
+
+    const prodConfig: any = {
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://user:pass@db.example.com:5432/testdb",
+    };
     const prodAdapter = createDatabaseAdapter(prodConfig);
     expect(prodAdapter).toBeInstanceOf(PostgresAdapter);
+    expect((prodAdapter as PostgresAdapter).getPool().options.ssl).toEqual({ rejectUnauthorized: true });
   });
 
   it("fails closed in production if DatabaseStore is instantiated", () => {
