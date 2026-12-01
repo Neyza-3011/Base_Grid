@@ -742,27 +742,17 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
     }
     const normalizedEmail = normalizeEmail(googlePayload.email);
 
-    // 5. Check account existence before any create/login adapter call.
+    // 5. Match the verified Google email to the existing BaseGrid account.
+    // Google ID tokens are accepted only after server-side signature, audience,
+    // issuer, and email_verified validation. Reuse the existing record: never
+    // create a second tenant or alter provider, role, platformRole, or ownership.
     const existingUser = await db.findUserByEmail(normalizedEmail);
     if (existingUser) {
-      // The canonical platform CEO may authenticate through a verified Google
-      // identity matching the configured CEO email. This does not mutate the
-      // account's provider, role, platformRole, company, or ownership.
-      const isCanonicalPlatformCeo =
-        intent === "login" &&
-        existingUser.platformRole === "ceo" &&
-        normalizeEmail(existingUser.email) === normalizeEmail(PLATFORM_CEO_EMAIL);
-
-      if (existingUser.provider !== "google" && !isCanonicalPlatformCeo) {
-        res.status(409).json({
-          detail: "Un account con questo indirizzo email esiste già con credenziali locali. L'accesso tramite Google non è consentito per questo account.",
-        });
-        return;
-      }
-
       if (intent === "signup") {
         res.status(409).json({
-          detail: "Un account Google con questo indirizzo email esiste già. Accedi con Google.",
+          detail: existingUser.provider === "google"
+            ? "Un account Google con questo indirizzo email esiste già. Accedi con Google."
+            : "Un account con questo indirizzo email esiste già. Accedi con le credenziali esistenti oppure seleziona Accedi con Google.",
         });
         return;
       }
@@ -840,7 +830,7 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
     }
     if (error?.message === "Account exists with non-Google provider") {
       res.status(409).json({
-        detail: "Un account con questo indirizzo email esiste già con credenziali locali. L'accesso tramite Google non è consentito per questo account.",
+        detail: "Un account con questo indirizzo email esiste già. Accedi con l'account esistente.",
       });
       return;
     }
