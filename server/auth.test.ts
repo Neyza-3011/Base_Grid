@@ -3413,7 +3413,7 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
         });
 
         expect(res.status).toBe(409);
-        expect(res.body.detail).toMatch(/accounto con questo indirizzo email esiste già/i);
+        expect(res.body.detail).toMatch(/un account con questo indirizzo email esiste già/i);
         expect(createGoogleUserSpy).not.toHaveBeenCalled();
         expect(res.setCookieHeaders.some((c) => c.startsWith("access_token="))).toBe(false);
       } finally {
