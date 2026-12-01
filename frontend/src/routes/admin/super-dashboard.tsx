@@ -101,6 +101,8 @@ export function SuperDashboard() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [tenantActionLoading, setTenantActionLoading] = useState(false);
+  const [userActionId, setUserActionId] = useState<string | null>(null);
+  const [userRoleDrafts, setUserRoleDrafts] = useState<Record<string, string>>({});
   const [auditEvents, setAuditEvents] = useState<AdminAuditEvent[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
@@ -216,6 +218,120 @@ export function SuperDashboard() {
       );
     } finally {
       setTenantActionLoading(false);
+    }
+  };
+
+  const saveTenantUserRole = async (member: TenantDetails["users"][number]) => {
+    if (!selectedTenant || userActionId) return;
+    const role = userRoleDrafts[member.id] ?? member.role;
+    if (role === member.role) return;
+    if (
+      member.role === "superadmin" ||
+      ![
+        "owner",
+        "admin",
+        "responsabile_tecnico",
+        "dispatcher",
+        "technician",
+        "amministrazione",
+        "commerciale",
+        "cliente",
+      ].includes(role)
+    ) {
+      toast.error("Ruolo non modificabile o non valido.");
+      return;
+    }
+    if (
+      !window.confirm(
+        `Confermi la modifica del ruolo di "${member.full_name}" da "${member.role}" a "${role}"? Le sessioni attive saranno revocate.`,
+      )
+    )
+      return;
+
+    setUserActionId(member.id);
+    try {
+      const response = await fetch(
+        `/api/v1/admin/tenants/${encodeURIComponent(selectedTenant.company.id)}/users/${encodeURIComponent(member.id)}`,
+        {
+          method: "PUT",
+          credentials: "include",
+          headers: appendCsrfHeaders({
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          }),
+          body: JSON.stringify({ role }),
+        },
+      );
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.user || payload.user.role !== role) {
+        throw new Error(payload?.detail || "Impossibile aggiornare il ruolo dell'utente.");
+      }
+      setSelectedTenant((current) =>
+        current
+          ? {
+              ...current,
+              users: current.users.map((item) =>
+                item.id === member.id ? { ...item, role: payload.user.role } : item,
+              ),
+            }
+          : current,
+      );
+      setUserRoleDrafts((current) => ({ ...current, [member.id]: role }));
+      toast.success("Ruolo aggiornato e sessioni revocate.");
+      void loadAuditEvents();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Errore durante l'aggiornamento del ruolo.",
+      );
+    } finally {
+      setUserActionId(null);
+    }
+  };
+
+  const changeTenantUserStatus = async (
+    member: TenantDetails["users"][number],
+    isActive: boolean,
+  ) => {
+    if (!selectedTenant || userActionId) return;
+    const actionLabel = isActive ? "riattivare" : "disattivare";
+    if (!window.confirm(`Confermi di ${actionLabel} l'account "${member.email}"?`)) return;
+
+    setUserActionId(member.id);
+    try {
+      const action = isActive ? "activate" : "deactivate";
+      const response = await fetch(
+        `/api/v1/admin/tenants/${encodeURIComponent(selectedTenant.company.id)}/users/${encodeURIComponent(member.id)}/${action}`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: appendCsrfHeaders({ Accept: "application/json" }),
+        },
+      );
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.user || typeof payload.user.is_active !== "boolean") {
+        throw new Error(payload?.detail || `Impossibile ${actionLabel} l'account.`);
+      }
+      setSelectedTenant((current) =>
+        current
+          ? {
+              ...current,
+              users: current.users.map((item) =>
+                item.id === member.id ? { ...item, is_active: payload.user.is_active } : item,
+              ),
+              active_user_count: current.users.filter((item) =>
+                item.id === member.id ? payload.user.is_active : item.is_active,
+              ).length,
+            }
+          : current,
+      );
+      toast.success(`Account ${isActive ? "riattivato" : "disattivato"}.`);
+      void loadAuditEvents();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : `Errore durante l'operazione: ${actionLabel}.`,
+      );
+    } finally {
+      setUserActionId(null);
     }
   };
 
@@ -905,6 +1021,7 @@ export function SuperDashboard() {
                             <th className="p-3">Ruolo aziendale</th>
                             <th className="p-3">Account</th>
                             <th className="p-3">Email verificata</th>
+                            <th className="p-3">Gestione</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
@@ -917,6 +1034,68 @@ export function SuperDashboard() {
                               <td className="p-3 text-white/70">{member.role}</td>
                               <td className="p-3">{member.is_active ? "Attivo" : "Disattivato"}</td>
                               <td className="p-3">{member.email_confirmed ? "Sì" : "No"}</td>
+                              <td className="p-3">
+                                {member.role === "superadmin" ? (
+                                  <span className="text-white/40">Protetto</span>
+                                ) : (
+                                  <div className="flex min-w-52 flex-col gap-2">
+                                    <div className="flex items-center gap-2">
+                                      <select
+                                        aria-label={`Ruolo per ${member.email}`}
+                                        value={userRoleDrafts[member.id] ?? member.role}
+                                        disabled={userActionId !== null}
+                                        onChange={(event) =>
+                                          setUserRoleDrafts((current) => ({
+                                            ...current,
+                                            [member.id]: event.target.value,
+                                          }))
+                                        }
+                                        className="min-w-0 flex-1 rounded-md border border-white/10 bg-slate-900 px-2 py-1.5 text-xs text-white disabled:opacity-50"
+                                      >
+                                        <option value="owner">Owner</option>
+                                        <option value="admin">Admin</option>
+                                        <option value="responsabile_tecnico">
+                                          Responsabile tecnico
+                                        </option>
+                                        <option value="dispatcher">Dispatcher</option>
+                                        <option value="technician">Tecnico</option>
+                                        <option value="amministrazione">Amministrazione</option>
+                                        <option value="commerciale">Commerciale</option>
+                                        <option value="cliente">Cliente</option>
+                                      </select>
+                                      <button
+                                        type="button"
+                                        onClick={() => void saveTenantUserRole(member)}
+                                        disabled={
+                                          userActionId !== null ||
+                                          (userRoleDrafts[member.id] ?? member.role) === member.role
+                                        }
+                                        className="rounded-md bg-sky-500/20 px-2 py-1.5 text-[10px] font-semibold text-sky-200 disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        {userActionId === member.id ? "Attendi..." : "Salva ruolo"}
+                                      </button>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void changeTenantUserStatus(member, !member.is_active)
+                                      }
+                                      disabled={userActionId !== null}
+                                      className={
+                                        member.is_active
+                                          ? "rounded-md border border-red-400/20 px-2 py-1.5 text-[10px] font-semibold text-red-200 hover:bg-red-400/10 disabled:opacity-40"
+                                          : "rounded-md border border-emerald-400/20 px-2 py-1.5 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-400/10 disabled:opacity-40"
+                                      }
+                                    >
+                                      {userActionId === member.id
+                                        ? "Operazione in corso..."
+                                        : member.is_active
+                                          ? "Disattiva account"
+                                          : "Riattiva account"}
+                                    </button>
+                                  </div>
+                                )}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
