@@ -225,11 +225,28 @@ export function SuperDashboard() {
     if (!selectedTenant || userActionId) return;
     const role = userRoleDrafts[member.id] ?? member.role;
     if (role === member.role) return;
-    if (member.role === "superadmin" || !["owner", "admin", "responsabile_tecnico", "dispatcher", "technician", "amministrazione", "commerciale", "cliente"].includes(role)) {
+    if (
+      member.role === "superadmin" ||
+      ![
+        "owner",
+        "admin",
+        "responsabile_tecnico",
+        "dispatcher",
+        "technician",
+        "amministrazione",
+        "commerciale",
+        "cliente",
+      ].includes(role)
+    ) {
       toast.error("Ruolo non modificabile o non valido.");
       return;
     }
-    if (!window.confirm(`Confermi la modifica del ruolo di "${member.full_name}" da "${member.role}" a "${role}"? Le sessioni attive saranno revocate.`)) return;
+    if (
+      !window.confirm(
+        `Confermi la modifica del ruolo di "${member.full_name}" da "${member.role}" a "${role}"? Le sessioni attive saranno revocate.`,
+      )
+    )
+      return;
 
     setUserActionId(member.id);
     try {
@@ -249,21 +266,32 @@ export function SuperDashboard() {
       if (!response.ok || !payload?.user || payload.user.role !== role) {
         throw new Error(payload?.detail || "Impossibile aggiornare il ruolo dell'utente.");
       }
-      setSelectedTenant((current) => current ? {
-        ...current,
-        users: current.users.map((item) => item.id === member.id ? { ...item, role: payload.user.role } : item),
-      } : current);
+      setSelectedTenant((current) =>
+        current
+          ? {
+              ...current,
+              users: current.users.map((item) =>
+                item.id === member.id ? { ...item, role: payload.user.role } : item,
+              ),
+            }
+          : current,
+      );
       setUserRoleDrafts((current) => ({ ...current, [member.id]: role }));
       toast.success("Ruolo aggiornato e sessioni revocate.");
       void loadAuditEvents();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Errore durante l'aggiornamento del ruolo.");
+      toast.error(
+        error instanceof Error ? error.message : "Errore durante l'aggiornamento del ruolo.",
+      );
     } finally {
       setUserActionId(null);
     }
   };
 
-  const changeTenantUserStatus = async (member: TenantDetails["users"][number], isActive: boolean) => {
+  const changeTenantUserStatus = async (
+    member: TenantDetails["users"][number],
+    isActive: boolean,
+  ) => {
     if (!selectedTenant || userActionId) return;
     const actionLabel = isActive ? "riattivare" : "disattivare";
     if (!window.confirm(`Confermi di ${actionLabel} l'account "${member.email}"?`)) return;
@@ -283,15 +311,27 @@ export function SuperDashboard() {
       if (!response.ok || !payload?.user || typeof payload.user.is_active !== "boolean") {
         throw new Error(payload?.detail || `Impossibile ${actionLabel} l'account.`);
       }
-      setSelectedTenant((current) => current ? {
-        ...current,
-        users: current.users.map((item) => item.id === member.id ? { ...item, is_active: payload.user.is_active } : item),
-        active_user_count: current.users.filter((item) => item.id === member.id ? payload.user.is_active : item.is_active).length,
-      } : current);
+      setSelectedTenant((current) =>
+        current
+          ? {
+              ...current,
+              users: current.users.map((item) =>
+                item.id === member.id ? { ...item, is_active: payload.user.is_active } : item,
+              ),
+              active_user_count: current.users.filter((item) =>
+                item.id === member.id ? payload.user.is_active : item.is_active,
+              ).length,
+            }
+          : current,
+      );
       toast.success(`Account ${isActive ? "riattivato" : "disattivato"}.`);
       void loadAuditEvents();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : `Errore durante l'operazione: ${actionLabel}.`);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : `Errore durante l'operazione: ${actionLabel}.`,
+      );
     } finally {
       setUserActionId(null);
     }
@@ -1006,12 +1046,19 @@ export function SuperDashboard() {
                                         aria-label={`Ruolo per ${member.email}`}
                                         value={userRoleDrafts[member.id] ?? member.role}
                                         disabled={userActionId !== null}
-                                        onChange={(event) => setUserRoleDrafts((current) => ({ ...current, [member.id]: event.target.value }))}
+                                        onChange={(event) =>
+                                          setUserRoleDrafts((current) => ({
+                                            ...current,
+                                            [member.id]: event.target.value,
+                                          }))
+                                        }
                                         className="min-w-0 flex-1 rounded-md border border-white/10 bg-slate-900 px-2 py-1.5 text-xs text-white disabled:opacity-50"
                                       >
                                         <option value="owner">Owner</option>
                                         <option value="admin">Admin</option>
-                                        <option value="responsabile_tecnico">Responsabile tecnico</option>
+                                        <option value="responsabile_tecnico">
+                                          Responsabile tecnico
+                                        </option>
                                         <option value="dispatcher">Dispatcher</option>
                                         <option value="technician">Tecnico</option>
                                         <option value="amministrazione">Amministrazione</option>
@@ -1021,7 +1068,10 @@ export function SuperDashboard() {
                                       <button
                                         type="button"
                                         onClick={() => void saveTenantUserRole(member)}
-                                        disabled={userActionId !== null || (userRoleDrafts[member.id] ?? member.role) === member.role}
+                                        disabled={
+                                          userActionId !== null ||
+                                          (userRoleDrafts[member.id] ?? member.role) === member.role
+                                        }
                                         className="rounded-md bg-sky-500/20 px-2 py-1.5 text-[10px] font-semibold text-sky-200 disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {userActionId === member.id ? "Attendi..." : "Salva ruolo"}
@@ -1029,13 +1079,21 @@ export function SuperDashboard() {
                                     </div>
                                     <button
                                       type="button"
-                                      onClick={() => void changeTenantUserStatus(member, !member.is_active)}
+                                      onClick={() =>
+                                        void changeTenantUserStatus(member, !member.is_active)
+                                      }
                                       disabled={userActionId !== null}
-                                      className={member.is_active
-                                        ? "rounded-md border border-red-400/20 px-2 py-1.5 text-[10px] font-semibold text-red-200 hover:bg-red-400/10 disabled:opacity-40"
-                                        : "rounded-md border border-emerald-400/20 px-2 py-1.5 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-400/10 disabled:opacity-40"}
+                                      className={
+                                        member.is_active
+                                          ? "rounded-md border border-red-400/20 px-2 py-1.5 text-[10px] font-semibold text-red-200 hover:bg-red-400/10 disabled:opacity-40"
+                                          : "rounded-md border border-emerald-400/20 px-2 py-1.5 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-400/10 disabled:opacity-40"
+                                      }
                                     >
-                                      {userActionId === member.id ? "Operazione in corso..." : member.is_active ? "Disattiva account" : "Riattiva account"}
+                                      {userActionId === member.id
+                                        ? "Operazione in corso..."
+                                        : member.is_active
+                                          ? "Disattiva account"
+                                          : "Riattiva account"}
                                     </button>
                                   </div>
                                 )}
