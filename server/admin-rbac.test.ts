@@ -343,6 +343,30 @@ describe("Platform admin endpoint authorization", () => {
     }
   });
 
+  it("fails closed when session revocation is unavailable and leaves the target active", async () => {
+    const target = await db.findUserByEmail("tech@rossi.it");
+    expect(target).toBeTruthy();
+    const before = await db.findUserById(target!.id);
+    const availabilitySpy = vi.spyOn(tokenStore, "isAvailable").mockReturnValue(false);
+
+    try {
+      const response = await postWithUser(
+        `/api/v1/admin/tenants/comp-rossi-001/users/${target!.id}/deactivate`,
+        "jack.cardinali15@gmail.com",
+      );
+
+      expect(response.status).toBe(503);
+      expect(response.body.detail).toMatch(/sessioni non disponibile/i);
+      expect(await db.findUserById(target!.id)).toMatchObject({
+        role: before!.role,
+        isActive: true,
+      });
+      expect(await db.getAdminAuditEvents(10)).toHaveLength(0);
+    } finally {
+      availabilitySpy.mockRestore();
+    }
+  });
+
   it("allows the CEO to change a tenant owner's role when another active admin remains", async () => {
     const target = await db.findUserByEmail("tech@rossi.it");
     expect(target).toBeTruthy();
