@@ -37,10 +37,35 @@ describe("getPostgresConnectionOptions", () => {
     },
   );
 
-  it("rejects local database hosts in production even when sslmode is set", () => {
+  it.each([
+    "localhost",
+    "localhost.",
+    "db.localhost",
+    "localhost.localdomain",
+    "127.0.0.1",
+    "127.0.0.2",
+    "127.255.255.254",
+    "0.0.0.0",
+    "0.1.2.3",
+    "[::1]",
+    "[0:0:0:0:0:0:0:1]",
+    "[::]",
+    "[::ffff:127.0.0.1]",
+    "[::ffff:127.0.0.2]",
+  ])("rejects local or unspecified production database host %s", (host) => {
     expect(() =>
-      getPostgresConnectionOptions("postgres://user:pass@localhost:5432/app?sslmode=disable", true),
+      getPostgresConnectionOptions(`postgres://user:pass@${host}:5432/app?sslmode=require`, true),
     ).toThrow(/remote PostgreSQL host/i);
+  });
+
+  it("allows private VPC database addresses while keeping TLS verification enabled", () => {
+    const options = getPostgresConnectionOptions(
+      "postgres://user:pass@10.0.0.5:5432/app?sslmode=require",
+      true,
+    );
+
+    expect(options.ssl).toEqual({ rejectUnauthorized: true });
+    expect(options.connectionString).not.toMatch(/sslmode=/i);
   });
 
   it.each(["sslrootcert", "sslcert", "sslkey"])(
