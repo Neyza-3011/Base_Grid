@@ -1,6 +1,46 @@
+import { isIP } from "node:net";
+
 export interface PostgresConnectionOptions {
   connectionString?: string;
   ssl: false | { rejectUnauthorized: true; ca?: string };
+}
+
+/**
+ * Reject hostnames and IP literals that do not identify a remote database.
+ * URL normalizes IPv4 shorthand and compressed IPv6 literals before this check.
+ */
+function isLocalOrUnspecifiedHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host === "localhost.localdomain" ||
+    host.endsWith(".localhost.localdomain")
+  ) {
+    return true;
+  }
+
+  const ipVersion = isIP(host);
+  if (ipVersion === 4) {
+    const firstOctet = Number(host.split(".")[0]);
+    // 0.0.0.0/8 is unspecified/reserved; 127.0.0.0/8 is loopback.
+    return firstOctet === 0 || firstOctet === 127;
+  }
+
+  if (ipVersion === 6) {
+    if (host === "::" || host === "::1") return true;
+
+    // WHATWG URL canonicalizes IPv4-mapped IPv6 hosts to hexadecimal groups,
+    // for example ::ffff:127.0.0.1 -> ::ffff:7f00:1.
+    const mappedIpv4 = host.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (mappedIpv4) {
+      const firstOctet = Number.parseInt(mappedIpv4[1], 16) >> 8;
+      return firstOctet === 0 || firstOctet === 127;
+    }
+  }
+
+  return false;
 }
 
 /**
@@ -32,8 +72,7 @@ export function getPostgresConnectionOptions(
     throw new Error("CRITICAL SECURITY ERROR: DATABASE_URL must use the PostgreSQL protocol in production.");
   }
 
-  const hostname = parsedUrl.hostname.toLowerCase();
-  if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname === "0.0.0.0") {
+  if (isLocalOrUnspecifiedHost(parsedUrl.hostname)) {
     throw new Error("CRITICAL SECURITY ERROR: DATABASE_URL must point to a remote PostgreSQL host in production.");
   }
 
