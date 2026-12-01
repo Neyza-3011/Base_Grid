@@ -830,7 +830,7 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
     }
     if (error?.message === "Account exists with non-Google provider") {
       res.status(409).json({
-        detail: "Un account con questo indirizzo email esiste già con credenziali locali. L'accesso tramite Google non è consentito per questo account.",
+        detail: "Un account con questo indirizzo email esiste già. Accedi con l'account esistente.",
       });
       return;
     }
