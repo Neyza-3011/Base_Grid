@@ -328,9 +328,7 @@ export function SuperDashboard() {
       void loadAuditEvents();
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : `Errore durante l'operazione: ${actionLabel}.`,
+        error instanceof Error ? error.message : `Errore durante l'operazione: ${actionLabel}.`,
       );
     } finally {
       setUserActionId(null);
