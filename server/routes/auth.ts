@@ -740,17 +740,20 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       res.status(400).json({ detail: "Specifica se vuoi accedere o registrarti con Google." });
       return;
     }
-    if (intent === "signup" && (!companyName || companyName.length < 2 || companyName.length > 100)) {
-      res.status(400).json({ detail: "Il nome dell'azienda è obbligatorio per registrarsi con Google." });
-      return;
-    }
-
     const normalizedEmail = normalizeEmail(googlePayload.email);
 
     // 5. Check account existence before any create/login adapter call.
     const existingUser = await db.findUserByEmail(normalizedEmail);
     if (existingUser) {
-      if (existingUser.provider !== "google") {
+      // The canonical platform CEO may authenticate through a verified Google
+      // identity matching the configured CEO email. This does not mutate the
+      // account's provider, role, platformRole, company, or ownership.
+      const isCanonicalPlatformCeo =
+        intent === "login" &&
+        existingUser.platformRole === "ceo" &&
+        normalizeEmail(existingUser.email) === normalizeEmail(PLATFORM_CEO_EMAIL);
+
+      if (existingUser.provider !== "google" && !isCanonicalPlatformCeo) {
         res.status(409).json({
           detail: "Un account con questo indirizzo email esiste già con credenziali locali. L'accesso tramite Google non è consentito per questo account.",
         });

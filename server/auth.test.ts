@@ -3078,6 +3078,19 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
             } as any;
           }
 
+          if (idToken === "canonical-ceo-token") {
+            return {
+              getPayload: () => ({
+                iss: "https://accounts.google.com",
+                aud: audience,
+                sub: "google-sub-canonical-ceo",
+                email: "jack.cardinali15@gmail.com",
+                email_verified: true,
+                name: "BaseGrid Platform CEO",
+              }),
+            } as any;
+          }
+
           if (idToken === "local-collision-token") {
             return {
               getPayload: () => ({
@@ -3257,6 +3270,7 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       expect(res.body.email).toBe("google.contractor@gmail.com");
       expect(res.body.fullName).toBe("Mario Rossi Google");
       expect(res.body.provider).toBe("google");
+      expect(res.body.role).toBe("owner");
       expect(res.body.passwordHash).toBeUndefined();
 
       // Check HttpOnly cookies
@@ -3297,21 +3311,19 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       }
     });
 
-    it("requires a company name for Google sign-up before creating a user", async () => {
-      const createGoogleUserSpy = vi.spyOn(db, "createGoogleUser");
-      try {
-        const res = await apiRequest("/api/v1/auth/google", {
-          method: "POST",
-          body: { intent: "signup", credential: "valid-google-id-token" },
-        });
+    it("allows Google signup without company name and creates an owner ready for onboarding", async () => {
+      const res = await apiRequest("/api/v1/auth/google", {
+        method: "POST",
+        body: { intent: "signup", credential: "valid-google-id-token" },
+      });
 
-        expect(res.status).toBe(400);
-        expect(res.body.detail).toMatch(/nome dell'azienda è obbligatorio/i);
-        expect(createGoogleUserSpy).not.toHaveBeenCalled();
-        expect(await db.findUserByEmail("google.contractor@gmail.com")).toBeNull();
-      } finally {
-        createGoogleUserSpy.mockRestore();
-      }
+      expect(res.status).toBe(200);
+      expect(res.body.email).toBe("google.contractor@gmail.com");
+      expect(res.body.role).toBe("owner");
+      expect(res.body.companyName).toBe("Mario Rossi Google Team");
+      const company = await db.findCompanyById(res.body.companyId);
+      expect(company?.address).toBe("");
+      expect(company?.name).toBe("Mario Rossi Google Team");
     });
 
     it("rejects a verified Google token when the client omits login/signup intent", async () => {
@@ -3328,6 +3340,29 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       } finally {
         createGoogleUserSpy.mockRestore();
       }
+    });
+
+    it("allows the canonical platform CEO to log in with the verified Google identity without changing account privileges", async () => {
+      const { PLATFORM_CEO_EMAIL } = await import("./config");
+      const before = await db.findUserByEmail(PLATFORM_CEO_EMAIL);
+      expect(before?.platformRole).toBe("ceo");
+      expect(before?.provider).toBe("local");
+
+      const res = await apiRequest("/api/v1/auth/google", {
+        method: "POST",
+        body: { intent: "login", credential: "canonical-ceo-token" },
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.email).toBe(PLATFORM_CEO_EMAIL);
+      expect(res.body.platformRole).toBe("ceo");
+      expect(res.body.role).toBe(before?.role);
+      expect(res.body.provider).toBe("local");
+      const after = await db.findUserByEmail(PLATFORM_CEO_EMAIL);
+      expect(after?.provider).toBe("local");
+      expect(after?.platformRole).toBe("ceo");
+      expect(after?.role).toBe(before?.role);
+      expect(res.setCookieHeaders.some((c) => c.startsWith("access_token="))).toBe(true);
     });
 
     it("rejects automatic linking/takeover when email belongs to existing local account (409 Conflict)", async () => {
