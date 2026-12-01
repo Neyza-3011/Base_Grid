@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import http from "http";
 import { createApp } from "./app";
 import { db } from "./db";
 import { generateTokens } from "./security";
+import { tokenStore } from "./token-store";
 
 let server: http.Server;
 let baseUrl: string;
@@ -316,6 +317,30 @@ describe("Platform admin endpoint authorization", () => {
     });
     expect(JSON.stringify(response.body)).not.toContain("passwordHash");
     expect(JSON.stringify(response.body)).not.toContain("authVersion");
+  });
+
+  it("fails closed when session revocation is unavailable and leaves the target role unchanged", async () => {
+    const target = await db.findUserByEmail("tech@rossi.it");
+    expect(target).toBeTruthy();
+    const before = await db.findUserById(target!.id);
+    const availabilitySpy = vi.spyOn(tokenStore, "isAvailable").mockReturnValue(false);
+
+    try {
+      const response = await putWithUser(
+        `/api/v1/admin/tenants/comp-rossi-001/users/${target!.id}`,
+        "jack.cardinali15@gmail.com",
+        { role: "dispatcher" },
+      );
+
+      expect(response.status).toBe(503);
+      expect(response.body.detail).toMatch(/sessioni non disponibile/i);
+      expect(await db.findUserById(target!.id)).toMatchObject({
+        role: before!.role,
+        isActive: before!.isActive,
+      });
+    } finally {
+      availabilitySpy.mockRestore();
+    }
   });
 
   it("allows the CEO to change a tenant owner's role when another active admin remains", async () => {
