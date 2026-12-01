@@ -1792,7 +1792,8 @@ export function createDatabaseAdapter(envConfig?: ServerConfig): IDatabaseAdapte
   const mode = isCustomConfig ? getRuntimeMode(envConfig as any) : getRuntimeMode();
   if (mode === "production") {
     const dbUrl = isCustomConfig ? (envConfig as any)?.DATABASE_URL : undefined;
-    return new PostgresAdapter(dbUrl);
+    const ca = isCustomConfig ? (envConfig as any)?.DATABASE_SSL_CA : undefined;
+    return new PostgresAdapter(dbUrl, { isProduction: true, ca });
   }
   if (mode === "ai-studio") {
     const dbUrl = (envConfig && envConfig?.DATABASE_URL) || process.env.DATABASE_URL;
