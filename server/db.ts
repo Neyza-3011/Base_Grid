@@ -19,6 +19,7 @@ import {
   AdminAuditEventRecord,
   CreateAdminAuditEventInput,
   CompanyLifecycleMutationResult,
+  TenantDeletionImpact,
 } from "./types";
 import { hashPassword, normalizeEmail } from "./security";
 import { tokenStore } from "./token-store";
@@ -586,6 +587,75 @@ export class DatabaseStore implements IDatabaseAdapter {
       throw error;
     }
     return { company: { ...updated }, changed: true };
+  }
+
+  public async getTenantDeletionImpact(companyId: string): Promise<TenantDeletionImpact | null> {
+    if (!this.companies.has(companyId)) return null;
+    const users = Array.from(this.users.values()).filter((item) => item.companyId === companyId);
+    return {
+      users: users.length,
+      customers: Array.from(this.customers.values()).filter((item) => item.companyId === companyId).length,
+      locations: Array.from(this.locations.values()).filter((item) => item.companyId === companyId).length,
+      assets: Array.from(this.assets.values()).filter((item) => item.companyId === companyId).length,
+      interventions: Array.from(this.interventions.values()).filter((item) => item.companyId === companyId).length,
+      reports: Array.from(this.reports.values()).filter((item) => item.companyId === companyId).length,
+    };
+  }
+
+  public async permanentlyEraseCompanyWithAudit(
+    companyId: string,
+    confirmationCompanyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<TenantDeletionImpact | null> {
+    if (
+      !companyId || confirmationCompanyId !== companyId ||
+      audit.targetType !== "company" || audit.targetId !== companyId ||
+      !audit.actorUserId || audit.action !== "tenant.purge.completed"
+    ) {
+      throw new ForbiddenError("Conferma o parametri di cancellazione non validi.");
+    }
+    const company = this.companies.get(companyId);
+    if (!company) return null;
+    if (!company.deletionScheduledAt || !company.purgeAfter) {
+      throw new ConflictError("Prima di cancellare definitivamente devi pianificare l'eliminazione.");
+    }
+    if (new Date(company.purgeAfter).getTime() > Date.now()) {
+      throw new ConflictError("La finestra di recupero di 30 giorni non è ancora scaduta.");
+    }
+    const companyUsers = Array.from(this.users.values()).filter((item) => item.companyId === companyId);
+    if (companyUsers.some((item) => item.platformRole === "ceo" || item.role === "superadmin")) {
+      throw new ForbiddenError("Non è consentito cancellare l'identità della piattaforma.");
+    }
+    if (!this.users.has(audit.actorUserId)) throw new Error("ADMIN_AUDIT_ACTOR_NOT_FOUND");
+
+    const impact = await this.getTenantDeletionImpact(companyId);
+    if (!impact) return null;
+    const metadata = { ...impact, backupCopies: "may_remain_until_provider_retention" };
+    // These synchronous in-memory audit writes and map mutations occur before yielding,
+    // keeping duplicate purge attempts from both passing the existence check.
+    const startedAudit = this.createAdminAuditEvent({
+      ...audit,
+      action: "tenant.purge.started",
+      metadata,
+    });
+    const completedAudit = this.createAdminAuditEvent({
+      ...audit,
+      action: "tenant.purge.completed",
+      metadata,
+    });
+    const userIds = new Set(companyUsers.map((item) => item.id));
+    for (const [id, report] of this.reports.entries()) if (report.companyId === companyId) this.reports.delete(id);
+    for (const [id, item] of this.interventions.entries()) if (item.companyId === companyId) this.interventions.delete(id);
+    for (const [id, item] of this.assets.entries()) if (item.companyId === companyId) this.assets.delete(id);
+    for (const [id, item] of this.locations.entries()) if (item.companyId === companyId) this.locations.delete(id);
+    for (const [id, item] of this.customers.entries()) if (item.companyId === companyId) this.customers.delete(id);
+    for (const [id, item] of this.inviteTokens.entries()) if (item.companyId === companyId || userIds.has(item.invitedBy)) this.inviteTokens.delete(id);
+    for (const [id, item] of this.authTokens.entries()) if (userIds.has(item.userId)) this.authTokens.delete(id);
+    for (const [id, event] of this.adminAuditEvents.entries()) if (userIds.has(event.actorUserId)) this.adminAuditEvents.delete(id);
+    for (const userId of userIds) this.users.delete(userId);
+    this.companies.delete(companyId);
+    await Promise.all([startedAudit, completedAudit]);
+    return impact;
   }
 
   public async getAllTenants(): Promise<CompanyRecord[]> {
