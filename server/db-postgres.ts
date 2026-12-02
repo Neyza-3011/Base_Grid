@@ -1195,7 +1195,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
   // --- Company Operations ---
   public async findCompanyById(id: string): Promise<CompanyRecord | null> {
     const res = await this.pool.query(
-      'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "createdAt", "updatedAt" FROM companies WHERE id = $1 LIMIT 1',
+      'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "createdAt", "updatedAt" FROM companies WHERE id = $1 LIMIT 1',
       [id],
     );
     return res.rows[0] ? mapCompanyRow(res.rows[0]) : null;
