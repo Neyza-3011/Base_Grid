@@ -139,6 +139,32 @@ describe("Configuration Security", () => {
     ).toThrow(/CORS_ORIGINS must contain at least one valid HTTPS origin/i);
   });
 
+  it.each([
+    "https://localhost",
+    "https://127.0.0.2",
+    "https://127.255.255.254",
+    "https://0.0.0.0",
+    "https://[::1]",
+    "https://[::]",
+    "https://[::ffff:127.0.0.1]",
+    "https://service.localhost",
+    "https://localhost.localdomain",
+  ])("rejects loopback or unspecified production FRONTEND_URL %s", (frontendUrl) => {
+    const validBase = {
+      NODE_ENV: "production",
+      JWT_SECRET: "secure-long-jwt-secret-key-that-is-at-least-32-chars",
+      REDIS_URL: "redis://127.0.0.1:6379",
+      DATABASE_URL: "postgres://user:pass@localhost:5432/db",
+      CORS_ORIGINS: "https://example.com",
+      SUPERADMIN_EMAIL: "jack.cardinali15@gmail.com",
+      SUPERADMIN_PASSWORD: "super-secure-password",
+    };
+
+    expect(() => loadConfig({ ...validBase, FRONTEND_URL: frontendUrl } as any)).toThrow(
+      /FRONTEND_URL cannot contain localhost or loopback hosts/i,
+    );
+  });
+
   it("rejects plaintext HTTP frontend URLs in production", () => {
     expect(() =>
       loadConfig({
