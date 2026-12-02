@@ -501,6 +501,12 @@ adminRouter.post("/tenants/:companyId/permanently-erase", asyncHandler(async (re
   if (companyUsers.some((member) => member.platformRole === "ceo" || member.role === "superadmin")) {
     throw new ForbiddenError("Non è consentito cancellare l'identità della piattaforma.");
   }
+  if (!company.deletionScheduledAt || !company.purgeAfter) {
+    throw new ConflictError("Prima di cancellare definitivamente devi pianificare l'eliminazione.");
+  }
+  if (new Date(company.purgeAfter).getTime() > Date.now()) {
+    throw new ConflictError("La finestra di recupero di 30 giorni non è ancora scaduta.");
+  }
   if (!tokenStore.isAvailable()) {
     res.status(503).json({ detail: "Servizio sessioni non disponibile: cancellazione definitiva annullata." });
     return;
