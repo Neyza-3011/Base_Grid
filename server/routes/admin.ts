@@ -521,17 +521,19 @@ adminRouter.post("/tenants/:companyId/permanently-erase", asyncHandler(async (re
       targetId: companyId,
     });
   } catch (error) {
-    // Keep a low-detail failure event when the database remains available; never log payloads.
-    try {
-      await db.createAdminAuditEvent({
-        actorUserId: req.user.id,
-        action: "tenant.purge.failed",
-        targetType: "company",
-        targetId: companyId,
-        metadata: { reason: "purge_failed" },
-      });
-    } catch {
-      // Preserve the original operation error; audit-store outage must not mask it.
+    // Audit only operational failures, not expected validation/state-machine rejections.
+    if (!(error instanceof ConflictError || error instanceof ForbiddenError || error instanceof ValidationError || error instanceof NotFoundError)) {
+      try {
+        await db.createAdminAuditEvent({
+          actorUserId: req.user.id,
+          action: "tenant.purge.failed",
+          targetType: "company",
+          targetId: companyId,
+          metadata: { reason: "purge_failed" },
+        });
+      } catch {
+        // Preserve the original operation error; audit-store outage must not mask it.
+      }
     }
     throw error;
   }
