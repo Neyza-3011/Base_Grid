@@ -1344,16 +1344,19 @@ export class PostgresAdapter implements IDatabaseAdapter {
 
     return this.withTransaction(async (client) => {
       const currentResult = await client.query(
-        'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "createdAt", "updatedAt" FROM companies WHERE id = $1 FOR UPDATE',
+        'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "createdAt", "updatedAt" FROM companies WHERE id = $1 FOR UPDATE',
         [companyId],
       );
       if (!currentResult.rows[0]) return null;
       const current = mapCompanyRow(currentResult.rows[0]);
+      if (current.deletionScheduledAt) {
+        throw new ConflictError("L'azienda ha un'eliminazione programmata. Usa il flusso di ripristino.");
+      }
       if (current.isActive === isActive) return current;
 
       const now = new Date().toISOString();
       const updatedResult = await client.query(
-        'UPDATE companies SET "isActive" = $1, "updatedAt" = $2 WHERE id = $3 RETURNING id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "createdAt", "updatedAt"',
+        'UPDATE companies SET "isActive" = $1, "updatedAt" = $2 WHERE id = $3 RETURNING id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "createdAt", "updatedAt"',
         [isActive, now, companyId],
       );
       await client.query(
