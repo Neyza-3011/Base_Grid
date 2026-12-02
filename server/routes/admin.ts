@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authenticate, requireSuperAdmin } from "../middleware/auth";
 import { db } from "../db";
 import { asyncHandler } from "../async-handler";
-import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { companyService } from "../services";
 import { TeamService } from "../services/team.service";
 import { tokenStore } from "../token-store";
@@ -333,6 +333,9 @@ for (const isActive of [false, true]) {
 
     const company = await db.findCompanyById(companyId);
     if (!company) throw new NotFoundError("Azienda non trovata.");
+    if (company.deletionScheduledAt) {
+      throw new ConflictError("L'azienda ha un'eliminazione programmata. Usa il flusso di ripristino prima di modificarne lo stato.");
+    }
     if (companyId === req.user.companyId || companyId === "comp-master-001") {
       throw new ForbiddenError("Non puoi sospendere o riattivare l'azienda della piattaforma.");
     }
