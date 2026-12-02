@@ -99,4 +99,18 @@ describe("Platform admin audit event persistence contract", () => {
     expect(sql).toContain("CHECK (jsonb_typeof(metadata) = 'object')");
     expect(sql).toContain('idx_admin_audit_events_target');
   });
+  it("defines additive tenant deletion lifecycle columns and a 30-day recovery state contract", () => {
+    const sql = fs.readFileSync(
+      path.resolve(__dirname, "migrations/018_company_deletion_lifecycle.sql"),
+      "utf8",
+    );
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "deletionScheduledAt"');
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "purgeAfter"');
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS "deletionPreviousIsActive"');
+    expect(sql).toContain('CREATE INDEX IF NOT EXISTS idx_companies_purge_after');
+    expect(sql).toContain('"purgeAfter" > "deletionScheduledAt"');
+    expect(sql).not.toContain("DROP TABLE");
+    expect(sql).not.toContain("DROP COLUMN");
+  });
+
 });
