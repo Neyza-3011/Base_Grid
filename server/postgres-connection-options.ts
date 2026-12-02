@@ -9,7 +9,7 @@ export interface PostgresConnectionOptions {
  * Reject hostnames and IP literals that do not identify a remote database.
  * URL normalizes IPv4 shorthand and compressed IPv6 literals before this check.
  */
-function isLocalOrUnspecifiedHost(hostname: string): boolean {
+export function isLocalOrUnspecifiedHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
 
   if (
