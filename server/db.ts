@@ -511,6 +511,9 @@ export class DatabaseStore implements IDatabaseAdapter {
     const now = new Date();
     const scheduledAt = now.toISOString();
     const purgeAfter = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const previousUsers = Array.from(this.users.values())
+      .filter((user) => user.companyId === companyId)
+      .map((user) => ({ ...user }));
     const auditPromise = this.createAdminAuditEvent({
       ...audit,
       metadata: { recoveryWindowDays: 30, purgeAfter },
@@ -533,11 +536,7 @@ export class DatabaseStore implements IDatabaseAdapter {
       await auditPromise;
     } catch (error) {
       this.companies.set(companyId, current);
-      for (const user of this.users.values()) {
-        if (user.companyId === companyId) {
-          this.users.set(user.id, { ...user, authVersion: Math.max(0, (user.authVersion || 1) - 1) });
-        }
-      }
+      for (const user of previousUsers) this.users.set(user.id, user);
       throw error;
     }
     return { company: { ...updated }, changed: true };
@@ -558,6 +557,9 @@ export class DatabaseStore implements IDatabaseAdapter {
     }
     const now = new Date().toISOString();
     const restoredActive = current.deletionPreviousIsActive !== false;
+    const previousUsers = Array.from(this.users.values())
+      .filter((user) => user.companyId === companyId)
+      .map((user) => ({ ...user }));
     const auditPromise = this.createAdminAuditEvent({
       ...audit,
       metadata: { restoredActive },
@@ -576,7 +578,13 @@ export class DatabaseStore implements IDatabaseAdapter {
         this.users.set(user.id, { ...user, authVersion: (user.authVersion || 0) + 1, updatedAt: now });
       }
     }
-    await auditPromise;
+    try {
+      await auditPromise;
+    } catch (error) {
+      this.companies.set(companyId, current);
+      for (const user of previousUsers) this.users.set(user.id, user);
+      throw error;
+    }
     return { company: { ...updated }, changed: true };
   }
 
