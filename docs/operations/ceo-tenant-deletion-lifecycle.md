@@ -2,7 +2,13 @@
 
 ## Status
 
-This document defines acceptance criteria for a future implementation. It does **not** mean tenant deletion, restoration, or permanent erasure is currently available.
+Status: `IN_PROGRESS`.
+
+The proposed branch `feat/ceo-tenant-deletion-lifecycle` implements scheduled deletion with a 30-day recovery window, restore, an impact preview, and a CEO-confirmed database erasure endpoint. These capabilities are **not available in production** unless the PR is reviewed, merged by the repository owner, deployed through the authorized process, and verified live.
+
+Permanent erasure removes the tenant's application database records in an explicit dependency order and retains the CEO/platform audit events for accountability. Tenant-user audit events are removed where required by the audit actor foreign key. The UI and API explicitly warn that backup copies may remain until provider retention expires; the actual provider retention period and live backup/restore behavior remain `UNVERIFIED`. This operation must not be described as immediate erasure of every backup copy.
+
+Erasure is manual: after the 30-day deadline, a CEO must separately type the exact company ID and confirm the irreversible operation. There is no background purge worker in this change; until the CEO completes the purge, the tenant remains blocked and its database records remain pending erasure.
 
 ## User-facing operations
 
