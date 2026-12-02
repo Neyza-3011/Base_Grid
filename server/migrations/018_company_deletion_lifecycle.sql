@@ -9,7 +9,13 @@ ALTER TABLE companies
 DO $
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'companies_deletion_lifecycle_consistency'
+    SELECT 1
+    FROM pg_constraint c
+    JOIN pg_class t ON c.conrelid = t.oid
+    JOIN pg_namespace n ON t.relnamespace = n.oid
+    WHERE c.conname = 'companies_deletion_lifecycle_consistency'
+      AND t.relname = 'companies'
+      AND n.nspname = current_schema()
   ) THEN
     ALTER TABLE companies
       ADD CONSTRAINT companies_deletion_lifecycle_consistency
