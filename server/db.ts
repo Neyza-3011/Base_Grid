@@ -478,6 +478,9 @@ export class DatabaseStore implements IDatabaseAdapter {
     }
     const current = this.companies.get(companyId);
     if (!current) return null;
+    if (current.deletionScheduledAt) {
+      throw new ConflictError("L'azienda ha un'eliminazione programmata. Usa il flusso di ripristino.");
+    }
     if ((current.isActive ?? true) === isActive) return current;
 
     await this.createAdminAuditEvent({
@@ -628,8 +631,14 @@ export class DatabaseStore implements IDatabaseAdapter {
     }
     if (!this.users.has(audit.actorUserId)) throw new Error("ADMIN_AUDIT_ACTOR_NOT_FOUND");
 
-    const impact = await this.getTenantDeletionImpact(companyId);
-    if (!impact) return null;
+    const impact: TenantDeletionImpact = {
+      users: companyUsers.length,
+      customers: Array.from(this.customers.values()).filter((item) => item.companyId === companyId).length,
+      locations: Array.from(this.locations.values()).filter((item) => item.companyId === companyId).length,
+      assets: Array.from(this.assets.values()).filter((item) => item.companyId === companyId).length,
+      interventions: Array.from(this.interventions.values()).filter((item) => item.companyId === companyId).length,
+      reports: Array.from(this.reports.values()).filter((item) => item.companyId === companyId).length,
+    };
     const metadata = { ...impact, backupCopies: "may_remain_until_provider_retention" };
     // These synchronous in-memory audit writes and map mutations occur before yielding,
     // keeping duplicate purge attempts from both passing the existence check.
