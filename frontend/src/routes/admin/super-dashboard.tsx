@@ -1136,8 +1136,8 @@ export function SuperDashboard() {
                     </button>
                   )}
                   <div className="rounded-lg border border-red-400/20 bg-red-400/5 p-3 text-xs text-white/70">
-                    <p className="font-semibold text-red-200">Cancellazione definitiva non attiva</p>
-                    <p className="mt-1">Non è disponibile finché non sono verificati la retention dei backup e l'inventario completo dei dati persistenti. La cancellazione dal database non garantisce l'eliminazione immediata delle copie nei backup.</p>
+                    <p className="font-semibold text-red-200">Limite della cancellazione definitiva</p>
+                    <p className="mt-1">L'operazione elimina i record dal database applicativo e mantiene l'audit CEO. Le copie nei backup non vengono eliminate in tempo reale e possono permanere fino alla retention del provider, che deve essere verificata separatamente.</p>
                   </div>
                 </section>
 
