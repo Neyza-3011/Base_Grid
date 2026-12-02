@@ -18,6 +18,13 @@ postgresDescribe("CEO tenant deletion lifecycle PostgreSQL integration", () => {
   const tenantCompanyId = `tenant-delete-company-${runId}`;
   const ceoUserId = `tenant-delete-ceo-${runId}`;
   const tenantUserId = `tenant-delete-user-${runId}`;
+  const customerId = `tenant-delete-customer-${runId}`;
+  const locationId = `tenant-delete-location-${runId}`;
+  const assetId = `tenant-delete-asset-${runId}`;
+  const interventionId = `tenant-delete-intervention-${runId}`;
+  const reportId = `tenant-delete-report-${runId}`;
+  const authTokenId = `tenant-delete-auth-token-${runId}`;
+  const inviteTokenId = `tenant-delete-invite-token-${runId}`;
 
   beforeAll(async () => {
     if (!testDatabaseUrl) return;
@@ -62,6 +69,53 @@ postgresDescribe("CEO tenant deletion lifecycle PostgreSQL integration", () => {
         tenantCompanyId,
       ],
     );
+
+    await testPool.query(
+      `INSERT INTO customers (id, "companyId", "displayName", "isActive", "createdAt", "updatedAt")
+       VALUES ($1, $2, 'Customer to erase', true, NOW(), NOW())`,
+      [customerId, tenantCompanyId],
+    );
+    await testPool.query(
+      `INSERT INTO locations (id, "companyId", "customerId", name, address, city, "isActive", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, 'Site to erase', 'Via Test 1', 'Roma', true, NOW(), NOW())`,
+      [locationId, tenantCompanyId, customerId],
+    );
+    await testPool.query(
+      `INSERT INTO assets (id, "companyId", "customerId", "locationId", "assetType", name, status, "isActive", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, 'quadro', 'Asset to erase', 'operativo', true, NOW(), NOW())`,
+      [assetId, tenantCompanyId, customerId, locationId],
+    );
+    await testPool.query(
+      `INSERT INTO interventions
+        (id, "companyId", "customerId", "locationId", "assetId", description, priority, status,
+         "technicianId", "createdBy", "updatedBy", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, 'Intervention to erase', 'media', 'nuovo', $6, $6, $6, NOW(), NOW())`,
+      [interventionId, tenantCompanyId, customerId, locationId, assetId, tenantUserId],
+    );
+    await testPool.query(
+      `INSERT INTO reports
+        (id, "companyId", "customerId", "locationId", "interventionId", date, time, "workHours",
+         "travelHours", status, client, technician, "materialsStatus", "materialsUsed", notes, "signatureBase64", "createdAt")
+       VALUES ($1, $2, $3, $4, $5, '2026-12-01', '10:00', 1, 0, 'submitted',
+         $6::jsonb, $7::jsonb, 'used', $8::jsonb, 'Notes to erase', 'signature-payload', NOW())`,
+      [
+        reportId, tenantCompanyId, customerId, locationId, interventionId,
+        JSON.stringify({ name: "Customer to erase", address: "Via Test 1", city: "Roma" }),
+        JSON.stringify({ fullName: "Tenant User" }),
+        JSON.stringify([{ name: "Cable", quantity: 1 }]),
+      ],
+    );
+    await testPool.query(
+      `INSERT INTO auth_tokens (id, "userId", "tokenHash", type, "expiresAt", "createdAt")
+       VALUES ($1, $2, $3, 'password_reset', NOW() + INTERVAL '1 day', NOW())`,
+      [authTokenId, tenantUserId, `auth-token-${runId}`],
+    );
+    await testPool.query(
+      `INSERT INTO invite_tokens
+        (id, "companyId", "invitedEmail", "tokenHash", role, "fullName", "invitedBy", "expiresAt", "createdAt")
+       VALUES ($1, $2, $3, $4, 'technician', 'Invited User', $5, NOW() + INTERVAL '1 day', NOW())`,
+      [inviteTokenId, tenantCompanyId, `invitee-${runId}@example.test`, `invite-token-${runId}`, tenantUserId],
+    );
   }, 60_000);
 
   afterAll(async () => {
@@ -101,15 +155,25 @@ postgresDescribe("CEO tenant deletion lifecycle PostgreSQL integration", () => {
 
     expect(impact).toMatchObject({
       users: 1,
-      customers: 0,
-      locations: 0,
-      assets: 0,
-      interventions: 0,
-      reports: 0,
+      customers: 1,
+      locations: 1,
+      assets: 1,
+      interventions: 1,
+      reports: 1,
     });
     expect(await adapter!.findCompanyById(tenantCompanyId)).toBeNull();
     expect(await adapter!.findUserById(tenantUserId)).toBeNull();
     expect(await adapter!.findUserById(ceoUserId)).toBeTruthy();
+    const remainingRows = await Promise.all([
+      testPool!.query('SELECT COUNT(*)::int AS count FROM customers WHERE "companyId" = $1', [tenantCompanyId]),
+      testPool!.query('SELECT COUNT(*)::int AS count FROM locations WHERE "companyId" = $1', [tenantCompanyId]),
+      testPool!.query('SELECT COUNT(*)::int AS count FROM assets WHERE "companyId" = $1', [tenantCompanyId]),
+      testPool!.query('SELECT COUNT(*)::int AS count FROM interventions WHERE "companyId" = $1', [tenantCompanyId]),
+      testPool!.query('SELECT COUNT(*)::int AS count FROM reports WHERE "companyId" = $1', [tenantCompanyId]),
+      testPool!.query('SELECT COUNT(*)::int AS count FROM auth_tokens WHERE "userId" = $1', [tenantUserId]),
+      testPool!.query('SELECT COUNT(*)::int AS count FROM invite_tokens WHERE "companyId" = $1', [tenantCompanyId]),
+    ]);
+    expect(remainingRows.map((result) => result.rows[0].count)).toEqual([0, 0, 0, 0, 0, 0, 0]);
     expect(await adapter!.getAdminAuditEvents(20)).toEqual(expect.arrayContaining([
       expect.objectContaining({
         actorUserId: ceoUserId,
