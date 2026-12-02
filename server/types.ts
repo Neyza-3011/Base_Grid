@@ -87,6 +87,15 @@ export interface CompanyLifecycleMutationResult {
   changed: boolean;
 }
 
+export interface TenantDeletionImpact {
+  users: number;
+  customers: number;
+  locations: number;
+  assets: number;
+  interventions: number;
+  reports: number;
+}
+
 export type AdminAuditTargetType = "company" | "user" | "platform";
 
 export interface AdminAuditEventRecord {
