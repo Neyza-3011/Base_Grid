@@ -6,7 +6,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { companyService } from "../services";
 import { TeamService } from "../services/team.service";
 import { tokenStore } from "../token-store";
-import { ADMIN_OWNER_ROLES, ASSIGNABLE_ROLES } from "../types";
+import { ADMIN_OWNER_ROLES, ASSIGNABLE_ROLES, TenantDeletionImpact } from "../types";
 import { isCompanySetupComplete } from "../company-setup";
 
 export const adminRouter = Router();
@@ -518,7 +518,7 @@ adminRouter.post("/tenants/:companyId/permanently-erase", asyncHandler(async (re
     return;
   }
 
-  let impact;
+  let impact: TenantDeletionImpact | null;
   try {
     impact = await db.permanentlyEraseCompanyWithAudit(companyId, req.body.confirmation_company_id, {
       actorUserId: req.user.id,
