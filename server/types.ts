@@ -72,11 +72,20 @@ export interface CompanyRecord {
   logoDataUrl?: string | null;
   /** False when platform administration has suspended the tenant. */
   isActive?: boolean;
+  /** Timestamp when CEO scheduled deletion and tenant access was blocked. */
+  deletionScheduledAt?: string | null;
+  /** Earliest time the scheduled tenant can be permanently erased. */
+  purgeAfter?: string | null;
+  /** Previous active state restored when deletion is cancelled within the recovery window. */
+  deletionPreviousIsActive?: boolean | null;
   createdAt: string;
   updatedAt: string;
-
 }
 
+export interface CompanyLifecycleMutationResult {
+  company: CompanyRecord;
+  changed: boolean;
+}
 
 export type AdminAuditTargetType = "company" | "user" | "platform";
 
