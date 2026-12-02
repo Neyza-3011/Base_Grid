@@ -22,6 +22,7 @@ import {
   InterventionStatus,
   AdminAuditEventRecord,
   CreateAdminAuditEventInput,
+  CompanyLifecycleMutationResult,
 } from "./types";
 import { tokenStore } from "./token-store";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "./errors";
@@ -116,6 +117,15 @@ function mapCompanyRow(row: any): CompanyRecord {
     featurePdfExport: Boolean(row.featurePdfExport),
     logoDataUrl: typeof row.logoDataUrl === "string" && row.logoDataUrl ? row.logoDataUrl : null,
     isActive: row.isActive === undefined ? true : Boolean(row.isActive),
+    deletionScheduledAt: row.deletionScheduledAt
+      ? (row.deletionScheduledAt instanceof Date ? row.deletionScheduledAt.toISOString() : String(row.deletionScheduledAt))
+      : null,
+    purgeAfter: row.purgeAfter
+      ? (row.purgeAfter instanceof Date ? row.purgeAfter.toISOString() : String(row.purgeAfter))
+      : null,
+    deletionPreviousIsActive: row.deletionPreviousIsActive === null || row.deletionPreviousIsActive === undefined
+      ? null
+      : Boolean(row.deletionPreviousIsActive),
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt || ""),
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : String(row.updatedAt || ""),
   };
@@ -373,6 +383,14 @@ export interface IDatabaseAdapter extends DeleteReportAtomicOperation {
     isActive: boolean,
     audit: CreateAdminAuditEventInput,
   ): Promise<CompanyRecord | null>;
+  scheduleCompanyDeletionWithAudit(
+    companyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<CompanyLifecycleMutationResult | null>;
+  restoreCompanyDeletionWithAudit(
+    companyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<CompanyLifecycleMutationResult | null>;
   getAllTenants(): Promise<CompanyRecord[]>;
   getReportsByCompany(companyId: string, limit?: number): Promise<ReportRecord[]>;
   createReport(companyId: string, data: Partial<ReportRecord>): Promise<ReportRecord>;
@@ -1353,9 +1371,81 @@ export class PostgresAdapter implements IDatabaseAdapter {
     });
   }
 
+  public async scheduleCompanyDeletionWithAudit(
+    companyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<CompanyLifecycleMutationResult | null> {
+    if (!companyId || audit.targetType !== "company" || audit.targetId !== companyId || !audit.actorUserId || audit.action !== "tenant.deletion.scheduled") {
+      throw new Error("ADMIN_AUDIT_INVALID_INPUT");
+    }
+    return this.withTransaction(async (client) => {
+      const currentResult = await client.query("SELECT * FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
+      if (!currentResult.rows[0]) return null;
+      const current = mapCompanyRow(currentResult.rows[0]);
+      if (current.deletionScheduledAt) return { company: current, changed: false };
+      const now = new Date();
+      const scheduledAt = now.toISOString();
+      const purgeAfter = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const updatedResult = await client.query(
+        'UPDATE companies SET "isActive" = false, "deletionScheduledAt" = $1, "purgeAfter" = $2, "deletionPreviousIsActive" = $3, "updatedAt" = $1 WHERE id = $4 RETURNING *',
+        [scheduledAt, purgeAfter, current.isActive !== false, companyId],
+      );
+      await client.query(
+        'UPDATE users SET "authVersion" = "authVersion" + 1, "updatedAt" = $1 WHERE "companyId" = $2',
+        [scheduledAt, companyId],
+      );
+      await client.query(
+        `INSERT INTO admin_audit_events (id, "actorUserId", action, "targetType", "targetId", metadata)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
+        [
+          `audit-${randomUUID()}`, audit.actorUserId, audit.action, audit.targetType, audit.targetId,
+          JSON.stringify({ recoveryWindowDays: 30, purgeAfter }),
+        ],
+      );
+      return { company: mapCompanyRow(updatedResult.rows[0]), changed: true };
+    });
+  }
+
+  public async restoreCompanyDeletionWithAudit(
+    companyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<CompanyLifecycleMutationResult | null> {
+    if (!companyId || audit.targetType !== "company" || audit.targetId !== companyId || !audit.actorUserId || audit.action !== "tenant.deletion.restored") {
+      throw new Error("ADMIN_AUDIT_INVALID_INPUT");
+    }
+    return this.withTransaction(async (client) => {
+      const currentResult = await client.query("SELECT * FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
+      if (!currentResult.rows[0]) return null;
+      const current = mapCompanyRow(currentResult.rows[0]);
+      if (!current.deletionScheduledAt || !current.purgeAfter) return { company: current, changed: false };
+      if (new Date(current.purgeAfter).getTime() <= Date.now()) {
+        throw new ConflictError("Il periodo di recupero di 30 giorni è scaduto; il ripristino non è più consentito.");
+      }
+      const now = new Date().toISOString();
+      const restoredActive = current.deletionPreviousIsActive !== false;
+      const updatedResult = await client.query(
+        'UPDATE companies SET "isActive" = $1, "deletionScheduledAt" = NULL, "purgeAfter" = NULL, "deletionPreviousIsActive" = NULL, "updatedAt" = $2 WHERE id = $3 RETURNING *',
+        [restoredActive, now, companyId],
+      );
+      await client.query(
+        'UPDATE users SET "authVersion" = "authVersion" + 1, "updatedAt" = $1 WHERE "companyId" = $2',
+        [now, companyId],
+      );
+      await client.query(
+        `INSERT INTO admin_audit_events (id, "actorUserId", action, "targetType", "targetId", metadata)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
+        [
+          `audit-${randomUUID()}`, audit.actorUserId, audit.action, audit.targetType, audit.targetId,
+          JSON.stringify({ restoredActive }),
+        ],
+      );
+      return { company: mapCompanyRow(updatedResult.rows[0]), changed: true };
+    });
+  }
+
   public async getAllTenants(): Promise<CompanyRecord[]> {
     const res = await this.pool.query(
-      'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "createdAt", "updatedAt" FROM companies ORDER BY "createdAt" DESC',
+      'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "createdAt", "updatedAt" FROM companies ORDER BY "createdAt" DESC',
     );
     return res.rows.map(mapCompanyRow);
   }
