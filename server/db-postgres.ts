@@ -23,6 +23,7 @@ import {
   AdminAuditEventRecord,
   CreateAdminAuditEventInput,
   CompanyLifecycleMutationResult,
+  TenantDeletionImpact,
 } from "./types";
 import { tokenStore } from "./token-store";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "./errors";
@@ -391,6 +392,12 @@ export interface IDatabaseAdapter extends DeleteReportAtomicOperation {
     companyId: string,
     audit: CreateAdminAuditEventInput,
   ): Promise<CompanyLifecycleMutationResult | null>;
+  getTenantDeletionImpact(companyId: string): Promise<TenantDeletionImpact | null>;
+  permanentlyEraseCompanyWithAudit(
+    companyId: string,
+    confirmationCompanyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<TenantDeletionImpact | null>;
   getAllTenants(): Promise<CompanyRecord[]>;
   getReportsByCompany(companyId: string, limit?: number): Promise<ReportRecord[]>;
   createReport(companyId: string, data: Partial<ReportRecord>): Promise<ReportRecord>;
@@ -1440,6 +1447,111 @@ export class PostgresAdapter implements IDatabaseAdapter {
         ],
       );
       return { company: mapCompanyRow(updatedResult.rows[0]), changed: true };
+    });
+  }
+
+  public async getTenantDeletionImpact(companyId: string): Promise<TenantDeletionImpact | null> {
+    const result = await this.pool.query(
+      `SELECT c.id,
+        (SELECT COUNT(*)::int FROM users u WHERE u."companyId" = c.id) AS users,
+        (SELECT COUNT(*)::int FROM customers x WHERE x."companyId" = c.id) AS customers,
+        (SELECT COUNT(*)::int FROM locations x WHERE x."companyId" = c.id) AS locations,
+        (SELECT COUNT(*)::int FROM assets x WHERE x."companyId" = c.id) AS assets,
+        (SELECT COUNT(*)::int FROM interventions x WHERE x."companyId" = c.id) AS interventions,
+        (SELECT COUNT(*)::int FROM reports x WHERE x."companyId" = c.id) AS reports
+       FROM companies c WHERE c.id = $1`,
+      [companyId],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return {
+      users: Number(row.users),
+      customers: Number(row.customers),
+      locations: Number(row.locations),
+      assets: Number(row.assets),
+      interventions: Number(row.interventions),
+      reports: Number(row.reports),
+    };
+  }
+
+  public async permanentlyEraseCompanyWithAudit(
+    companyId: string,
+    confirmationCompanyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<TenantDeletionImpact | null> {
+    if (
+      !companyId || confirmationCompanyId !== companyId ||
+      audit.targetType !== "company" || audit.targetId !== companyId ||
+      !audit.actorUserId || audit.action !== "tenant.purge.completed"
+    ) {
+      throw new ForbiddenError("Conferma o parametri di cancellazione non validi.");
+    }
+    return this.withTransaction(async (client) => {
+      const companyResult = await client.query("SELECT * FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
+      if (!companyResult.rows[0]) return null;
+      const company = mapCompanyRow(companyResult.rows[0]);
+      if (!company.deletionScheduledAt || !company.purgeAfter) {
+        throw new ConflictError("Prima di cancellare definitivamente devi pianificare l'eliminazione.");
+      }
+      if (new Date(company.purgeAfter).getTime() > Date.now()) {
+        throw new ConflictError("La finestra di recupero di 30 giorni non è ancora scaduta.");
+      }
+
+      const platformIdentity = await client.query(
+        'SELECT id FROM users WHERE "companyId" = $1 AND ("platformRole" = \'ceo\' OR role = \'superadmin\') LIMIT 1',
+        [companyId],
+      );
+      if (platformIdentity.rows.length > 0) {
+        throw new ForbiddenError("Non è consentito cancellare l'identità della piattaforma.");
+      }
+
+      const impactResult = await client.query(
+        `SELECT
+          (SELECT COUNT(*)::int FROM users WHERE "companyId" = $1) AS users,
+          (SELECT COUNT(*)::int FROM customers WHERE "companyId" = $1) AS customers,
+          (SELECT COUNT(*)::int FROM locations WHERE "companyId" = $1) AS locations,
+          (SELECT COUNT(*)::int FROM assets WHERE "companyId" = $1) AS assets,
+          (SELECT COUNT(*)::int FROM interventions WHERE "companyId" = $1) AS interventions,
+          (SELECT COUNT(*)::int FROM reports WHERE "companyId" = $1) AS reports`,
+        [companyId],
+      );
+      const row = impactResult.rows[0];
+      const impact: TenantDeletionImpact = {
+        users: Number(row.users),
+        customers: Number(row.customers),
+        locations: Number(row.locations),
+        assets: Number(row.assets),
+        interventions: Number(row.interventions),
+        reports: Number(row.reports),
+      };
+      const userIdsResult = await client.query('SELECT id FROM users WHERE "companyId" = $1', [companyId]);
+      const userIds = userIdsResult.rows.map((item: { id: string }) => item.id);
+      const now = new Date().toISOString();
+      const insertAudit = async (action: string, metadata: Record<string, string | number | boolean | null>) => {
+        await client.query(
+          `INSERT INTO admin_audit_events (id, "actorUserId", action, "targetType", "targetId", metadata)
+           VALUES ($1, $2, $3, 'company', $4, $5::jsonb)`,
+          [`audit-${randomUUID()}`, audit.actorUserId, action, companyId, JSON.stringify(metadata)],
+        );
+      };
+      await insertAudit("tenant.purge.started", { ...impact, backupCopies: "may_remain_until_provider_retention" });
+
+      // Deliberate dependency order. Do not rely on broad cascading deletes or disabled constraints.
+      await client.query('DELETE FROM reports WHERE "companyId" = $1', [companyId]);
+      await client.query('DELETE FROM interventions WHERE "companyId" = $1', [companyId]);
+      await client.query('DELETE FROM assets WHERE "companyId" = $1', [companyId]);
+      await client.query('DELETE FROM locations WHERE "companyId" = $1', [companyId]);
+      await client.query('DELETE FROM customers WHERE "companyId" = $1', [companyId]);
+      await client.query('DELETE FROM invite_tokens WHERE "companyId" = $1', [companyId]);
+      await client.query('DELETE FROM auth_tokens WHERE "userId" = ANY($1::varchar[])', [userIds]);
+      if (userIds.length > 0) {
+        // Preserve CEO/platform audit history while removing actor rows that would block user deletion.
+        await client.query('DELETE FROM admin_audit_events WHERE "actorUserId" = ANY($1::varchar[])', [userIds]);
+      }
+      await client.query('DELETE FROM users WHERE "companyId" = $1', [companyId]);
+      await insertAudit("tenant.purge.completed", { ...impact, backupCopies: "may_remain_until_provider_retention" });
+      await client.query("DELETE FROM companies WHERE id = $1", [companyId]);
+      return impact;
     });
   }
 
