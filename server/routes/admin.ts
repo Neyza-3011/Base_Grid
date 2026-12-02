@@ -340,7 +340,7 @@ for (const isActive of [false, true]) {
       throw new ForbiddenError("Non puoi sospendere o riattivare l'azienda della piattaforma.");
     }
     const companyUsers = await db.getUsersByCompany(companyId);
-    if (companyUsers.some((member) => member.platformRole === "ceo")) {
+    if (companyUsers.some((member) => member.platformRole === "ceo" || member.role === "superadmin")) {
       throw new ForbiddenError("Un'azienda associata all'identità CEO non può essere sospesa da questa operazione.");
     }
 
@@ -385,7 +385,7 @@ adminRouter.post("/tenants/:companyId/schedule-deletion", asyncHandler(async (re
     throw new ForbiddenError("Non puoi pianificare l'eliminazione dell'azienda della piattaforma.");
   }
   const companyUsers = await db.getUsersByCompany(companyId);
-  if (companyUsers.some((member) => member.platformRole === "ceo")) {
+  if (companyUsers.some((member) => member.platformRole === "ceo" || member.role === "superadmin")) {
     throw new ForbiddenError("Un'azienda associata all'identità CEO non può essere eliminata.");
   }
   if (company.deletionScheduledAt) {
@@ -446,7 +446,7 @@ adminRouter.post("/tenants/:companyId/restore-deletion", asyncHandler(async (req
     return;
   }
   const companyUsers = await db.getUsersByCompany(companyId);
-  if (companyUsers.some((member) => member.platformRole === "ceo")) {
+  if (companyUsers.some((member) => member.platformRole === "ceo" || member.role === "superadmin")) {
     throw new ForbiddenError("Un'azienda associata all'identità CEO non può essere ripristinata da questo flusso.");
   }
   if (!tokenStore.isAvailable()) {
