@@ -89,7 +89,7 @@ postgresDescribe("CEO tenant deletion lifecycle PostgreSQL integration", () => {
     })).rejects.toThrow(/finestra di recupero/i);
 
     await testPool!.query(
-      'UPDATE companies SET "purgeAfter" = NOW() - INTERVAL \'1 second\' WHERE id = $1',
+      'UPDATE companies SET "deletionScheduledAt" = NOW() - INTERVAL \'31 days\', "purgeAfter" = NOW() - INTERVAL \'1 second\' WHERE id = $1',
       [tenantCompanyId],
     );
     const impact = await adapter!.permanentlyEraseCompanyWithAudit(tenantCompanyId, tenantCompanyId, {
