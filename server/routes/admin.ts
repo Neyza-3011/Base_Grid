@@ -71,6 +71,8 @@ adminRouter.get("/tenants", asyncHandler(async (_req: any, res: any): Promise<vo
     created_at: company.createdAt,
     max_users: company.maxUsers,
     is_active: company.isActive ?? true,
+    deletion_scheduled_at: company.deletionScheduledAt ?? null,
+    purge_after: company.purgeAfter ?? null,
     setup_complete: isCompanySetupComplete(company),
   }));
   res.status(200).json(tenants);
@@ -368,6 +370,112 @@ for (const isActive of [false, true]) {
 }
 
 /**
+ * POST /api/v1/admin/tenants/:companyId/schedule-deletion
+ * Blocks tenant access immediately and opens a 30-day recovery window.
+ */
+adminRouter.post("/tenants/:companyId/schedule-deletion", asyncHandler(async (req: any, res: any): Promise<void> => {
+  const companyId = typeof req.params.companyId === "string" ? req.params.companyId.trim() : "";
+  if (!companyId || companyId.length > 100) throw new ValidationError("ID azienda non valido.");
+  const company = await db.findCompanyById(companyId);
+  if (!company) throw new NotFoundError("Azienda non trovata.");
+  if (companyId === req.user.companyId || companyId === "comp-master-001") {
+    throw new ForbiddenError("Non puoi pianificare l'eliminazione dell'azienda della piattaforma.");
+  }
+  const companyUsers = await db.getUsersByCompany(companyId);
+  if (companyUsers.some((member) => member.platformRole === "ceo")) {
+    throw new ForbiddenError("Un'azienda associata all'identità CEO non può essere eliminata.");
+  }
+  if (company.deletionScheduledAt) {
+    res.status(200).json({
+      company: { id: company.id, name: company.name, is_active: company.isActive ?? true,
+        deletion_scheduled_at: company.deletionScheduledAt, purge_after: company.purgeAfter },
+      changed: false,
+    });
+    return;
+  }
+  if (!tokenStore.isAvailable()) {
+    res.status(503).json({ detail: "Servizio sessioni non disponibile: pianificazione eliminazione annullata." });
+    return;
+  }
+  try {
+    for (const member of companyUsers) await tokenStore.revokeAllUserTokens(member.id);
+  } catch {
+    res.status(503).json({ detail: "Impossibile revocare tutte le sessioni: pianificazione eliminazione annullata." });
+    return;
+  }
+  const result = await db.scheduleCompanyDeletionWithAudit(companyId, {
+    actorUserId: req.user.id,
+    action: "tenant.deletion.scheduled",
+    targetType: "company",
+    targetId: companyId,
+  });
+  if (!result) throw new NotFoundError("Azienda non trovata.");
+  res.status(200).json({
+    company: {
+      id: result.company.id,
+      name: result.company.name,
+      is_active: result.company.isActive ?? true,
+      deletion_scheduled_at: result.company.deletionScheduledAt ?? null,
+      purge_after: result.company.purgeAfter ?? null,
+    },
+    changed: result.changed,
+  });
+}));
+
+/**
+ * POST /api/v1/admin/tenants/:companyId/restore-deletion
+ * Restores the prior active/suspended state only within the 30-day recovery window.
+ */
+adminRouter.post("/tenants/:companyId/restore-deletion", asyncHandler(async (req: any, res: any): Promise<void> => {
+  const companyId = typeof req.params.companyId === "string" ? req.params.companyId.trim() : "";
+  if (!companyId || companyId.length > 100) throw new ValidationError("ID azienda non valido.");
+  const company = await db.findCompanyById(companyId);
+  if (!company) throw new NotFoundError("Azienda non trovata.");
+  if (companyId === req.user.companyId || companyId === "comp-master-001") {
+    throw new ForbiddenError("L'azienda della piattaforma non può essere ripristinata da questo flusso.");
+  }
+  if (!company.deletionScheduledAt) {
+    res.status(200).json({
+      company: { id: company.id, name: company.name, is_active: company.isActive ?? true,
+        deletion_scheduled_at: null, purge_after: null },
+      changed: false,
+    });
+    return;
+  }
+  const companyUsers = await db.getUsersByCompany(companyId);
+  if (companyUsers.some((member) => member.platformRole === "ceo")) {
+    throw new ForbiddenError("Un'azienda associata all'identità CEO non può essere ripristinata da questo flusso.");
+  }
+  if (!tokenStore.isAvailable()) {
+    res.status(503).json({ detail: "Servizio sessioni non disponibile: ripristino annullato." });
+    return;
+  }
+  try {
+    for (const member of companyUsers) await tokenStore.revokeAllUserTokens(member.id);
+  } catch {
+    res.status(503).json({ detail: "Impossibile revocare tutte le sessioni: ripristino annullato." });
+    return;
+  }
+  const result = await db.restoreCompanyDeletionWithAudit(companyId, {
+    actorUserId: req.user.id,
+    action: "tenant.deletion.restored",
+    targetType: "company",
+    targetId: companyId,
+  });
+  if (!result) throw new NotFoundError("Azienda non trovata.");
+  res.status(200).json({
+    company: {
+      id: result.company.id,
+      name: result.company.name,
+      is_active: result.company.isActive ?? true,
+      deletion_scheduled_at: result.company.deletionScheduledAt ?? null,
+      purge_after: result.company.purgeAfter ?? null,
+    },
+    changed: result.changed,
+  });
+}));
+
+/**
  * GET /api/v1/admin/tenants/:companyId
  * Detailed persisted company profile and safe team-member summaries.
  * Secrets, password hashes, salts, auth versions and token material are never exposed.
@@ -409,6 +517,8 @@ adminRouter.get("/tenants/:companyId", asyncHandler(async (req: any, res: any): 
       max_users: company.maxUsers,
       feature_pdf_export: company.featurePdfExport,
       is_active: company.isActive ?? true,
+      deletion_scheduled_at: company.deletionScheduledAt ?? null,
+      purge_after: company.purgeAfter ?? null,
       created_at: company.createdAt,
       updated_at: company.updatedAt,
       setup_complete: isCompanySetupComplete(company),
