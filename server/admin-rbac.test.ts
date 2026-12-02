@@ -746,4 +746,66 @@ describe("Platform admin endpoint authorization", () => {
   });
 
 
+  it("exposes a reliable tenant deletion impact preview and rejects a mismatched permanent-erasure confirmation", async () => {
+    const details = await getWithUser("/api/v1/admin/tenants/comp-rossi-001", "jack.cardinali15@gmail.com");
+    expect(details.status).toBe(200);
+    expect(details.body.deletion_impact).toMatchObject({
+      users: 2,
+      customers: 0,
+      locations: 0,
+      assets: 0,
+      interventions: 0,
+      reports: 0,
+    });
+
+    await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/schedule-deletion",
+      "jack.cardinali15@gmail.com",
+    );
+    await db.updateCompany("comp-rossi-001", {
+      purgeAfter: new Date(Date.now() - 1000).toISOString(),
+    });
+    const rejected = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/permanently-erase",
+      "jack.cardinali15@gmail.com",
+      { confirmation_company_id: "wrong-company-id" },
+    );
+    expect(rejected.status).toBe(400);
+    expect(await db.findCompanyById("comp-rossi-001")).toBeTruthy();
+    expect(await db.findUserByEmail("admin@rossi.it")).toBeTruthy();
+  });
+
+  it("permanently erases a scheduled tenant only after the recovery deadline and preserves CEO audit history", async () => {
+    const scheduled = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/schedule-deletion",
+      "jack.cardinali15@gmail.com",
+    );
+    expect(scheduled.status).toBe(200);
+    await db.updateCompany("comp-rossi-001", {
+      purgeAfter: new Date(Date.now() - 1000).toISOString(),
+    });
+
+    const erased = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/permanently-erase",
+      "jack.cardinali15@gmail.com",
+      { confirmation_company_id: "comp-rossi-001" },
+    );
+    expect(erased.status).toBe(200);
+    expect(erased.body).toMatchObject({
+      erased: true,
+      company_id: "comp-rossi-001",
+      erased_counts: { users: 2, customers: 0, locations: 0, assets: 0, interventions: 0, reports: 0 },
+    });
+    expect(await db.findCompanyById("comp-rossi-001")).toBeNull();
+    expect(await db.findUserByEmail("admin@rossi.it")).toBeNull();
+    expect(await db.findUserByEmail("tech@rossi.it")).toBeNull();
+    expect(await db.getTenantDeletionImpact("comp-rossi-001")).toBeNull();
+    expect(await db.getAdminAuditEvents(20)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ action: "tenant.deletion.scheduled", targetId: "comp-rossi-001" }),
+      expect.objectContaining({ action: "tenant.purge.started", targetId: "comp-rossi-001" }),
+      expect.objectContaining({ action: "tenant.purge.completed", targetId: "comp-rossi-001" }),
+    ]));
+  });
+
+
 });
