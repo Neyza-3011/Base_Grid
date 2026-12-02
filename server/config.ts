@@ -122,6 +122,11 @@ export function loadConfig(env = process.env): ServerConfig {
     } catch {
       throw new Error("CRITICAL CONFIG ERROR: FRONTEND_URL must be a valid HTTPS URL in production.");
     }
+    if (isLocalOrUnspecifiedHost(frontendUrl.hostname)) {
+      throw new Error(
+        "CRITICAL CONFIG ERROR: FRONTEND_URL cannot contain localhost or loopback hosts in production."
+      );
+    }
     if (frontendUrl.protocol !== "https:" || frontendUrl.username || frontendUrl.password) {
       throw new Error("CRITICAL CONFIG ERROR: FRONTEND_URL must be a valid HTTPS URL in production.");
     }
