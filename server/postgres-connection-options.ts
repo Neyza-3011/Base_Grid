@@ -6,7 +6,7 @@ export interface PostgresConnectionOptions {
 }
 
 /**
- * Reject hostnames and IP literals that do not identify a remote database.
+ * Identifies hostnames and IP literals that refer to local or unspecified hosts.
  * URL normalizes IPv4 shorthand and compressed IPv6 literals before this check.
  */
 export function isLocalOrUnspecifiedHost(hostname: string): boolean {
