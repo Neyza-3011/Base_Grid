@@ -37,6 +37,8 @@ type TenantCompany = {
   max_users?: number;
   setup_complete?: boolean;
   is_active?: boolean;
+  deletion_scheduled_at?: string | null;
+  purge_after?: string | null;
 };
 
 type TenantDetails = {
@@ -54,6 +56,8 @@ type TenantDetails = {
     updated_at?: string;
     setup_complete: boolean;
     is_active?: boolean;
+    deletion_scheduled_at?: string | null;
+    purge_after?: string | null;
   };
   users: Array<{
     id: string;
@@ -101,6 +105,7 @@ export function SuperDashboard() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [tenantActionLoading, setTenantActionLoading] = useState(false);
+  const [tenantLifecycleLoading, setTenantLifecycleLoading] = useState(false);
   const [userActionId, setUserActionId] = useState<string | null>(null);
   const [userRoleDrafts, setUserRoleDrafts] = useState<Record<string, string>>({});
   const [auditEvents, setAuditEvents] = useState<AdminAuditEvent[]>([]);
@@ -218,6 +223,95 @@ export function SuperDashboard() {
       );
     } finally {
       setTenantActionLoading(false);
+    }
+  };
+
+  const scheduleTenantDeletion = async () => {
+    if (!selectedTenant || tenantLifecycleLoading || selectedTenant.company.deletion_scheduled_at) return;
+    const company = selectedTenant.company;
+    const confirmation = window.confirm(
+      `Pianificare l'eliminazione di "${company.name}" (ID: ${company.id})? ${selectedTenant.user_count} account associati. L'accesso verrà bloccato subito; sarà possibile recuperare l'azienda per 30 giorni. Questa operazione non cancella immediatamente i dati.`,
+    );
+    if (!confirmation) return;
+
+    setTenantLifecycleLoading(true);
+    try {
+      const response = await fetch(
+        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/schedule-deletion`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: appendCsrfHeaders({ Accept: "application/json" }),
+        },
+      );
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.company?.deletion_scheduled_at || !payload.company.purge_after) {
+        throw new Error(payload?.detail || "Impossibile pianificare l'eliminazione.");
+      }
+      setSelectedTenant((current) => current ? {
+        ...current,
+        company: {
+          ...current.company,
+          is_active: false,
+          deletion_scheduled_at: payload.company.deletion_scheduled_at,
+          purge_after: payload.company.purge_after,
+        },
+      } : current);
+      setTenants((current) => current.map((tenant) => tenant.id === company.id ? {
+        ...tenant,
+        is_active: false,
+        deletion_scheduled_at: payload.company.deletion_scheduled_at,
+        purge_after: payload.company.purge_after,
+      } : tenant));
+      toast.success(payload.changed === false ? "L'eliminazione era già programmata." : "Eliminazione programmata: accesso bloccato, finestra di recupero di 30 giorni.");
+      void loadAuditEvents();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante la pianificazione dell'eliminazione.");
+    } finally {
+      setTenantLifecycleLoading(false);
+    }
+  };
+
+  const restoreTenantDeletion = async () => {
+    if (!selectedTenant || tenantLifecycleLoading || !selectedTenant.company.deletion_scheduled_at) return;
+    const company = selectedTenant.company;
+    if (!window.confirm(`Annullare l'eliminazione programmata di "${company.name}" (ID: ${company.id})? Verrà ripristinato lo stato precedente, attivo o sospeso.`)) return;
+
+    setTenantLifecycleLoading(true);
+    try {
+      const response = await fetch(
+        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/restore-deletion`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: appendCsrfHeaders({ Accept: "application/json" }),
+        },
+      );
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.company || typeof payload.company.is_active !== "boolean") {
+        throw new Error(payload?.detail || "Impossibile ripristinare l'azienda.");
+      }
+      setSelectedTenant((current) => current ? {
+        ...current,
+        company: {
+          ...current.company,
+          is_active: payload.company.is_active,
+          deletion_scheduled_at: null,
+          purge_after: null,
+        },
+      } : current);
+      setTenants((current) => current.map((tenant) => tenant.id === company.id ? {
+        ...tenant,
+        is_active: payload.company.is_active,
+        deletion_scheduled_at: null,
+        purge_after: null,
+      } : tenant));
+      toast.success(payload.changed === false ? "Non era presente un'eliminazione attiva." : "Eliminazione annullata; stato precedente ripristinato.");
+      void loadAuditEvents();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante il ripristino dell'azienda.");
+    } finally {
+      setTenantLifecycleLoading(false);
     }
   };
 
@@ -697,12 +791,14 @@ export function SuperDashboard() {
                         </span>
                         <span
                           className={
-                            t.is_active === false
-                              ? "ml-2 rounded-full border border-red-400/30 bg-red-400/10 px-2 py-0.5 text-[10px] font-semibold text-red-300"
-                              : "ml-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
+                            t.deletion_scheduled_at
+                              ? "ml-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200"
+                              : t.is_active === false
+                                ? "ml-2 rounded-full border border-red-400/30 bg-red-400/10 px-2 py-0.5 text-[10px] font-semibold text-red-300"
+                                : "ml-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
                           }
                         >
-                          {t.is_active === false ? "Sospesa" : "Attiva"}
+                          {t.deletion_scheduled_at ? "Eliminazione programmata" : t.is_active === false ? "Sospesa" : "Attiva"}
                         </span>
                       </td>
                       <td className="p-3.5 text-right">
@@ -901,7 +997,11 @@ export function SuperDashboard() {
                       nel registro amministrativo.
                     </p>
                   </div>
-                  {selectedTenant.company.is_active === false ? (
+                  {selectedTenant.company.deletion_scheduled_at ? (
+                    <span className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-xs font-semibold text-amber-200">
+                      Accesso bloccato: eliminazione programmata
+                    </span>
+                  ) : selectedTenant.company.is_active === false ? (
                     <button
                       type="button"
                       onClick={() => void changeTenantStatus(true)}
@@ -921,6 +1021,43 @@ export function SuperDashboard() {
                     </button>
                   )}
                 </div>
+
+                <section className="space-y-3 rounded-xl border border-amber-400/25 bg-amber-400/5 p-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">Ciclo di eliminazione</h3>
+                    <p className="mt-1 text-xs text-white/60">
+                      Pianificazione = blocco immediato dell'accesso e finestra di recupero di 30 giorni. Non equivale alla cancellazione definitiva dei dati.
+                    </p>
+                  </div>
+                  {selectedTenant.company.deletion_scheduled_at ? (
+                    <div className="rounded-lg border border-amber-400/20 bg-black/20 p-3 text-xs">
+                      <p className="font-semibold text-amber-200">Eliminazione programmata</p>
+                      <p className="mt-1 text-white/65">Richiesta: {new Date(selectedTenant.company.deletion_scheduled_at).toLocaleString("it-IT")}</p>
+                      <p className="mt-1 text-white/65">Recupero consentito fino a: {selectedTenant.company.purge_after ? new Date(selectedTenant.company.purge_after).toLocaleString("it-IT") : "Data non disponibile"}</p>
+                      <button
+                        type="button"
+                        onClick={() => void restoreTenantDeletion()}
+                        disabled={tenantLifecycleLoading || !selectedTenant.company.purge_after || new Date(selectedTenant.company.purge_after).getTime() <= Date.now()}
+                        className="mt-3 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {tenantLifecycleLoading ? "Ripristino..." : "Annulla eliminazione e ripristina"}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void scheduleTenantDeletion()}
+                      disabled={tenantLifecycleLoading}
+                      className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-xs font-semibold text-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {tenantLifecycleLoading ? "Pianificazione..." : "Pianifica eliminazione (30 giorni)"}
+                    </button>
+                  )}
+                  <div className="rounded-lg border border-red-400/20 bg-red-400/5 p-3 text-xs text-white/70">
+                    <p className="font-semibold text-red-200">Cancellazione definitiva non attiva</p>
+                    <p className="mt-1">Non è disponibile finché non sono verificati la retention dei backup e l'inventario completo dei dati persistenti. La cancellazione dal database non garantisce l'eliminazione immediata delle copie nei backup.</p>
+                  </div>
+                </section>
 
                 <form
                   className="space-y-4 rounded-xl border border-white/10 bg-[#090D16] p-4"
