@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { getJwtSecret } from "./security";
 import { getRuntimeMode } from "./runtime-mode";
+import { isLocalOrUnspecifiedHost } from "./postgres-connection-options";
 
 export interface ServerConfig {
   NODE_ENV: "development" | "production" | "test";
@@ -108,12 +109,6 @@ export function loadConfig(env = process.env): ServerConfig {
       );
     }
     
-    if (CORS_ORIGINS_RAW.includes("localhost") || CORS_ORIGINS_RAW.includes("127.0.0.1")) {
-      throw new Error(
-        "CRITICAL CONFIG ERROR: CORS_ORIGINS cannot contain localhost in production."
-      );
-    }
-
     if (CORS_ORIGINS_RAW.includes("*")) {
       throw new Error(
         "CRITICAL CONFIG ERROR: CORS_ORIGINS cannot contain wildcard '*' in production."
@@ -126,6 +121,11 @@ export function loadConfig(env = process.env): ServerConfig {
       frontendUrl = new URL(FRONTEND_URL);
     } catch {
       throw new Error("CRITICAL CONFIG ERROR: FRONTEND_URL must be a valid HTTPS URL in production.");
+    }
+    if (isLocalOrUnspecifiedHost(frontendUrl.hostname)) {
+      throw new Error(
+        "CRITICAL CONFIG ERROR: FRONTEND_URL cannot contain localhost or loopback hosts in production."
+      );
     }
     if (frontendUrl.protocol !== "https:" || frontendUrl.username || frontendUrl.password) {
       throw new Error("CRITICAL CONFIG ERROR: FRONTEND_URL must be a valid HTTPS URL in production.");
@@ -141,6 +141,11 @@ export function loadConfig(env = process.env): ServerConfig {
         parsedOrigin = new URL(origin);
       } catch {
         throw new Error("CRITICAL CONFIG ERROR: every CORS_ORIGINS entry must be a valid HTTPS origin in production.");
+      }
+      if (isLocalOrUnspecifiedHost(parsedOrigin.hostname)) {
+        throw new Error(
+          "CRITICAL CONFIG ERROR: CORS_ORIGINS cannot contain localhost or loopback origins in production."
+        );
       }
       if (parsedOrigin.protocol !== "https:" || parsedOrigin.origin !== origin || parsedOrigin.username || parsedOrigin.password) {
         throw new Error("CRITICAL CONFIG ERROR: every CORS_ORIGINS entry must be an HTTPS origin without a path in production.");
