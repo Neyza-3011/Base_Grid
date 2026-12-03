@@ -663,4 +663,149 @@ describe("Platform admin endpoint authorization", () => {
     expect(response.body.detail).toMatch(/ID azienda non valido/i);
   });
 
+  it("allows the CEO to schedule tenant deletion, blocks access, and restores the previous state within 30 days", async () => {
+    const targetUser = await db.findUserByEmail("admin@rossi.it");
+    expect(targetUser).toBeTruthy();
+    const originalAuthVersion = targetUser!.authVersion;
+
+    const scheduled = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/schedule-deletion",
+      "jack.cardinali15@gmail.com",
+    );
+    expect(scheduled.status).toBe(200);
+    expect(scheduled.body).toMatchObject({
+      company: { id: "comp-rossi-001", is_active: false },
+      changed: true,
+    });
+    expect(scheduled.body.company.deletion_scheduled_at).toBeTruthy();
+    expect(new Date(scheduled.body.company.purge_after).getTime()).toBeGreaterThan(Date.now());
+    expect((await db.findCompanyById("comp-rossi-001"))).toMatchObject({
+      isActive: false,
+      deletionPreviousIsActive: true,
+    });
+    expect((await db.findUserById(targetUser!.id))?.authVersion).toBe(originalAuthVersion + 1);
+    expect((await getWithUser("/api/v1/company/settings", "admin@rossi.it")).status).toBe(403);
+
+    const restored = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/restore-deletion",
+      "jack.cardinali15@gmail.com",
+    );
+    expect(restored.status).toBe(200);
+    expect(restored.body).toMatchObject({
+      company: { id: "comp-rossi-001", is_active: true, deletion_scheduled_at: null, purge_after: null },
+      changed: true,
+    });
+    expect((await db.findCompanyById("comp-rossi-001"))).toMatchObject({
+      isActive: true,
+      deletionScheduledAt: null,
+      purgeAfter: null,
+      deletionPreviousIsActive: null,
+    });
+    expect((await db.findUserById(targetUser!.id))?.authVersion).toBe(originalAuthVersion + 2);
+    expect(await db.getAdminAuditEvents(10)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ action: "tenant.deletion.scheduled", targetId: "comp-rossi-001" }),
+      expect.objectContaining({ action: "tenant.deletion.restored", targetId: "comp-rossi-001" }),
+    ]));
+  });
+
+  it("denies non-CEO tenant deletion scheduling without mutating tenant or audit state", async () => {
+    const before = await db.findCompanyById("comp-rossi-001");
+    const response = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/schedule-deletion",
+      "admin@rossi.it",
+    );
+    expect(response.status).toBe(403);
+    expect(await db.findCompanyById("comp-rossi-001")).toMatchObject({
+      isActive: before!.isActive,
+      deletionScheduledAt: null,
+      purgeAfter: null,
+    });
+    expect(await db.getAdminAuditEvents(10)).toHaveLength(0);
+  });
+
+  it("rejects restore after the recovery deadline and preserves the scheduled state", async () => {
+    const scheduled = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/schedule-deletion",
+      "jack.cardinali15@gmail.com",
+    );
+    expect(scheduled.status).toBe(200);
+    await db.updateCompany("comp-rossi-001", {
+      purgeAfter: new Date(Date.now() - 1000).toISOString(),
+    });
+
+    const response = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/restore-deletion",
+      "jack.cardinali15@gmail.com",
+    );
+    expect(response.status).toBe(409);
+    expect(response.body.detail).toMatch(/periodo di recupero.*scaduto/i);
+    expect(await db.findCompanyById("comp-rossi-001")).toMatchObject({
+      isActive: false,
+      deletionScheduledAt: expect.any(String),
+    });
+  });
+
+
+  it("exposes a reliable tenant deletion impact preview and rejects a mismatched permanent-erasure confirmation", async () => {
+    const details = await getWithUser("/api/v1/admin/tenants/comp-rossi-001", "jack.cardinali15@gmail.com");
+    expect(details.status).toBe(200);
+    expect(details.body.deletion_impact).toMatchObject({
+      users: 2,
+      customers: 0,
+      locations: 0,
+      assets: 0,
+      interventions: 0,
+      reports: 0,
+    });
+
+    await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/schedule-deletion",
+      "jack.cardinali15@gmail.com",
+    );
+    await db.updateCompany("comp-rossi-001", {
+      purgeAfter: new Date(Date.now() - 1000).toISOString(),
+    });
+    const rejected = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/permanently-erase",
+      "jack.cardinali15@gmail.com",
+      { confirmation_company_id: "wrong-company-id" },
+    );
+    expect(rejected.status).toBe(400);
+    expect(await db.findCompanyById("comp-rossi-001")).toBeTruthy();
+    expect(await db.findUserByEmail("admin@rossi.it")).toBeTruthy();
+  });
+
+  it("permanently erases a scheduled tenant only after the recovery deadline and preserves CEO audit history", async () => {
+    const scheduled = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/schedule-deletion",
+      "jack.cardinali15@gmail.com",
+    );
+    expect(scheduled.status).toBe(200);
+    await db.updateCompany("comp-rossi-001", {
+      purgeAfter: new Date(Date.now() - 1000).toISOString(),
+    });
+
+    const erased = await postWithUser(
+      "/api/v1/admin/tenants/comp-rossi-001/permanently-erase",
+      "jack.cardinali15@gmail.com",
+      { confirmation_company_id: "comp-rossi-001" },
+    );
+    expect(erased.status).toBe(200);
+    expect(erased.body).toMatchObject({
+      erased: true,
+      company_id: "comp-rossi-001",
+      erased_counts: { users: 2, customers: 0, locations: 0, assets: 0, interventions: 0, reports: 0 },
+    });
+    expect(await db.findCompanyById("comp-rossi-001")).toBeNull();
+    expect(await db.findUserByEmail("admin@rossi.it")).toBeNull();
+    expect(await db.findUserByEmail("tech@rossi.it")).toBeNull();
+    expect(await db.getTenantDeletionImpact("comp-rossi-001")).toBeNull();
+    expect(await db.getAdminAuditEvents(20)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ action: "tenant.deletion.scheduled", targetId: "comp-rossi-001" }),
+      expect.objectContaining({ action: "tenant.purge.started", targetId: "comp-rossi-001" }),
+      expect.objectContaining({ action: "tenant.purge.completed", targetId: "comp-rossi-001" }),
+    ]));
+  });
+
+
 });

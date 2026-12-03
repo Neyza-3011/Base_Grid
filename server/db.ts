@@ -18,6 +18,8 @@ import {
   InterventionStatus,
   AdminAuditEventRecord,
   CreateAdminAuditEventInput,
+  CompanyLifecycleMutationResult,
+  TenantDeletionImpact,
 } from "./types";
 import { hashPassword, normalizeEmail } from "./security";
 import { tokenStore } from "./token-store";
@@ -476,6 +478,9 @@ export class DatabaseStore implements IDatabaseAdapter {
     }
     const current = this.companies.get(companyId);
     if (!current) return null;
+    if (current.deletionScheduledAt) {
+      throw new ConflictError("L'azienda ha un'eliminazione programmata. Usa il flusso di ripristino.");
+    }
     if ((current.isActive ?? true) === isActive) return current;
 
     await this.createAdminAuditEvent({
@@ -495,6 +500,171 @@ export class DatabaseStore implements IDatabaseAdapter {
     const updated: CompanyRecord = { ...current, isActive, updatedAt: now };
     this.companies.set(companyId, updated);
     return updated;
+  }
+
+  public async scheduleCompanyDeletionWithAudit(
+    companyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<CompanyLifecycleMutationResult | null> {
+    if (!companyId || audit.targetType !== "company" || audit.targetId !== companyId || !audit.actorUserId || audit.action !== "tenant.deletion.scheduled") {
+      throw new Error("ADMIN_AUDIT_INVALID_INPUT");
+    }
+    const current = this.companies.get(companyId);
+    if (!current) return null;
+    if (current.deletionScheduledAt) return { company: { ...current }, changed: false };
+    const now = new Date();
+    const scheduledAt = now.toISOString();
+    const purgeAfter = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const previousUsers = Array.from(this.users.values())
+      .filter((user) => user.companyId === companyId)
+      .map((user) => ({ ...user }));
+    const auditPromise = this.createAdminAuditEvent({
+      ...audit,
+      metadata: { recoveryWindowDays: 30, purgeAfter },
+    });
+    const updated: CompanyRecord = {
+      ...current,
+      isActive: false,
+      deletionScheduledAt: scheduledAt,
+      purgeAfter,
+      deletionPreviousIsActive: current.isActive !== false,
+      updatedAt: scheduledAt,
+    };
+    this.companies.set(companyId, updated);
+    for (const user of this.users.values()) {
+      if (user.companyId === companyId) {
+        this.users.set(user.id, { ...user, authVersion: (user.authVersion || 0) + 1, updatedAt: scheduledAt });
+      }
+    }
+    try {
+      await auditPromise;
+    } catch (error) {
+      this.companies.set(companyId, current);
+      for (const user of previousUsers) this.users.set(user.id, user);
+      throw error;
+    }
+    return { company: { ...updated }, changed: true };
+  }
+
+  public async restoreCompanyDeletionWithAudit(
+    companyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<CompanyLifecycleMutationResult | null> {
+    if (!companyId || audit.targetType !== "company" || audit.targetId !== companyId || !audit.actorUserId || audit.action !== "tenant.deletion.restored") {
+      throw new Error("ADMIN_AUDIT_INVALID_INPUT");
+    }
+    const current = this.companies.get(companyId);
+    if (!current) return null;
+    if (!current.deletionScheduledAt || !current.purgeAfter) return { company: { ...current }, changed: false };
+    if (new Date(current.purgeAfter).getTime() <= Date.now()) {
+      throw new ConflictError("Il periodo di recupero di 30 giorni è scaduto; il ripristino non è più consentito.");
+    }
+    const now = new Date().toISOString();
+    const restoredActive = current.deletionPreviousIsActive !== false;
+    const previousUsers = Array.from(this.users.values())
+      .filter((user) => user.companyId === companyId)
+      .map((user) => ({ ...user }));
+    const auditPromise = this.createAdminAuditEvent({
+      ...audit,
+      metadata: { restoredActive },
+    });
+    const updated: CompanyRecord = {
+      ...current,
+      isActive: restoredActive,
+      deletionScheduledAt: null,
+      purgeAfter: null,
+      deletionPreviousIsActive: null,
+      updatedAt: now,
+    };
+    this.companies.set(companyId, updated);
+    for (const user of this.users.values()) {
+      if (user.companyId === companyId) {
+        this.users.set(user.id, { ...user, authVersion: (user.authVersion || 0) + 1, updatedAt: now });
+      }
+    }
+    try {
+      await auditPromise;
+    } catch (error) {
+      this.companies.set(companyId, current);
+      for (const user of previousUsers) this.users.set(user.id, user);
+      throw error;
+    }
+    return { company: { ...updated }, changed: true };
+  }
+
+  public async getTenantDeletionImpact(companyId: string): Promise<TenantDeletionImpact | null> {
+    if (!this.companies.has(companyId)) return null;
+    const users = Array.from(this.users.values()).filter((item) => item.companyId === companyId);
+    return {
+      users: users.length,
+      customers: Array.from(this.customers.values()).filter((item) => item.companyId === companyId).length,
+      locations: Array.from(this.locations.values()).filter((item) => item.companyId === companyId).length,
+      assets: Array.from(this.assets.values()).filter((item) => item.companyId === companyId).length,
+      interventions: Array.from(this.interventions.values()).filter((item) => item.companyId === companyId).length,
+      reports: Array.from(this.reports.values()).filter((item) => item.companyId === companyId).length,
+    };
+  }
+
+  public async permanentlyEraseCompanyWithAudit(
+    companyId: string,
+    confirmationCompanyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<TenantDeletionImpact | null> {
+    if (
+      !companyId || confirmationCompanyId !== companyId ||
+      audit.targetType !== "company" || audit.targetId !== companyId ||
+      !audit.actorUserId || audit.action !== "tenant.purge.completed"
+    ) {
+      throw new ForbiddenError("Conferma o parametri di cancellazione non validi.");
+    }
+    const company = this.companies.get(companyId);
+    if (!company) return null;
+    if (!company.deletionScheduledAt || !company.purgeAfter) {
+      throw new ConflictError("Prima di cancellare definitivamente devi pianificare l'eliminazione.");
+    }
+    if (new Date(company.purgeAfter).getTime() > Date.now()) {
+      throw new ConflictError("La finestra di recupero di 30 giorni non è ancora scaduta.");
+    }
+    const companyUsers = Array.from(this.users.values()).filter((item) => item.companyId === companyId);
+    if (companyUsers.some((item) => item.platformRole === "ceo" || item.role === "superadmin")) {
+      throw new ForbiddenError("Non è consentito cancellare l'identità della piattaforma.");
+    }
+    if (!this.users.has(audit.actorUserId)) throw new Error("ADMIN_AUDIT_ACTOR_NOT_FOUND");
+
+    const impact: TenantDeletionImpact = {
+      users: companyUsers.length,
+      customers: Array.from(this.customers.values()).filter((item) => item.companyId === companyId).length,
+      locations: Array.from(this.locations.values()).filter((item) => item.companyId === companyId).length,
+      assets: Array.from(this.assets.values()).filter((item) => item.companyId === companyId).length,
+      interventions: Array.from(this.interventions.values()).filter((item) => item.companyId === companyId).length,
+      reports: Array.from(this.reports.values()).filter((item) => item.companyId === companyId).length,
+    };
+    const metadata = { ...impact, backupCopies: "may_remain_until_provider_retention" };
+    // These synchronous in-memory audit writes and map mutations occur before yielding,
+    // keeping duplicate purge attempts from both passing the existence check.
+    const startedAudit = this.createAdminAuditEvent({
+      ...audit,
+      action: "tenant.purge.started",
+      metadata,
+    });
+    const completedAudit = this.createAdminAuditEvent({
+      ...audit,
+      action: "tenant.purge.completed",
+      metadata,
+    });
+    const userIds = new Set(companyUsers.map((item) => item.id));
+    for (const [id, report] of this.reports.entries()) if (report.companyId === companyId) this.reports.delete(id);
+    for (const [id, item] of this.interventions.entries()) if (item.companyId === companyId) this.interventions.delete(id);
+    for (const [id, item] of this.assets.entries()) if (item.companyId === companyId) this.assets.delete(id);
+    for (const [id, item] of this.locations.entries()) if (item.companyId === companyId) this.locations.delete(id);
+    for (const [id, item] of this.customers.entries()) if (item.companyId === companyId) this.customers.delete(id);
+    for (const [id, item] of this.inviteTokens.entries()) if (item.companyId === companyId || userIds.has(item.invitedBy)) this.inviteTokens.delete(id);
+    for (const [id, item] of this.authTokens.entries()) if (userIds.has(item.userId)) this.authTokens.delete(id);
+    for (const [id, event] of this.adminAuditEvents.entries()) if (userIds.has(event.actorUserId)) this.adminAuditEvents.delete(id);
+    for (const userId of userIds) this.users.delete(userId);
+    this.companies.delete(companyId);
+    await Promise.all([startedAudit, completedAudit]);
+    return impact;
   }
 
   public async getAllTenants(): Promise<CompanyRecord[]> {
