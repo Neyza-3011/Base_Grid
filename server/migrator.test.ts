@@ -176,9 +176,10 @@ describe("PostgreSQL Versioned Migration Runner (server/migrator.ts)", () => {
     it("uses valid PostgreSQL dollar-quote delimiters in tenant lifecycle migration 018", () => {
       const filePath = path.join(getDefaultMigrationsDir(), "018_company_deletion_lifecycle.sql");
       const sql = fs.readFileSync(filePath, "utf-8");
+      const delimiter = String.fromCharCode(36).repeat(2);
 
-      expect(sql).toContain("DO $");
-      expect(sql).toContain("END $;");
+      expect(sql).toContain("DO " + delimiter);
+      expect(sql).toContain("END " + delimiter + ";");
       expect(sql).not.toMatch(/DO \$(?:\r?\n|\s*BEGIN)/);
       expect(sql).not.toMatch(/END \$(?:\r?\n|\s*CREATE)/);
     });
