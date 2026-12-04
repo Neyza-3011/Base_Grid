@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
   Wrench,
@@ -38,6 +38,7 @@ import { Customer, Location, fetchCustomers, fetchLocations } from "@/lib/api/cu
 import { Asset, fetchAssets } from "@/lib/api/assets";
 import { fetchTeamMembers, TeamMember } from "@/lib/api/team";
 import { UserSession } from "@/lib/auth";
+import { RequestSequence } from "@/lib/request-sequence";
 
 export interface InterventionsViewProps {
   currentUser?: UserSession | null;
@@ -251,6 +252,10 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
 
   const [formLocations, setFormLocations] = useState<Location[]>([]);
   const [formAssets, setFormAssets] = useState<Asset[]>([]);
+  const locationRequestSequence = useRef<RequestSequence | null>(null);
+  const assetRequestSequence = useRef<RequestSequence | null>(null);
+  if (!locationRequestSequence.current) locationRequestSequence.current = new RequestSequence();
+  if (!assetRequestSequence.current) assetRequestSequence.current = new RequestSequence();
   const [loadingFormLocations, setLoadingFormLocations] = useState(false);
   const [loadingFormAssets, setLoadingFormAssets] = useState(false);
 
@@ -276,21 +281,44 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showCreateModal, selectedIntervention]);
 
-  // Load Reference Data
+  // Load reference data independently so one failed request does not hide the other failure.
   useEffect(() => {
+    let active = true;
+
     async function loadRefs() {
-      try {
-        const [custList, teamList] = await Promise.all([
-          fetchCustomers({ activeOnly: true }).catch(() => []),
-          fetchTeamMembers().catch(() => []),
-        ]);
-        setCustomers(custList);
-        setTechnicians(teamList.filter((m) => m.role === "technician" && m.isActive));
-      } catch (err) {
-        console.error("Failed to load reference data:", err);
+      const [customersResult, teamResult] = await Promise.allSettled([
+        fetchCustomers({ activeOnly: true }),
+        fetchTeamMembers(),
+      ]);
+      if (!active) return;
+
+      if (customersResult.status === "fulfilled") {
+        setCustomers(customersResult.value);
+      } else {
+        setCustomers([]);
+        toast.error(
+          customersResult.reason instanceof Error
+            ? customersResult.reason.message
+            : "Impossibile caricare i clienti.",
+        );
+      }
+
+      if (teamResult.status === "fulfilled") {
+        setTechnicians(teamResult.value.filter((member) => member.role === "technician" && member.isActive));
+      } else {
+        setTechnicians([]);
+        toast.error(
+          teamResult.reason instanceof Error
+            ? teamResult.reason.message
+            : "Impossibile caricare i tecnici.",
+        );
       }
     }
-    loadRefs();
+
+    void loadRefs();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Fetch Interventions
@@ -332,60 +360,76 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
     };
   }, [selectedIntervention?.id]);
 
-  // Load Locations when Form Customer changes
+  // Load locations for the selected customer; ignore stale responses after a selection change.
   useEffect(() => {
+    const sequence = locationRequestSequence.current!;
+    const requestId = sequence.begin();
+
+    setFormLocations([]);
+    setFormLocationId("");
+    setFormAssets([]);
+    setFormAssetId("");
+
     if (!formCustomerId) {
-      setFormLocations([]);
-      setFormLocationId("");
-      setFormAssets([]);
-      setFormAssetId("");
-      return;
+      setLoadingFormLocations(false);
+      return () => sequence.invalidate();
     }
 
+    setLoadingFormLocations(true);
     async function loadLocs() {
-      setLoadingFormLocations(true);
       try {
         const locs = await fetchLocations(formCustomerId, { activeOnly: true });
+        if (!sequence.isCurrent(requestId)) return;
         setFormLocations(locs);
-        setFormLocationId("");
-        setFormAssets([]);
-        setFormAssetId("");
       } catch (err) {
-        console.error("Error loading locations:", err);
+        if (!sequence.isCurrent(requestId)) return;
         setFormLocations([]);
+        toast.error(
+          err instanceof Error ? err.message : "Impossibile caricare le sedi del cliente.",
+        );
       } finally {
-        setLoadingFormLocations(false);
+        if (sequence.isCurrent(requestId)) setLoadingFormLocations(false);
       }
     }
-    loadLocs();
+    void loadLocs();
+    return () => sequence.invalidate();
   }, [formCustomerId]);
 
-  // Load Assets when Form Location changes
+  // Load assets only for the current customer/location pair; stale results must not replace newer data.
   useEffect(() => {
+    const sequence = assetRequestSequence.current!;
+    const requestId = sequence.begin();
+
+    setFormAssets([]);
+    setFormAssetId("");
+
     if (!formCustomerId || !formLocationId) {
-      setFormAssets([]);
-      setFormAssetId("");
-      return;
+      setLoadingFormAssets(false);
+      return () => sequence.invalidate();
     }
 
+    setLoadingFormAssets(true);
     async function loadAsts() {
-      setLoadingFormAssets(true);
       try {
         const asts = await fetchAssets({
           customerId: formCustomerId,
           locationId: formLocationId,
           activeOnly: true,
         });
+        if (!sequence.isCurrent(requestId)) return;
         setFormAssets(asts);
-        setFormAssetId("");
       } catch (err) {
-        console.error("Error loading assets:", err);
+        if (!sequence.isCurrent(requestId)) return;
         setFormAssets([]);
+        toast.error(
+          err instanceof Error ? err.message : "Impossibile caricare gli impianti della sede.",
+        );
       } finally {
-        setLoadingFormAssets(false);
+        if (sequence.isCurrent(requestId)) setLoadingFormAssets(false);
       }
     }
-    loadAsts();
+    void loadAsts();
+    return () => sequence.invalidate();
   }, [formCustomerId, formLocationId]);
 
   const handleOpenCreate = () => {
