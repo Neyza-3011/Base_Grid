@@ -1167,7 +1167,9 @@ export function SuperDashboard() {
                       <p className="font-semibold text-amber-200">Eliminazione programmata</p>
                       <p className="mt-1 text-white/65">
                         Richiesta:{" "}
-                        {new Date(selectedTenant.company.deletion_scheduled_at).toLocaleString("it-IT")}
+                        {new Date(selectedTenant.company.deletion_scheduled_at).toLocaleString(
+                          "it-IT",
+                        )}
                       </p>
                       <p className="mt-1 text-white/65">
                         Recupero consentito fino a:{" "}
