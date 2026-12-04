@@ -801,7 +801,7 @@ describe("Platform admin endpoint authorization", () => {
       expect.objectContaining({ action: "tenant.purge.started", targetId: "comp-rossi-001" }),
       expect.objectContaining({ action: "tenant.purge.completed", targetId: "comp-rossi-001" }),
     ]));
-  });;
+  });
 
 
 });
