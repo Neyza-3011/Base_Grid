@@ -1185,38 +1185,70 @@ export function SuperDashboard() {
                   <div>
                     <h3 className="text-sm font-semibold text-white">Ciclo di eliminazione</h3>
                     <p className="mt-1 text-xs text-white/60">
-                      Pianificazione = blocco immediato dell'accesso e finestra di recupero di 30 giorni. Non equivale alla cancellazione definitiva dei dati.
+                      Pianificazione = blocco immediato dell'accesso e finestra di recupero di 30
+                      giorni. Non equivale alla cancellazione definitiva dei dati.
                     </p>
                   </div>
                   {selectedTenant.company.deletion_scheduled_at ? (
                     <div className="rounded-lg border border-amber-400/20 bg-black/20 p-3 text-xs">
-                      <p className="font-semibold text-amber-200">Eliminazione programmata</p>
-                      <p className="mt-1 text-white/65">Richiesta: {new Date(selectedTenant.company.deletion_scheduled_at).toLocaleString("it-IT")}</p>
-                      <p className="mt-1 text-white/65">Recupero consentito fino a: {selectedTenant.company.purge_after ? new Date(selectedTenant.company.purge_after).toLocaleString("it-IT") : "Data non disponibile"}</p>
+                      <p className="font-semibold text-amber-200">
+                        Eliminazione programmata
+                      </p>
+                      <p className="mt-1 text-white/65">
+                        Richiesta:{" "}
+                        {new Date(
+                          selectedTenant.company.deletion_scheduled_at,
+                        ).toLocaleString("it-IT")}
+                      </p>
+                      <p className="mt-1 text-white/65">
+                        Recupero consentito fino a:{" "}
+                        {selectedTenant.company.purge_after
+                          ? new Date(
+                              selectedTenant.company.purge_after,
+                            ).toLocaleString("it-IT")
+                          : "Data non disponibile"}
+                      </p>
                       {selectedTenant.deletion_impact && (
                         <p className="mt-2 text-white/60">
-                          Record attuali — utenti {selectedTenant.deletion_impact.users}, clienti {selectedTenant.deletion_impact.customers}, sedi {selectedTenant.deletion_impact.locations}, asset {selectedTenant.deletion_impact.assets}, interventi {selectedTenant.deletion_impact.interventions}, rapportini {selectedTenant.deletion_impact.reports}.
+                          Record attuali — utenti {selectedTenant.deletion_impact.users}, clienti{" "}
+                          {selectedTenant.deletion_impact.customers}, sedi{" "}
+                          {selectedTenant.deletion_impact.locations}, asset{" "}
+                          {selectedTenant.deletion_impact.assets}, interventi{" "}
+                          {selectedTenant.deletion_impact.interventions}, rapportini{" "}
+                          {selectedTenant.deletion_impact.reports}.
                         </p>
                       )}
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => void restoreTenantDeletion()}
-                          disabled={tenantLifecycleLoading || !selectedTenant.company.purge_after || new Date(selectedTenant.company.purge_after).getTime() <= Date.now()}
+                          disabled={
+                            tenantLifecycleLoading ||
+                            !selectedTenant.company.purge_after ||
+                            new Date(
+                              selectedTenant.company.purge_after,
+                            ).getTime() <= Date.now()
+                          }
                           className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          {tenantLifecycleLoading ? "Operazione..." : "Annulla eliminazione e ripristina"}
+                          {tenantLifecycleLoading
+                            ? "Operazione..."
+                            : "Annulla eliminazione e ripristina"}
                         </button>
-                        {selectedTenant.company.purge_after && new Date(selectedTenant.company.purge_after).getTime() <= Date.now() && (
-                          <button
-                            type="button"
-                            onClick={() => void permanentlyEraseTenant()}
-                            disabled={tenantLifecycleLoading}
-                            className="rounded-lg border border-red-400/50 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {tenantLifecycleLoading ? "Cancellazione..." : "Cancella definitivamente"}
-                          </button>
-                        )}
+                        {selectedTenant.company.purge_after &&
+                          new Date(selectedTenant.company.purge_after).getTime() <=
+                            Date.now() && (
+                            <button
+                              type="button"
+                              onClick={() => void permanentlyEraseTenant()}
+                              disabled={tenantLifecycleLoading}
+                              className="rounded-lg border border-red-400/50 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {tenantLifecycleLoading
+                                ? "Cancellazione..."
+                                : "Cancella definitivamente"}
+                            </button>
+                          )}
                       </div>
                     </div>
                   ) : (
@@ -1226,12 +1258,20 @@ export function SuperDashboard() {
                       disabled={tenantLifecycleLoading}
                       className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-xs font-semibold text-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {tenantLifecycleLoading ? "Pianificazione..." : "Pianifica eliminazione (30 giorni)"}
+                      {tenantLifecycleLoading
+                        ? "Pianificazione..."
+                        : "Pianifica eliminazione (30 giorni)"}
                     </button>
                   )}
                   <div className="rounded-lg border border-red-400/20 bg-red-400/5 p-3 text-xs text-white/70">
-                    <p className="font-semibold text-red-200">Limite della cancellazione definitiva</p>
-                    <p className="mt-1">L'operazione elimina i record dal database applicativo e mantiene l'audit CEO. Le copie nei backup non vengono eliminate in tempo reale e possono permanere fino alla retention del provider, che deve essere verificata separatamente.</p>
+                    <p className="font-semibold text-red-200">
+                      Limite della cancellazione definitiva
+                    </p>
+                    <p className="mt-1">
+                      L'operazione elimina i record dal database applicativo e mantiene l'audit CEO.
+                      Le copie nei backup non vengono eliminate in tempo reale e possono permanere
+                      fino alla retention del provider, che deve essere verificata separatamente.
+                    </p>
                   </div>
                 </section>
 
