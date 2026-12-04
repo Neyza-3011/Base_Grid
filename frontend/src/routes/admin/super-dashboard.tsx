@@ -235,21 +235,27 @@ export function SuperDashboard() {
   };
 
   const scheduleTenantDeletion = async () => {
-    if (!selectedTenant || tenantLifecycleLoading || selectedTenant.company.deletion_scheduled_at) return;
+    if (
+      !selectedTenant ||
+      tenantLifecycleLoading ||
+      selectedTenant.company.deletion_scheduled_at
+    ) {
+      return;
+    }
     const company = selectedTenant.company;
     const impact = selectedTenant.deletion_impact;
     const impactSummary = impact
-      ? `Record interessati — utenti: ${impact.users}, clienti: ${impact.customers}, sedi: ${impact.locations}, asset: ${impact.assets}, interventi: ${impact.interventions}, rapportini: ${impact.reports}.`
-      : `Utenti associati: ${selectedTenant.user_count}. Gli altri conteggi non sono disponibili.`;
+      ? \`Record interessati — utenti: \${impact.users}, clienti: \${impact.customers}, sedi: \${impact.locations}, asset: \${impact.assets}, interventi: \${impact.interventions}, rapportini: \${impact.reports}.\`
+      : \`Utenti associati: \${selectedTenant.user_count}. Gli altri conteggi non sono disponibili.\`;
     const confirmation = window.confirm(
-      `Pianificare l'eliminazione di "${company.name}" (ID: ${company.id})? ${impactSummary} L'accesso verrà bloccato subito; sarà possibile recuperare l'azienda per 30 giorni. Questa operazione non cancella immediatamente i dati.`,
+      \`Pianificare l'eliminazione di "\${company.name}" (ID: \${company.id})? \${impactSummary} L'accesso verrà bloccato subito; sarà possibile recuperare l'azienda per 30 giorni. Questa operazione non cancella immediatamente i dati.\`,
     );
     if (!confirmation) return;
 
     setTenantLifecycleLoading(true);
     try {
       const response = await fetch(
-        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/schedule-deletion`,
+        \`/api/v1/admin/tenants/\${encodeURIComponent(company.id)}/schedule-deletion\`,
         {
           method: "POST",
           credentials: "include",
@@ -257,42 +263,76 @@ export function SuperDashboard() {
         },
       );
       const payload = await response.json().catch(() => null);
-      if (!response.ok || !payload?.company?.deletion_scheduled_at || !payload.company.purge_after) {
+      if (
+        !response.ok ||
+        !payload?.company?.deletion_scheduled_at ||
+        !payload.company.purge_after
+      ) {
         throw new Error(payload?.detail || "Impossibile pianificare l'eliminazione.");
       }
-      setSelectedTenant((current) => current ? {
-        ...current,
-        company: {
-          ...current.company,
-          is_active: false,
-          deletion_scheduled_at: payload.company.deletion_scheduled_at,
-          purge_after: payload.company.purge_after,
-        },
-      } : current);
-      setTenants((current) => current.map((tenant) => tenant.id === company.id ? {
-        ...tenant,
-        is_active: false,
-        deletion_scheduled_at: payload.company.deletion_scheduled_at,
-        purge_after: payload.company.purge_after,
-      } : tenant));
-      toast.success(payload.changed === false ? "L'eliminazione era già programmata." : "Eliminazione programmata: accesso bloccato, finestra di recupero di 30 giorni.");
+      setSelectedTenant((current) =>
+        current
+          ? {
+              ...current,
+              company: {
+                ...current.company,
+                is_active: false,
+                deletion_scheduled_at: payload.company.deletion_scheduled_at,
+                purge_after: payload.company.purge_after,
+              },
+            }
+          : current,
+      );
+      setTenants((current) =>
+        current.map((tenant) =>
+          tenant.id === company.id
+            ? {
+                ...tenant,
+                is_active: false,
+                deletion_scheduled_at: payload.company.deletion_scheduled_at,
+                purge_after: payload.company.purge_after,
+              }
+            : tenant,
+        ),
+      );
+      toast.success(
+        payload.changed === false
+          ? "L'eliminazione era già programmata."
+          : "Eliminazione programmata: accesso bloccato, finestra di recupero di 30 giorni.",
+      );
       void loadAuditEvents();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Errore durante la pianificazione dell'eliminazione.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Errore durante la pianificazione dell'eliminazione.",
+      );
     } finally {
       setTenantLifecycleLoading(false);
     }
   };
 
   const restoreTenantDeletion = async () => {
-    if (!selectedTenant || tenantLifecycleLoading || !selectedTenant.company.deletion_scheduled_at) return;
+    if (
+      !selectedTenant ||
+      tenantLifecycleLoading ||
+      !selectedTenant.company.deletion_scheduled_at
+    ) {
+      return;
+    }
     const company = selectedTenant.company;
-    if (!window.confirm(`Annullare l'eliminazione programmata di "${company.name}" (ID: ${company.id})? Verrà ripristinato lo stato precedente, attivo o sospeso.`)) return;
+    if (
+      !window.confirm(
+        \`Annullare l'eliminazione programmata di "\${company.name}" (ID: \${company.id})? Verrà ripristinato lo stato precedente, attivo o sospeso.\`,
+      )
+    ) {
+      return;
+    }
 
     setTenantLifecycleLoading(true);
     try {
       const response = await fetch(
-        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/restore-deletion`,
+        \`/api/v1/admin/tenants/\${encodeURIComponent(company.id)}/restore-deletion\`,
         {
           method: "POST",
           credentials: "include",
@@ -300,28 +340,50 @@ export function SuperDashboard() {
         },
       );
       const payload = await response.json().catch(() => null);
-      if (!response.ok || !payload?.company || typeof payload.company.is_active !== "boolean") {
+      if (
+        !response.ok ||
+        !payload?.company ||
+        typeof payload.company.is_active !== "boolean"
+      ) {
         throw new Error(payload?.detail || "Impossibile ripristinare l'azienda.");
       }
-      setSelectedTenant((current) => current ? {
-        ...current,
-        company: {
-          ...current.company,
-          is_active: payload.company.is_active,
-          deletion_scheduled_at: null,
-          purge_after: null,
-        },
-      } : current);
-      setTenants((current) => current.map((tenant) => tenant.id === company.id ? {
-        ...tenant,
-        is_active: payload.company.is_active,
-        deletion_scheduled_at: null,
-        purge_after: null,
-      } : tenant));
-      toast.success(payload.changed === false ? "Non era presente un'eliminazione attiva." : "Eliminazione annullata; stato precedente ripristinato.");
+      setSelectedTenant((current) =>
+        current
+          ? {
+              ...current,
+              company: {
+                ...current.company,
+                is_active: payload.company.is_active,
+                deletion_scheduled_at: null,
+                purge_after: null,
+              },
+            }
+          : current,
+      );
+      setTenants((current) =>
+        current.map((tenant) =>
+          tenant.id === company.id
+            ? {
+                ...tenant,
+                is_active: payload.company.is_active,
+                deletion_scheduled_at: null,
+                purge_after: null,
+              }
+            : tenant,
+        ),
+      );
+      toast.success(
+        payload.changed === false
+          ? "Non era presente un'eliminazione attiva."
+          : "Eliminazione annullata; stato precedente ripristinato.",
+      );
       void loadAuditEvents();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Errore durante il ripristino dell'azienda.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Errore durante il ripristino dell'azienda.",
+      );
     } finally {
       setTenantLifecycleLoading(false);
     }
@@ -330,13 +392,21 @@ export function SuperDashboard() {
   const permanentlyEraseTenant = async () => {
     if (!selectedTenant || tenantLifecycleLoading) return;
     const company = selectedTenant.company;
-    const deadline = company.purge_after ? new Date(company.purge_after).getTime() : Number.NaN;
-    if (!company.deletion_scheduled_at || !Number.isFinite(deadline) || deadline > Date.now()) {
-      toast.error("La cancellazione definitiva è consentita solo dopo la finestra di recupero di 30 giorni.");
+    const deadline = company.purge_after
+      ? new Date(company.purge_after).getTime()
+      : Number.NaN;
+    if (
+      !company.deletion_scheduled_at ||
+      !Number.isFinite(deadline) ||
+      deadline > Date.now()
+    ) {
+      toast.error(
+        "La cancellazione definitiva è consentita solo dopo la finestra di recupero di 30 giorni.",
+      );
       return;
     }
     const typedId = window.prompt(
-      `Operazione irreversibile. Per cancellare dal database "${company.name}", digita esattamente l'ID azienda: ${company.id}`,
+      \`Operazione irreversibile. Per cancellare dal database "\${company.name}", digita esattamente l'ID azienda: \${company.id}\`,
     );
     if (typedId !== company.id) {
       toast.error("ID non corrispondente: nessuna cancellazione eseguita.");
@@ -344,16 +414,20 @@ export function SuperDashboard() {
     }
     const impact = selectedTenant.deletion_impact;
     const impactSummary = impact
-      ? `Utenti: ${impact.users}; clienti: ${impact.customers}; sedi: ${impact.locations}; asset: ${impact.assets}; interventi: ${impact.interventions}; rapportini: ${impact.reports}.`
+      ? \`Utenti: \${impact.users}; clienti: \${impact.customers}; sedi: \${impact.locations}; asset: \${impact.assets}; interventi: \${impact.interventions}; rapportini: \${impact.reports}.\`
       : "Conteggi dei record non disponibili.";
-    if (!window.confirm(
-      `CONFERMA FINALE: cancellare definitivamente dal database "${company.name}" (ID ${company.id})? ${impactSummary} L'operazione non è reversibile. I backup possono conservare copie fino alla scadenza della retention del provider.`,
-    )) return;
+    if (
+      !window.confirm(
+        \`CONFERMA FINALE: cancellare definitivamente dal database "\${company.name}" (ID \${company.id})? \${impactSummary} L'operazione non è reversibile. I backup possono conservare copie fino alla scadenza della retention del provider.\`,
+      )
+    ) {
+      return;
+    }
 
     setTenantLifecycleLoading(true);
     try {
       const response = await fetch(
-        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/permanently-erase`,
+        \`/api/v1/admin/tenants/\${encodeURIComponent(company.id)}/permanently-erase\`,
         {
           method: "POST",
           credentials: "include",
@@ -365,16 +439,30 @@ export function SuperDashboard() {
         },
       );
       const payload = await response.json().catch(() => null);
-      if (!response.ok || payload?.erased !== true || payload.company_id !== company.id) {
-        throw new Error(payload?.detail || "Il server non ha confermato la cancellazione definitiva.");
+      if (
+        !response.ok ||
+        payload?.erased !== true ||
+        payload.company_id !== company.id
+      ) {
+        throw new Error(
+          payload?.detail || "Il server non ha confermato la cancellazione definitiva.",
+        );
       }
       setSelectedTenant(null);
-      setTenants((current) => current.filter((tenant) => tenant.id !== company.id));
-      toast.success("Azienda e record del database cancellati. I backup seguono la retention del provider.");
+      setTenants((current) =>
+        current.filter((tenant) => tenant.id !== company.id),
+      );
+      toast.success(
+        "Azienda e record del database cancellati. I backup seguono la retention del provider.",
+      );
       void loadAdminData();
       void loadAuditEvents();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Errore durante la cancellazione definitiva.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Errore durante la cancellazione definitiva.",
+      );
     } finally {
       setTenantLifecycleLoading(false);
     }
@@ -863,7 +951,13 @@ export function SuperDashboard() {
                                 : "ml-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
                           }
                         >
-                          {t.deletion_scheduled_at ? "Eliminazione programmata" : t.is_active === false ? "Sospesa" : "Attiva"}
+                          {
+                            t.deletion_scheduled_at
+                              ? "Eliminazione programmata"
+                              : t.is_active === false
+                                ? "Sospesa"
+                                : "Attiva"
+                          }
                         </span>
                       </td>
                       <td className="p-3.5 text-right">
