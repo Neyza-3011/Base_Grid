@@ -50,6 +50,16 @@ const SERVICE_CATEGORIES = [
   { value: "ricarica-veicoli-elettrici", label: "Ricarica veicoli elettrici" },
 ] as const;
 
+function readOptionalString(value: unknown, fieldName: string, fallback = ""): string {
+  if (value === undefined || value === null || value === "") {
+    return fallback;
+  }
+  if (typeof value !== "string") {
+    throw new Error(`Il campo "${fieldName}" ricevuto non è valido.`);
+  }
+  return value;
+}
+
 export async function loadCompanySettings(fetcher: typeof fetch = fetch): Promise<CompanySettings> {
   const response = await fetcher("/api/v1/company/settings?include_logo=false", {
     credentials: "include",
@@ -89,18 +99,18 @@ export async function loadCompanySettings(fetcher: typeof fetch = fetch): Promis
   }
 
   return {
-    name: String(data.name || ""),
-    vat_number: String(data.vat_number || ""),
-    address: String(data.address || ""),
-    contact_email: String(data.contact_email || ""),
-    contact_phone: String(data.contact_phone || ""),
-    service_area: String(data.service_area || ""),
+    name: readOptionalString(data.name, "name"),
+    vat_number: readOptionalString(data.vat_number, "vat_number"),
+    address: readOptionalString(data.address, "address"),
+    contact_email: readOptionalString(data.contact_email, "contact_email"),
+    contact_phone: readOptionalString(data.contact_phone, "contact_phone"),
+    service_area: readOptionalString(data.service_area, "service_area"),
     service_categories: data.service_categories as string[],
-    locale: String(data.locale || "it-IT"),
-    time_zone: String(data.time_zone || "Europe/Rome"),
+    locale: readOptionalString(data.locale, "locale", "it-IT"),
+    time_zone: readOptionalString(data.time_zone, "time_zone", "Europe/Rome"),
     setup_complete: data.setup_complete,
     default_hourly_rate: defaultHourlyRate,
-    report_footer_notes: String(data.report_footer_notes || ""),
+    report_footer_notes: readOptionalString(data.report_footer_notes, "report_footer_notes"),
   };
 }
 
