@@ -16,6 +16,12 @@ function validateOptionalStringField(value: unknown, fieldName: string, nullable
   }
 }
 
+function requireEditableUpdateField(input: object, fields: readonly string[], entityName: string): void {
+  if (!Object.keys(input).some((field) => fields.includes(field))) {
+    throw new BadRequestError(`Specificare almeno un campo modificabile per ${entityName}.`);
+  }
+}
+
 function validateColumnLength(value: unknown, fieldName: string, maxLength: number): void {
   if (typeof value === "string" && value.length > maxLength) {
     throw new BadRequestError(`${fieldName} non può superare ${maxLength} caratteri.`);
@@ -78,6 +84,9 @@ export class CustomerService {
 
   public async updateCustomer(companyId: string, customerId: string, input: UpdateCustomerInput): Promise<CustomerRecord> {
     validateInputObject(input, "I dati cliente");
+    requireEditableUpdateField(input, [
+      "displayName", "legalName", "vatNumber", "taxCode", "email", "phoneNumber", "pec", "notes",
+    ], "cliente");
     validateOptionalStringField(input.displayName, "Nome cliente");
     validateOptionalStringField(input.legalName, "Ragione sociale", true);
     validateColumnLength(input.legalName, "Ragione sociale", 255);
@@ -174,6 +183,9 @@ export class CustomerService {
 
   public async updateLocation(companyId: string, locationId: string, input: UpdateLocationInput): Promise<LocationRecord> {
     validateInputObject(input, "I dati sede");
+    requireEditableUpdateField(input, [
+      "name", "address", "city", "province", "postalCode", "notes",
+    ], "sede");
     validateOptionalStringField(input.name, "Nome sede");
     validateOptionalStringField(input.address, "Indirizzo");
     validateOptionalStringField(input.city, "Città");
