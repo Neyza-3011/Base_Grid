@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authenticate, requireRole } from "../middleware/auth";
 import { companyService } from "../services";
 import { asyncHandler } from "../async-handler";
-import { UnauthorizedError } from "../errors";
+import { BadRequestError, UnauthorizedError } from "../errors";
 import { isCompanySetupComplete } from "../company-setup";
 
 export const companyRouter = Router();
@@ -102,6 +102,13 @@ companyRouter.put(
     if (logo_data_url !== undefined) input.logoDataUrl = logo_data_url;
     if (stripe_subscription_status !== undefined && req.user.role === "superadmin") {
       input.stripeSubscriptionStatus = stripe_subscription_status;
+    }
+
+    // Do not return success or advance updatedAt when the payload contains no
+    // settings that this endpoint can actually persist. In particular,
+    // stripeSubscriptionStatus is currently not editable through CompanyService.
+    if (!Object.keys(input).some((key) => key !== "stripeSubscriptionStatus")) {
+      throw new BadRequestError("Nessun campo aziendale modificabile ricevuto.");
     }
 
     const updated = await companyService.updateCompanySettings(

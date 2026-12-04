@@ -2346,14 +2346,17 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
     });
 
     it("admin -> superadmin-only operation -> DENY (Cannot change subscription status)", async () => {
+      const before = await db.findCompanyById(compA.id);
       const res = await apiRequest("/api/v1/company/settings", {
         method: "PUT",
         headers: { "x-csrf-token": "csrf" },
         cookies: { access_token: tokenAdminA, csrf_token: "csrf" },
         body: { stripe_subscription_status: "Premium" },
       });
-      expect(res.status).toBe(200);
-      expect(res.body.stripe_subscription_status).not.toBe("Premium");
+      expect(res.status).toBe(400);
+      expect(res.body.detail).toContain("Nessun campo aziendale modificabile");
+      const after = await db.findCompanyById(compA.id);
+      expect(after?.stripeSubscriptionStatus).toBe(before?.stripeSubscriptionStatus);
     });
     
     it("admin -> superadmin-only endpoint -> DENY (Global Stats)", async () => {

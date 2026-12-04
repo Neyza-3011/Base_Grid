@@ -117,6 +117,27 @@ describe("Company settings HTTP authorization and tenant boundary", () => {
     expect(companyBAfter?.logoDataUrl).toContain("data:image/png;base64,");
   });
 
+  it.each([
+    ["client-only companyId", { companyId: "comp-rossi-001" }],
+    ["unauthorized subscription-only update", { stripe_subscription_status: "canceled" }],
+  ])("rejects a settings payload with no persistable fields (%s)", async (_description, payload) => {
+    const before = await db.findCompanyById("comp-rossi-001");
+    const accessToken = await tokenFor("admin@rossi.it");
+
+    const response = await apiRequest("/api/v1/company/settings", {
+      method: "PUT",
+      accessToken,
+      body: payload,
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.detail).toContain("Nessun campo aziendale modificabile");
+    const after = await db.findCompanyById("comp-rossi-001");
+    expect(after?.name).toBe(before?.name);
+    expect(after?.updatedAt).toBe(before?.updatedAt);
+    expect(after?.stripeSubscriptionStatus).toBe(before?.stripeSubscriptionStatus);
+  });
+
   it("rejects malformed runtime field types without mutating the company", async () => {
     const before = await db.findCompanyById("comp-rossi-001");
     const accessToken = await tokenFor("admin@rossi.it");
