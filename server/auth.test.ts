@@ -2104,6 +2104,39 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
     expect(loginRes.status).toBe(200);
   });
   
+  describe("Invitation database failure handling", () => {
+    it("does not report a database read failure as an invalid invitation", async () => {
+      const lookup = vi.spyOn(db, "getInviteTokenInfo").mockRejectedValue(new Error("database unavailable"));
+      try {
+        const response = await apiRequest("/api/v1/auth/invite?token=valid-shaped-token");
+        expect(response.status).toBe(500);
+        expect(response.body.detail).toBe(
+          "Impossibile verificare l'invito temporaneamente. Riprova più tardi.",
+        );
+        expect(response.body.detail).not.toContain("database unavailable");
+      } finally {
+        lookup.mockRestore();
+      }
+    });
+
+    it("does not report a database write failure as invalid or expired invitation", async () => {
+      const accept = vi.spyOn(db, "acceptInviteAndSetPassword").mockRejectedValue(new Error("database unavailable"));
+      try {
+        const response = await apiRequest("/api/v1/auth/accept-invite", {
+          method: "POST",
+          body: { token: "valid-shaped-token", password: "SecurePassword123!" },
+        });
+        expect(response.status).toBe(500);
+        expect(response.body.detail).toBe(
+          "Impossibile completare l'accettazione dell'invito temporaneamente. Riprova più tardi.",
+        );
+        expect(response.body.detail).not.toContain("database unavailable");
+      } finally {
+        accept.mockRestore();
+      }
+    });
+  });
+
   describe("Bounded authentication token inputs", () => {
     it("rejects overlong verification, reset, and invitation tokens before database work", async () => {
       const token = "x".repeat(257);
