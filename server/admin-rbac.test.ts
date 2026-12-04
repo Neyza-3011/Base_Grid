@@ -717,8 +717,8 @@ describe("Platform admin endpoint authorization", () => {
     expect(response.status).toBe(403);
     expect(await db.findCompanyById("comp-rossi-001")).toMatchObject({
       isActive: before!.isActive,
-      deletionScheduledAt: null,
-      purgeAfter: null,
+      deletionScheduledAt: before!.deletionScheduledAt,
+      purgeAfter: before!.purgeAfter,
     });
     expect(await db.getAdminAuditEvents(10)).toHaveLength(0);
   });
