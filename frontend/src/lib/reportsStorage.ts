@@ -63,24 +63,48 @@ export async function getReports(limit: number = 1000): Promise<Report[]> {
  * Throws if the backend call fails; does NOT write to local storage or mock responses.
  */
 export async function addReport(input: AddReportInput): Promise<Report> {
+  if (input.status !== undefined && input.status !== "draft" && input.status !== "submitted") {
+    throw new Error("Stato rapportino non valido per la creazione. Usa draft oppure submitted.");
+  }
+
   const now = new Date();
 
-  // Format date as YYYY-MM-DD for backend API
+  // Format date as YYYY-MM-DD for backend API. Never silently replace a
+  // malformed user-supplied date with today's date in an official field report.
   let dateYYYYMMDD = formatLocalDateISO(now);
-  if (input.date) {
+  if (input.date !== undefined && input.date !== "") {
     if (/^\d{4}-\d{2}-\d{2}$/.test(input.date)) {
       dateYYYYMMDD = input.date;
     } else if (/^\d{2}\/\d{2}\/\d{4}$/.test(input.date)) {
       const [d, m, y] = input.date.split("/");
       dateYYYYMMDD = `${y}-${m}-${d}`;
+    } else {
+      throw new Error("Data rapportino non valida. Usa YYYY-MM-DD oppure DD/MM/YYYY.");
+    }
+
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateYYYYMMDD);
+    if (!match) {
+      throw new Error("Data rapportino non valida. Usa YYYY-MM-DD oppure DD/MM/YYYY.");
+    }
+    const [, year, month, day] = match;
+    const parsedDate = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    if (
+      parsedDate.getUTCFullYear() !== Number(year) ||
+      parsedDate.getUTCMonth() !== Number(month) - 1 ||
+      parsedDate.getUTCDate() !== Number(day)
+    ) {
+      throw new Error("Data rapportino inesistente nel calendario.");
     }
   }
 
-  // Format time as HH:mm
+  // Format time as HH:mm and reject malformed/out-of-range supplied values.
   let timeHHmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  if (input.time && /^\d{1,2}:\d{2}$/.test(input.time)) {
-    const parts = input.time.split(":");
-    timeHHmm = `${parts[0].padStart(2, "0")}:${parts[1]}`;
+  if (input.time !== undefined && input.time !== "") {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(input.time);
+    if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) {
+      throw new Error("Ora rapportino non valida. Usa HH:mm nel formato 00:00–23:59.");
+    }
+    timeHHmm = `${match[1].padStart(2, "0")}:${match[2]}`;
   }
 
   const payload: CreateReportPayload = {
