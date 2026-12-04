@@ -276,6 +276,7 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
     it.each(["not-a-date", "31/02/2026", "2026-02-30"])(
       "rejects invalid supplied report date %s instead of silently using today",
       async (date) => {
+        global.fetch = vi.fn();
         await expect(addReport({
           clientName: "Cliente Test",
           hours: 2,
@@ -289,6 +290,7 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
     it.each(["25:00", "12:60", "not-a-time"])(
       "rejects invalid supplied report time %s instead of silently using the current time",
       async (time) => {
+        global.fetch = vi.fn();
         await expect(addReport({
           clientName: "Cliente Test",
           hours: 2,
