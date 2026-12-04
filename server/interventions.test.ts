@@ -2011,6 +2011,7 @@ describe("Interventions Backend Module (P1.4)", () => {
       ["scheduledStart", "2026-02-30T08:00:00.000Z"],
       ["scheduledEnd", "December 1, 2026"],
       ["scheduledStart", "2026-12-01T08:00:00"],
+      ["scheduledStart", "2026-12-01"],
     ])("rejects non-canonical or impossible %s timestamps without persisting them", async (field, value) => {
       const created = await db.createIntervention(companyA, {
         customerId: customerA.id,
