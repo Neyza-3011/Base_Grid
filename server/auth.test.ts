@@ -154,6 +154,30 @@ describe("Production-Grade Server-Authoritative Auth Suite (server/*)", async ()
       expect(createdUser?.emailConfirmed).toBe(false);
     });
 
+    it("allows an omitted or blank company name and creates the documented default workspace", async () => {
+      for (const [email, company_name] of [
+        ["azienda.omessa@azienda.it", undefined],
+        ["azienda.vuota@azienda.it", "   "],
+      ] as const) {
+        const body: Record<string, unknown> = {
+          email,
+          password: "SecurePassword123!",
+          full_name: "Mario Rossi",
+        };
+        if (company_name !== undefined) body.company_name = company_name;
+        const response = await apiRequest("/api/v1/auth/register", {
+          method: "POST",
+          body,
+        });
+
+        expect(response.status).toBe(201);
+        const createdUser = await db.findUserByEmail(email);
+        expect(createdUser).not.toBeNull();
+        const company = await db.findCompanyById(createdUser!.companyId);
+        expect(company?.name).toBe("BaseGrid Workspace");
+      }
+    });
+
     it("rejects invalid emails and weak passwords (<8 chars)", async () => {
       const invalidEmailRes = await apiRequest("/api/v1/auth/register", {
         method: "POST",
