@@ -919,8 +919,14 @@ authRouter.post(["/accept-invite", "/invite/accept"], resetPasswordLimiter, asyn
     const result = await teamService.acceptInvite(token.trim(), password);
     res.status(200).json(result);
   } catch (err: unknown) {
+    // Invalid/revoked/expired tokens are expected client errors in both DB adapters.
+    // Keep unexpected adapter/database failures as 5xx instead of misreporting them as invalid tokens.
     if (err instanceof AppError && err.statusCode < 500) {
       res.status(err.statusCode).json({ detail: err.message });
+      return;
+    }
+    if (err instanceof Error && err.message === "Invito non valido, revocato o scaduto.") {
+      res.status(400).json({ detail: "Invito non valido, revocato o scaduto." });
       return;
     }
     const statusCode = err instanceof AppError ? err.statusCode : 500;
