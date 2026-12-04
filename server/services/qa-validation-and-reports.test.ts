@@ -160,6 +160,22 @@ describe("QA Validation & Standalone Report Address Fallback", () => {
     });
   });
 
+  describe("ReportsService Draft Update Validation", () => {
+    it("rejects an empty draft update before touching persistence", async () => {
+      const customer = await customerService.createCustomer(companyId, { displayName: "Draft Update Customer" });
+      const report = await reportsService.createReport(companyId, "Tecnico QA", {
+        customer_id: customer.id,
+        date: "2026-10-27",
+        time: "10:30",
+        work_hours: 0,
+        status: "draft",
+      });
+
+      await expect(reportsService.updateDraftReport(companyId, report.id, {} as any))
+        .rejects.toThrow("Specificare almeno un campo modificabile per il rapportino.");
+    });
+  });
+
   describe("ReportsService Standalone Report Address Fallback", () => {
     it("automatically populates client address and city from locationRecord for standalone reports", async () => {
       const cust = await customerService.createCustomer(companyId, { displayName: "Acme Standalone Client" });
