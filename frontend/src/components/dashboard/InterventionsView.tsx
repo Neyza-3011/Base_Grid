@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import {
   Wrench,
@@ -252,10 +252,8 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
 
   const [formLocations, setFormLocations] = useState<Location[]>([]);
   const [formAssets, setFormAssets] = useState<Asset[]>([]);
-  const locationRequestSequence = useRef<RequestSequence | null>(null);
-  const assetRequestSequence = useRef<RequestSequence | null>(null);
-  if (!locationRequestSequence.current) locationRequestSequence.current = new RequestSequence();
-  if (!assetRequestSequence.current) assetRequestSequence.current = new RequestSequence();
+  const [locationRequestSequence] = useState(() => new RequestSequence());
+  const [assetRequestSequence] = useState(() => new RequestSequence());
   const [loadingFormLocations, setLoadingFormLocations] = useState(false);
   const [loadingFormAssets, setLoadingFormAssets] = useState(false);
 
@@ -362,7 +360,7 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
 
   // Load locations for the selected customer; ignore stale responses after a selection change.
   useEffect(() => {
-    const sequence = locationRequestSequence.current!;
+    const sequence = locationRequestSequence;
     const requestId = sequence.begin();
 
     setFormLocations([]);
@@ -397,7 +395,7 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
 
   // Load assets only for the current customer/location pair; stale results must not replace newer data.
   useEffect(() => {
-    const sequence = assetRequestSequence.current!;
+    const sequence = assetRequestSequence;
     const requestId = sequence.begin();
 
     setFormAssets([]);
