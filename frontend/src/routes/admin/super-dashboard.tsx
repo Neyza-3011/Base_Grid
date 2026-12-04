@@ -1201,8 +1201,7 @@ export function SuperDashboard() {
                             : "Annulla eliminazione e ripristina"}
                         </button>
                         {selectedTenant.company.purge_after &&
-                          new Date(selectedTenant.company.purge_after).getTime() <=
-                            Date.now() && (
+                          new Date(selectedTenant.company.purge_after).getTime() <= Date.now() && (
                             <button
                               type="button"
                               onClick={() => void permanentlyEraseTenant()}
