@@ -37,12 +37,19 @@ function validateOptionalStringField(value: unknown, field: string, nullable = f
 }
 
 function isValidScheduledDate(value: string): boolean {
-  if (Number.isNaN(new Date(value).getTime())) return false;
+  // Accept only the date-only format used by list filters or an ISO-8601
+  // timestamp with an explicit timezone. Date.parse() alone accepts locale-
+  // dependent formats such as "December 1, 2026", which are not API contracts.
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const isoTimestamp =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value);
 
-  // JavaScript normalizes impossible ISO calendar dates such as February 30.
-  // Validate the date component explicitly before accepting the parsed timestamp.
-  const isoDatePrefix = /^(\d{4}-\d{2}-\d{2})(?:T|\s|$)/.exec(value);
-  return !isoDatePrefix || isValidCalendarDate(isoDatePrefix[1]);
+  if (!dateOnly && !isoTimestamp) return false;
+
+  const datePart = value.slice(0, 10);
+  if (!isValidCalendarDate(datePart)) return false;
+
+  return !Number.isNaN(new Date(value).getTime());
 }
 
 export interface GetInterventionsFilter {
