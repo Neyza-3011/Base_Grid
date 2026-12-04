@@ -412,6 +412,9 @@ export class ReportsService {
         Object.keys(body).some((key) => !allowedKeys.has(key))) {
       throw new ValidationError("Il payload contiene campi non consentiti per la modifica del rapportino.");
     }
+    if (Object.keys(body).length === 0) {
+      throw new ValidationError("Specificare almeno un campo modificabile per il rapportino.");
+    }
 
     const existing = await this.db.getReportById(companyId, reportId);
     if (!existing) {
