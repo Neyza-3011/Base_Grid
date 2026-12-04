@@ -53,10 +53,23 @@ authRouter.post("/register", registerLimiter, asyncHandler(async (req: any, res:
   try {
     const { email, password, full_name, company_name, phone_number } = req.body || {};
 
-    if (!email || typeof email !== "string" || !password || typeof password !== "string" || !full_name || typeof full_name !== "string" || full_name.trim().length < 2 || full_name.trim().length > 100 || !company_name || typeof company_name !== "string" || company_name.trim().length < 2 || company_name.trim().length > 100) {
+    if (!email || typeof email !== "string" || !password || typeof password !== "string" || !full_name || typeof full_name !== "string" || full_name.trim().length < 2 || full_name.trim().length > 100) {
       res.status(400).json({
-        detail: "Campi obbligatori mancanti: email, password, full_name e company_name sono richiesti.",
+        detail: "Campi obbligatori mancanti: email, password e full_name sono richiesti.",
       });
+      return;
+    }
+
+    if (company_name !== undefined && typeof company_name !== "string") {
+      res.status(400).json({ detail: "Il nome dell'azienda deve essere una stringa valida." });
+      return;
+    }
+    const normalizedCompanyName =
+      typeof company_name === "string" && company_name.trim().length > 0
+        ? company_name.trim()
+        : "BaseGrid Workspace";
+    if (normalizedCompanyName.length < 2 || normalizedCompanyName.length > 100) {
+      res.status(400).json({ detail: "Il nome dell'azienda deve contenere da 2 a 100 caratteri." });
       return;
     }
 
@@ -88,7 +101,7 @@ authRouter.post("/register", registerLimiter, asyncHandler(async (req: any, res:
       email: normalizedEmail,
       fullName: full_name.trim(),
       password,
-      companyName: company_name.trim(),
+      companyName: normalizedCompanyName,
       phoneNumber: phone_number ? phone_number.trim() : undefined,
       emailConfirmed: !config.EMAIL_VERIFICATION_ENABLED,
       role: "owner",
