@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { CustomerService } from "./customer.service";
 import { AssetService } from "./asset.service";
 import { ReportsService } from "./reports.service";
+import { InterventionService } from "./intervention.service";
 import { db } from "../db";
 import { BadRequestError } from "../errors";
 
@@ -10,12 +11,14 @@ describe("QA Validation & Standalone Report Address Fallback", () => {
   let customerService: CustomerService;
   let assetService: AssetService;
   let reportsService: ReportsService;
+  let interventionService: InterventionService;
 
   beforeEach(() => {
     db.seedInitialData?.();
     customerService = new CustomerService(db);
     assetService = new AssetService(db);
     reportsService = new ReportsService(db);
+    interventionService = new InterventionService(db);
 
     (db as any).companies?.set?.(companyId, {
       id: companyId,
@@ -114,6 +117,46 @@ describe("QA Validation & Standalone Report Address Fallback", () => {
       await expect(assetService.updateAsset(companyId, asset.id, { name: 123 as any })).rejects.toThrow(BadRequestError);
       await expect(assetService.updateAsset(companyId, asset.id, { name: " " })).rejects.toThrow(BadRequestError);
       await expect(assetService.updateAsset(companyId, asset.id, { model: true as any })).rejects.toThrow(BadRequestError);
+    });
+  });
+
+  describe("Operational update payload integrity", () => {
+    it("rejects payloads with no editable fields before any persistence call", async () => {
+      const customer = await customerService.createCustomer(companyId, { displayName: "No-op Update Customer" });
+      const location = await customerService.createLocation(companyId, customer.id, {
+        name: "No-op Update Site", address: "Via Test 1", city: "Roma",
+      });
+      const asset = await assetService.createAsset(companyId, {
+        name: "No-op Update Asset", customerId: customer.id, locationId: location.id, assetType: "quadro",
+      });
+      const intervention = await interventionService.createIntervention(companyId, "qa-user", {
+        customerId: customer.id, locationId: location.id, description: "Intervento per test no-op",
+      });
+
+      const updateCustomerSpy = vi.spyOn(db, "updateCustomer");
+      const updateLocationSpy = vi.spyOn(db, "updateLocation");
+      const updateAssetSpy = vi.spyOn(db, "updateAsset");
+      const updateInterventionSpy = vi.spyOn(db, "updateIntervention");
+      try {
+        await expect(customerService.updateCustomer(companyId, customer.id, { companyId: "other-tenant" } as any))
+          .rejects.toThrow(BadRequestError);
+        await expect(customerService.updateLocation(companyId, location.id, { companyId: "other-tenant" } as any))
+          .rejects.toThrow(BadRequestError);
+        await expect(assetService.updateAsset(companyId, asset.id, { companyId: "other-tenant" } as any))
+          .rejects.toThrow(BadRequestError);
+        await expect(interventionService.updateIntervention(companyId, "qa-user", intervention.id, { companyId: "other-tenant" } as any))
+          .rejects.toThrow(BadRequestError);
+
+        expect(updateCustomerSpy).not.toHaveBeenCalled();
+        expect(updateLocationSpy).not.toHaveBeenCalled();
+        expect(updateAssetSpy).not.toHaveBeenCalled();
+        expect(updateInterventionSpy).not.toHaveBeenCalled();
+      } finally {
+        updateCustomerSpy.mockRestore();
+        updateLocationSpy.mockRestore();
+        updateAssetSpy.mockRestore();
+        updateInterventionSpy.mockRestore();
+      }
     });
   });
 
