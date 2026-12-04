@@ -2007,6 +2007,33 @@ describe("Interventions Backend Module (P1.4)", () => {
       expect(unchanged?.scheduledEnd).toBeUndefined();
     });
 
+    it.each([
+      ["scheduledStart", "2026-02-30T08:00:00.000Z"],
+      ["scheduledEnd", "December 1, 2026"],
+      ["scheduledStart", "2026-12-01T08:00:00"],
+      ["scheduledStart", "2026-12-01"],
+    ])("rejects non-canonical or impossible %s timestamps without persisting them", async (field, value) => {
+      const created = await db.createIntervention(companyA, {
+        customerId: customerA.id,
+        locationId: locationA.id,
+        description: "Validazione data programmazione",
+        createdBy: adminA.user.id,
+        updatedBy: adminA.user.id,
+      });
+
+      const res = await apiRequest(`/api/v1/interventions/${created.id}`, {
+        method: "PUT",
+        cookies: adminA.cookies,
+        headers: adminA.headers,
+        body: { [field]: value },
+      });
+
+      expect(res.status).toBe(400);
+      const unchanged = await db.getInterventionByIdAndCompany(created.id, companyA);
+      expect(unchanged?.scheduledStart).toBeUndefined();
+      expect(unchanged?.scheduledEnd).toBeUndefined();
+    });
+
     it("rejects invalid scheduledStartFrom or scheduledStartTo in GET list query filters (returns 400)", async () => {
       const resFrom = await apiRequest("/api/v1/interventions?scheduledStartFrom=invalid-date", {
         method: "GET",

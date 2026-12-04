@@ -37,12 +37,20 @@ function validateOptionalStringField(value: unknown, field: string, nullable = f
 }
 
 function isValidScheduledDate(value: string): boolean {
-  if (Number.isNaN(new Date(value).getTime())) return false;
+  // Scheduled timestamps must be ISO-8601 and include an explicit timezone.
+  // Date.parse() alone accepts locale-dependent strings and timezone-less values.
+  const isoTimestamp =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value);
+  if (!isoTimestamp || !isValidCalendarDate(value.slice(0, 10))) return false;
+  return !Number.isNaN(new Date(value).getTime());
+}
 
-  // JavaScript normalizes impossible ISO calendar dates such as February 30.
-  // Validate the date component explicitly before accepting the parsed timestamp.
-  const isoDatePrefix = /^(\d{4}-\d{2}-\d{2})(?:T|\s|$)/.exec(value);
-  return !isoDatePrefix || isValidCalendarDate(isoDatePrefix[1]);
+function isValidScheduleDateFilter(value: string): boolean {
+  // List filters support a calendar date or a fully qualified ISO timestamp.
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return (dateOnly || isValidScheduledDate(value)) &&
+    isValidCalendarDate(value.slice(0, 10)) &&
+    !Number.isNaN(new Date(value).getTime());
 }
 
 export interface GetInterventionsFilter {
@@ -92,10 +100,10 @@ export class InterventionService {
       }
     }
 
-    if (effectiveFilters.scheduledStartFrom && !isValidScheduledDate(effectiveFilters.scheduledStartFrom)) {
+    if (effectiveFilters.scheduledStartFrom && !isValidScheduleDateFilter(effectiveFilters.scheduledStartFrom)) {
       throw new BadRequestError("Formato data inizio ricerca non valido.");
     }
-    if (effectiveFilters.scheduledStartTo && !isValidScheduledDate(effectiveFilters.scheduledStartTo)) {
+    if (effectiveFilters.scheduledStartTo && !isValidScheduleDateFilter(effectiveFilters.scheduledStartTo)) {
       throw new BadRequestError("Formato data fine ricerca non valido.");
     }
     if (effectiveFilters.scheduledStartFrom && effectiveFilters.scheduledStartTo) {
