@@ -83,7 +83,7 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
 
         let thrown: unknown;
         try {
-          mapDtoToReport(serverDto as any);
+          mapDtoToReport(serverDto as unknown as Parameters<typeof mapDtoToReport>[0]);
         } catch (error) {
           thrown = error;
         }
