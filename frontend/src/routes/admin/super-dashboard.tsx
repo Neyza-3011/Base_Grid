@@ -759,283 +759,283 @@ export function SuperDashboard() {
       <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 space-y-8 p-4 sm:p-8">
         {!showingTenantDetails && (
           <>
-        {adminLoadError && (
-          <div
-            role="alert"
-            className="flex flex-col gap-3 rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-100 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div>
-              <p className="font-semibold">Dati amministrativi non aggiornati</p>
-              <p className="mt-1 text-xs text-red-100/80">{adminLoadError}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void loadAdminData()}
-              disabled={loading}
-              className="shrink-0 rounded-lg border border-red-200/20 px-3 py-2 text-xs font-semibold disabled:opacity-50"
-            >
-              {loading ? "Riprovo..." : "Riprova"}
-            </button>
-          </div>
-        )}
-
-        {/* System Health Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
-                Aziende Registrate
-              </p>
-              <h3 className="text-2xl font-black mt-1 text-white">
-                {stats ? stats.total_tenants : tenants.length} Tenants
-              </h3>
-              <p className="text-[10px] text-white/50 mt-1">Conteggio restituito dall'API</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 grid place-items-center text-emerald-400">
-              <Users className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
-                Totale Utenti SaaS
-              </p>
-              <h3 className="text-2xl font-black mt-1 text-white">
-                {stats ? stats.total_users : 0} Utenti
-              </h3>
-              <p className="text-[10px] text-white/50 mt-1">Utenti conteggiati dall'API</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-blue-500/10 border border-blue-500/20 grid place-items-center text-blue-400">
-              <FileText className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
-                Stato piattaforma
-              </p>
-              <h3 className="text-2xl font-black mt-1 text-white">
-                {stats?.system_status || "Non disponibile"}
-              </h3>
-              <p className="text-[10px] text-white/50 mt-1">Valore restituito dall'API</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 grid place-items-center text-emerald-400">
-              <Database className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
-                Totale Rapportini DB
-              </p>
-              <h3 className="text-2xl font-black mt-1 text-indigo-400">
-                {stats ? stats.total_reports : 0} Doc
-              </h3>
-              <p className="text-[10px] text-white/50 mt-1">Multi-tenant Isolation</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 grid place-items-center text-indigo-400">
-              <Activity className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-
-        {/* Action Header & Tenants Table */}
-        <div className="rounded-2xl bg-white/5 border border-white/10 p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Box className="h-5 w-5 text-emerald-400" /> Monitoraggio Aziende & Tenant SaaS
-              </h2>
-              <p className="text-xs text-white/60 mt-0.5">
-                Profili aziendali e utenti associati. I dettagli vengono letti dalle API protette
-                lato server.
-              </p>
-            </div>
-
-            <button
-              onClick={handleRefreshData}
-              disabled={loading}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Aggiorna
-              Stato
-            </button>
-          </div>
-
-          <label className="block">
-            <span className="sr-only">Cerca azienda</span>
-            <input
-              value={tenantSearch}
-              onChange={(event) => setTenantSearch(event.target.value)}
-              placeholder="Cerca per nome o ID azienda..."
-              className="w-full rounded-xl border border-white/10 bg-[#090D16] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 outline-none focus:border-emerald-400/60"
-              type="search"
-            />
-          </label>
-
-          <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#090D16]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-white/5 text-white/60 font-medium uppercase tracking-wider border-b border-white/10">
-                <tr>
-                  <th className="p-3.5">Azienda / Tenant</th>
-                  <th className="p-3.5">ID Azienda</th>
-                  <th className="p-3.5">Piano SaaS</th>
-                  <th className="p-3.5">Configurazione</th>
-                  <th className="p-3.5 text-right">Azioni Admin</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5 text-white/90">
-                {loading ? (
-                  <tr>
-                    <td colSpan={5} className="p-6 text-center text-white/40">
-                      Caricamento aziende dal database...
-                    </td>
-                  </tr>
-                ) : filteredTenants.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="p-6 text-center text-white/40">
-                      Nessuna azienda corrisponde alla ricerca.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredTenants.map((t) => (
-                    <tr key={t.id} className="hover:bg-white/5 transition">
-                      <td className="p-3.5 font-semibold text-white flex items-center gap-2">
-                        <span
-                          className={`h-2 w-2 rounded-full ${
-                            t.setup_complete ? "bg-emerald-400" : "bg-amber-400"
-                          }`}
-                        />
-                        {t.name}
-                      </td>
-                      <td className="p-3.5 text-white/60 font-mono text-[11px]">{t.id}</td>
-                      <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-full bg-white/10 border border-white/10 font-medium">
-                          {t.plan || "Piano non disponibile"}
-                        </span>
-                      </td>
-                      <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-full font-semibold text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                          {t.setup_complete ? "Setup completato" : "Setup incompleto"}
-                        </span>
-                        <span
-                          className={
-                            t.deletion_scheduled_at
-                              ? "ml-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200"
-                              : t.is_active === false
-                                ? "ml-2 rounded-full border border-red-400/30 bg-red-400/10 px-2 py-0.5 text-[10px] font-semibold text-red-300"
-                                : "ml-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
-                          }
-                        >
-                          {t.deletion_scheduled_at
-                            ? "Eliminazione programmata"
-                            : t.is_active === false
-                              ? "Sospesa"
-                              : "Attiva"}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-right">
-                        <button
-                          onClick={() => void inspectTenant(t.id)}
-                          className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium transition"
-                        >
-                          Dettagli
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-white">Registro amministrativo</h2>
-              <p className="mt-1 text-xs text-white/50">
-                Ultimi 50 eventi restituiti dal backend, incluse sospensioni e riattivazioni.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void loadAuditEvents()}
-              disabled={auditLoading}
-              className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 disabled:opacity-50"
-            >
-              {auditLoading ? "Aggiornamento..." : "Aggiorna registro"}
-            </button>
-          </div>
-          {auditError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200"
-            >
-              <p>{auditError}</p>
-              <button
-                type="button"
-                onClick={() => void loadAuditEvents()}
-                disabled={auditLoading}
-                className="mt-2 underline disabled:opacity-50"
+            {adminLoadError && (
+              <div
+                role="alert"
+                className="flex flex-col gap-3 rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-100 sm:flex-row sm:items-center sm:justify-between"
               >
-                Riprova
-              </button>
+                <div>
+                  <p className="font-semibold">Dati amministrativi non aggiornati</p>
+                  <p className="mt-1 text-xs text-red-100/80">{adminLoadError}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadAdminData()}
+                  disabled={loading}
+                  className="shrink-0 rounded-lg border border-red-200/20 px-3 py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  {loading ? "Riprovo..." : "Riprova"}
+                </button>
+              </div>
+            )}
+
+            {/* System Health Stats Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
+                    Aziende Registrate
+                  </p>
+                  <h3 className="text-2xl font-black mt-1 text-white">
+                    {stats ? stats.total_tenants : tenants.length} Tenants
+                  </h3>
+                  <p className="text-[10px] text-white/50 mt-1">Conteggio restituito dall'API</p>
+                </div>
+                <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 grid place-items-center text-emerald-400">
+                  <Users className="h-5 w-5" />
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
+                    Totale Utenti SaaS
+                  </p>
+                  <h3 className="text-2xl font-black mt-1 text-white">
+                    {stats ? stats.total_users : 0} Utenti
+                  </h3>
+                  <p className="text-[10px] text-white/50 mt-1">Utenti conteggiati dall'API</p>
+                </div>
+                <div className="h-11 w-11 rounded-xl bg-blue-500/10 border border-blue-500/20 grid place-items-center text-blue-400">
+                  <FileText className="h-5 w-5" />
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
+                    Stato piattaforma
+                  </p>
+                  <h3 className="text-2xl font-black mt-1 text-white">
+                    {stats?.system_status || "Non disponibile"}
+                  </h3>
+                  <p className="text-[10px] text-white/50 mt-1">Valore restituito dall'API</p>
+                </div>
+                <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 grid place-items-center text-emerald-400">
+                  <Database className="h-5 w-5" />
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
+                    Totale Rapportini DB
+                  </p>
+                  <h3 className="text-2xl font-black mt-1 text-indigo-400">
+                    {stats ? stats.total_reports : 0} Doc
+                  </h3>
+                  <p className="text-[10px] text-white/50 mt-1">Multi-tenant Isolation</p>
+                </div>
+                <div className="h-11 w-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 grid place-items-center text-indigo-400">
+                  <Activity className="h-5 w-5" />
+                </div>
+              </div>
             </div>
-          )}
-          {auditLoading && auditEvents.length === 0 ? (
-            <p className="text-sm text-white/60">Caricamento registro amministrativo...</p>
-          ) : auditEvents.length === 0 ? (
-            <p className="text-sm text-white/50">
-              {auditError
-                ? "Registro non disponibile."
-                : "Nessun evento amministrativo registrato."}
-            </p>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-white/10">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-white/5 text-white/55">
-                  <tr>
-                    <th className="p-3">Data</th>
-                    <th className="p-3">Azione</th>
-                    <th className="p-3">Destinazione</th>
-                    <th className="p-3">Attore</th>
-                    <th className="p-3">Metadati</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {auditEvents.map((event) => (
-                    <tr key={event.id}>
-                      <td className="whitespace-nowrap p-3 text-white/70">
-                        {event.created_at
-                          ? new Date(event.created_at).toLocaleString("it-IT")
-                          : "Data non disponibile"}
-                      </td>
-                      <td className="p-3 font-medium text-white">{event.action}</td>
-                      <td className="p-3 text-white/70">
-                        <span>{event.target_type}</span>
-                        <span className="block break-all font-mono text-[10px] text-white/45">
-                          {event.target_id}
-                        </span>
-                      </td>
-                      <td className="break-all p-3 font-mono text-[10px] text-white/60">
-                        {event.actor_user_id}
-                      </td>
-                      <td className="p-3 text-white/60">
-                        <pre className="max-w-sm whitespace-pre-wrap break-words font-mono text-[10px]">
-                          {event.metadata ? JSON.stringify(event.metadata) : "—"}
-                        </pre>
-                      </td>
+
+            {/* Action Header & Tenants Table */}
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Box className="h-5 w-5 text-emerald-400" /> Monitoraggio Aziende & Tenant SaaS
+                  </h2>
+                  <p className="text-xs text-white/60 mt-0.5">
+                    Profili aziendali e utenti associati. I dettagli vengono letti dalle API protette
+                    lato server.
+                  </p>
+                </div>
+
+                <button
+                  onClick={handleRefreshData}
+                  disabled={loading}
+                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Aggiorna
+                  Stato
+                </button>
+              </div>
+
+              <label className="block">
+                <span className="sr-only">Cerca azienda</span>
+                <input
+                  value={tenantSearch}
+                  onChange={(event) => setTenantSearch(event.target.value)}
+                  placeholder="Cerca per nome o ID azienda..."
+                  className="w-full rounded-xl border border-white/10 bg-[#090D16] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 outline-none focus:border-emerald-400/60"
+                  type="search"
+                />
+              </label>
+
+              <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#090D16]">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-white/5 text-white/60 font-medium uppercase tracking-wider border-b border-white/10">
+                    <tr>
+                      <th className="p-3.5">Azienda / Tenant</th>
+                      <th className="p-3.5">ID Azienda</th>
+                      <th className="p-3.5">Piano SaaS</th>
+                      <th className="p-3.5">Configurazione</th>
+                      <th className="p-3.5 text-right">Azioni Admin</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-white/5 text-white/90">
+                    {loading ? (
+                      <tr>
+                        <td colSpan={5} className="p-6 text-center text-white/40">
+                          Caricamento aziende dal database...
+                        </td>
+                      </tr>
+                    ) : filteredTenants.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-6 text-center text-white/40">
+                          Nessuna azienda corrisponde alla ricerca.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredTenants.map((t) => (
+                        <tr key={t.id} className="hover:bg-white/5 transition">
+                          <td className="p-3.5 font-semibold text-white flex items-center gap-2">
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                t.setup_complete ? "bg-emerald-400" : "bg-amber-400"
+                              }`}
+                            />
+                            {t.name}
+                          </td>
+                          <td className="p-3.5 text-white/60 font-mono text-[11px]">{t.id}</td>
+                          <td className="p-3.5">
+                            <span className="px-2 py-0.5 rounded-full bg-white/10 border border-white/10 font-medium">
+                              {t.plan || "Piano non disponibile"}
+                            </span>
+                          </td>
+                          <td className="p-3.5">
+                            <span className="px-2 py-0.5 rounded-full font-semibold text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                              {t.setup_complete ? "Setup completato" : "Setup incompleto"}
+                            </span>
+                            <span
+                              className={
+                                t.deletion_scheduled_at
+                                  ? "ml-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200"
+                                  : t.is_active === false
+                                    ? "ml-2 rounded-full border border-red-400/30 bg-red-400/10 px-2 py-0.5 text-[10px] font-semibold text-red-300"
+                                    : "ml-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
+                              }
+                            >
+                              {t.deletion_scheduled_at
+                                ? "Eliminazione programmata"
+                                : t.is_active === false
+                                  ? "Sospesa"
+                                  : "Attiva"}
+                            </span>
+                          </td>
+                          <td className="p-3.5 text-right">
+                            <button
+                              onClick={() => void inspectTenant(t.id)}
+                              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium transition"
+                            >
+                              Dettagli
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          )}
-        </section>
+
+            <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-white">Registro amministrativo</h2>
+                  <p className="mt-1 text-xs text-white/50">
+                    Ultimi 50 eventi restituiti dal backend, incluse sospensioni e riattivazioni.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadAuditEvents()}
+                  disabled={auditLoading}
+                  className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 disabled:opacity-50"
+                >
+                  {auditLoading ? "Aggiornamento..." : "Aggiorna registro"}
+                </button>
+              </div>
+              {auditError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200"
+                >
+                  <p>{auditError}</p>
+                  <button
+                    type="button"
+                    onClick={() => void loadAuditEvents()}
+                    disabled={auditLoading}
+                    className="mt-2 underline disabled:opacity-50"
+                  >
+                    Riprova
+                  </button>
+                </div>
+              )}
+              {auditLoading && auditEvents.length === 0 ? (
+                <p className="text-sm text-white/60">Caricamento registro amministrativo...</p>
+              ) : auditEvents.length === 0 ? (
+                <p className="text-sm text-white/50">
+                  {auditError
+                    ? "Registro non disponibile."
+                    : "Nessun evento amministrativo registrato."}
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-white/10">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-white/5 text-white/55">
+                      <tr>
+                        <th className="p-3">Data</th>
+                        <th className="p-3">Azione</th>
+                        <th className="p-3">Destinazione</th>
+                        <th className="p-3">Attore</th>
+                        <th className="p-3">Metadati</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5">
+                      {auditEvents.map((event) => (
+                        <tr key={event.id}>
+                          <td className="whitespace-nowrap p-3 text-white/70">
+                            {event.created_at
+                              ? new Date(event.created_at).toLocaleString("it-IT")
+                              : "Data non disponibile"}
+                          </td>
+                          <td className="p-3 font-medium text-white">{event.action}</td>
+                          <td className="p-3 text-white/70">
+                            <span>{event.target_type}</span>
+                            <span className="block break-all font-mono text-[10px] text-white/45">
+                              {event.target_id}
+                            </span>
+                          </td>
+                          <td className="break-all p-3 font-mono text-[10px] text-white/60">
+                            {event.actor_user_id}
+                          </td>
+                          <td className="p-3 text-white/60">
+                            <pre className="max-w-sm whitespace-pre-wrap break-words font-mono text-[10px]">
+                              {event.metadata ? JSON.stringify(event.metadata) : "—"}
+                            </pre>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
 
           </>
         )}
@@ -1051,7 +1051,8 @@ export function SuperDashboard() {
                   Console CEO / Aziende / Dettaglio
                 </p>
                 <h2 className="mt-1 break-words text-xl font-bold text-white">
-                  {selectedTenant?.company.name || (detailLoading ? "Caricamento azienda..." : "Dettaglio azienda")}
+                  {selectedTenant?.company.name ||
+                    (detailLoading ? "Caricamento azienda..." : "Dettaglio azienda")}
                 </h2>
               </div>
               <button
