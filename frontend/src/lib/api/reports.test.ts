@@ -65,6 +65,36 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
       expect(mapped.materials_used).toEqual([{ name: "Cavo", quantity: 5 }]);
     });
 
+    it.each([undefined, null, "pending", ""])(
+      "rejects a missing or unsupported report status instead of promoting it to submitted (%s)",
+      (status) => {
+        const serverDto = {
+          id: "rep-invalid-status",
+          date: "2026-09-26",
+          time: "15:00",
+          work_hours: 2,
+          travel_hours: 0,
+          status,
+          client: { name: "Cliente Test" },
+          technician: { full_name: "Tecnico Test" },
+          materials_used: [],
+          created_at: "2026-09-26T15:00:00.000Z",
+        };
+
+        let thrown: unknown;
+        try {
+          mapDtoToReport(serverDto as unknown as Parameters<typeof mapDtoToReport>[0]);
+        } catch (error) {
+          thrown = error;
+        }
+        expect(thrown).toBeInstanceOf(ReportsApiError);
+        expect(thrown).toMatchObject({
+          status: 502,
+          message: "Risposta non valida dal server dei rapportini.",
+        });
+      },
+    );
+
     it("preserves intervention_id when present in server DTO", () => {
       const serverDto = {
         id: "rep-101",

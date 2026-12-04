@@ -119,6 +119,16 @@ export function formatReportDateTime(
  * Centralized mapping from Server DTO to Frontend View Model.
  */
 export function mapDtoToReport(dto: ApiReportResponse): Report {
+  // The backend owns report lifecycle state. Never turn a missing or unknown
+  // status into "submitted", because that can make an incomplete report look final.
+  if (
+    !dto ||
+    typeof dto !== "object" ||
+    (dto.status !== "draft" && dto.status !== "submitted" && dto.status !== "approved")
+  ) {
+    throw new ReportsApiError("Risposta non valida dal server dei rapportini.", 502);
+  }
+
   const { date, time, dateTimeFormatted } = formatReportDateTime(dto.date, dto.time);
   const report: Report = {
     id: dto.id,
@@ -127,7 +137,7 @@ export function mapDtoToReport(dto: ApiReportResponse): Report {
     dateTimeFormatted,
     work_hours: typeof dto.work_hours === "number" ? dto.work_hours : 0,
     travel_hours: typeof dto.travel_hours === "number" ? dto.travel_hours : 0,
-    status: dto.status || "submitted",
+    status: dto.status,
     client: {
       name: dto.client?.name || "Cliente Senza Nome",
       address: dto.client?.address || "",
