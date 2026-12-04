@@ -104,6 +104,13 @@ companyRouter.put(
       input.stripeSubscriptionStatus = stripe_subscription_status;
     }
 
+    // Do not return success or advance updatedAt when the payload contains no
+    // settings that this endpoint can actually persist. In particular,
+    // stripeSubscriptionStatus is currently not editable through CompanyService.
+    if (!Object.keys(input).some((key) => key !== "stripeSubscriptionStatus")) {
+      throw new ValidationError("Nessun campo aziendale modificabile ricevuto.");
+    }
+
     const updated = await companyService.updateCompanySettings(
       req.user.companyId,
       input,
