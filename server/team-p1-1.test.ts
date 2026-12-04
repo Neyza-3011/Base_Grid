@@ -591,6 +591,11 @@ describe("P1.1-RUNTIME — Input Validation & Fail-Closed Error Handling", () =>
     const teamService = new TeamService(db);
     const before = await db.findUserById(tech.id);
     expect(before).not.toBeNull();
+    const beforeSnapshot = {
+      role: before!.role,
+      updatedAt: before!.updatedAt,
+      authVersion: before!.authVersion,
+    };
 
     await expect(
       teamService.updateTeamMember(inviter.companyId, tech.id, inviter.id, {}),
@@ -601,9 +606,9 @@ describe("P1.1-RUNTIME — Input Validation & Fail-Closed Error Handling", () =>
     ).rejects.toThrow("Specificare almeno un campo modificabile per il membro del team.");
 
     const after = await db.findUserById(tech.id);
-    expect(after?.role).toBe(before?.role);
-    expect(after?.updatedAt).toBe(before?.updatedAt);
-    expect(after?.authVersion).toBe(before?.authVersion);
+    expect(after?.role).toBe(beforeSnapshot.role);
+    expect(after?.updatedAt).toBe(beforeSnapshot.updatedAt);
+    expect(after?.authVersion).toBe(beforeSnapshot.authVersion);
   });
 
   it("PUT /api/v1/users/me fails closed when tokenStore is unavailable during email update", async () => {
