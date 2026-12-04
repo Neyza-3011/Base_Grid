@@ -6,7 +6,7 @@ ALTER TABLE companies
   ADD COLUMN IF NOT EXISTS "purgeAfter" TIMESTAMP WITH TIME ZONE,
   ADD COLUMN IF NOT EXISTS "deletionPreviousIsActive" BOOLEAN;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1
@@ -26,7 +26,7 @@ BEGIN
           AND "purgeAfter" > "deletionScheduledAt")
       );
   END IF;
-END $;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_companies_purge_after
   ON companies ("purgeAfter")
