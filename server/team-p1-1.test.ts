@@ -585,6 +585,32 @@ describe("P1.1-RUNTIME — Input Validation & Fail-Closed Error Handling", () =>
     ).rejects.toThrow("Numero di telefono non valido (massimo 20 caratteri).");
   });
 
+  it("rejects empty or ineffective team updates without mutating persisted user state", async () => {
+    const inviter = (await db.findUserByEmail("admin@rossi.it"))!;
+    const tech = (await db.findUserByEmail("tech@rossi.it"))!;
+    const teamService = new TeamService(db);
+    const before = await db.findUserById(tech.id);
+    expect(before).not.toBeNull();
+    const beforeSnapshot = {
+      role: before!.role,
+      updatedAt: before!.updatedAt,
+      authVersion: before!.authVersion,
+    };
+
+    await expect(
+      teamService.updateTeamMember(inviter.companyId, tech.id, inviter.id, {}),
+    ).rejects.toThrow("Specificare almeno un campo modificabile per il membro del team.");
+
+    await expect(
+      teamService.updateTeamMember(inviter.companyId, tech.id, inviter.id, { role: tech.role }),
+    ).rejects.toThrow("Specificare almeno un campo modificabile per il membro del team.");
+
+    const after = await db.findUserById(tech.id);
+    expect(after?.role).toBe(beforeSnapshot.role);
+    expect(after?.updatedAt).toBe(beforeSnapshot.updatedAt);
+    expect(after?.authVersion).toBe(beforeSnapshot.authVersion);
+  });
+
   it("PUT /api/v1/users/me fails closed when tokenStore is unavailable during email update", async () => {
     const { config } = await import("./config");
     config.EMAIL_VERIFICATION_ENABLED = true;

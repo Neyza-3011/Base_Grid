@@ -216,6 +216,10 @@ export class TeamService {
       updates.role = input.role;
     }
 
+    if (Object.keys(updates).length === 0) {
+      throw new ValidationError("Specificare almeno un campo modificabile per il membro del team.");
+    }
+
     // Atomically updates user state AND increments authVersion if role changed
     const shouldIncrementAuthVersion = updates.role !== undefined;
     const updatedUser = await this.db.updateTeamMember(userId, companyId, updates, {
