@@ -2,11 +2,11 @@
 
 ## Status
 
-Status: `IN_PROGRESS`.
+Status: `BLOCKED` for permanent erasure; reversible scheduling and restore behavior require their own verification.
 
 The proposed branch `feat/ceo-tenant-deletion-lifecycle` implements scheduled deletion with a 30-day recovery window, restore, an impact preview, and a CEO-confirmed database erasure endpoint. These capabilities are **not available in production** unless the PR is reviewed, merged by the repository owner, deployed through the authorized process, and verified live.
 
-Permanent erasure removes the tenant's application database records in an explicit dependency order and retains the CEO/platform audit events for accountability. Tenant-user audit events are removed where required by the audit actor foreign key. The UI and API explicitly warn that backup copies may remain until provider retention expires; the actual provider retention period and live backup/restore behavior remain `UNVERIFIED`. This operation must not be described as immediate erasure of every backup copy.
+Permanent erasure is currently **server-side blocked** with HTTP 409. Do not re-enable it until the complete external-file/object-storage inventory, provider backup retention period, and restore/expiry behavior have been verified and documented. Hiding the UI control is not sufficient. The current route deliberately performs no purge mutation. Tenant-user audit events are removed where required by the audit actor foreign key. The UI and API explicitly warn that backup copies may remain until provider retention expires; the actual provider retention period and live backup/restore behavior remain `UNVERIFIED`. This operation must not be described as immediate erasure of every backup copy.
 
 Erasure is manual: after the 30-day deadline, a CEO must separately type the exact company ID and confirm the irreversible operation. There is no background purge worker in this change; until the CEO completes the purge, the tenant remains blocked and its database records remain pending erasure.
 
@@ -77,4 +77,4 @@ Before implementing purge, map every company-owned relation and storage location
 
 ## Release gate
 
-Do not expose permanent erasure in the UI until schema coverage, PostgreSQL integration tests, external-file inventory, authorization tests, audit atomicity, retry/recovery behavior, and backup-retention limitations have been reviewed. A green CI alone is not evidence that production data has been erased or that a restore works.
+Permanent erasure must remain blocked both in the UI and on the server until schema coverage, PostgreSQL integration tests, the external-file/object-storage inventory, authorization tests, audit atomicity, retry/recovery behavior, and provider backup-retention/restore limitations have been reviewed. The current server route returns HTTP 409 before any deletion or session mutation. Re-enabling requires a separate reviewed PR backed by evidence for each prerequisite. A green CI alone is not evidence that production data has been erased or that a restore works.
