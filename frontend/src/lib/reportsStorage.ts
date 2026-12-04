@@ -63,6 +63,10 @@ export async function getReports(limit: number = 1000): Promise<Report[]> {
  * Throws if the backend call fails; does NOT write to local storage or mock responses.
  */
 export async function addReport(input: AddReportInput): Promise<Report> {
+  if (input.status !== undefined && input.status !== "draft" && input.status !== "submitted") {
+    throw new Error("Stato rapportino non valido per la creazione. Usa draft oppure submitted.");
+  }
+
   const now = new Date();
 
   // Format date as YYYY-MM-DD for backend API. Never silently replace a
