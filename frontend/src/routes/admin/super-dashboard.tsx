@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ShieldCheck,
   Server,
@@ -15,6 +15,14 @@ import {
 } from "lucide-react";
 import { appendCsrfHeaders, fetchServerSession, logoutUser, UserSession } from "@/lib/auth";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/admin/super-dashboard")({
   head: () => ({
@@ -101,6 +109,24 @@ type AdminAuditEvent = {
   created_at: string;
 };
 
+type AdminDialogRequest =
+  | {
+      kind: "confirm";
+      title: string;
+      description: string;
+      confirmLabel: string;
+      tone?: "normal" | "danger";
+    }
+  | {
+      kind: "text";
+      title: string;
+      description: string;
+      confirmLabel: string;
+      requiredText: string;
+      inputLabel: string;
+      tone?: "normal" | "danger";
+    };
+
 export function SuperDashboard() {
   const [user, setUser] = useState<UserSession | null>(null);
   const [tenants, setTenants] = useState<TenantCompany[]>([]);
@@ -119,6 +145,10 @@ export function SuperDashboard() {
   const [auditEvents, setAuditEvents] = useState<AdminAuditEvent[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
+  const [adminDialog, setAdminDialog] = useState<AdminDialogRequest | null>(null);
+  const [adminDialogInput, setAdminDialogInput] = useState("");
+  const confirmResolver = useRef<((confirmed: boolean) => void) | null>(null);
+  const textResolver = useRef<((value: string | null) => void) | null>(null);
   const [profileDraft, setProfileDraft] = useState({
     name: "",
     vat_number: "",
@@ -127,6 +157,39 @@ export function SuperDashboard() {
     report_footer_notes: "",
   });
   const navigate = useNavigate();
+
+  const requestConfirmation = (request: Omit<Extract<AdminDialogRequest, { kind: "confirm" }>, "kind">) =>
+    new Promise<boolean>((resolve) => {
+      confirmResolver.current = resolve;
+      textResolver.current = null;
+      setAdminDialogInput("");
+      setAdminDialog({ ...request, kind: "confirm" });
+    });
+
+  const requestTextConfirmation = (
+    request: Omit<Extract<AdminDialogRequest, { kind: "text" }>, "kind">,
+  ) =>
+    new Promise<string | null>((resolve) => {
+      textResolver.current = resolve;
+      confirmResolver.current = null;
+      setAdminDialogInput("");
+      setAdminDialog({ ...request, kind: "text" });
+    });
+
+  const resolveAdminDialog = (confirmed: boolean) => {
+    if (!adminDialog) return;
+    if (adminDialog.kind === "text") {
+      const resolve = textResolver.current;
+      textResolver.current = null;
+      resolve?.(confirmed ? adminDialogInput : null);
+    } else {
+      const resolve = confirmResolver.current;
+      confirmResolver.current = null;
+      resolve?.(confirmed);
+    }
+    setAdminDialog(null);
+    setAdminDialogInput("");
+  };
 
   const inspectTenant = async (companyId: string) => {
     setSelectedTenant(null);
@@ -185,8 +248,13 @@ export function SuperDashboard() {
     if (!selectedTenant || tenantActionLoading) return;
     const company = selectedTenant.company;
     const actionLabel = isActive ? "riattivare" : "sospendere";
-    const confirmation = `Confermi di ${actionLabel} l'azienda "${company.name}"?`;
-    if (!window.confirm(confirmation)) return;
+    const confirmed = await requestConfirmation({
+      title: isActive ? "Riattivare azienda" : "Sospendere azienda",
+      description: `Confermi di ${actionLabel} l'azienda "${company.name}"?`,
+      confirmLabel: isActive ? "Riattiva azienda" : "Sospendi azienda",
+      tone: isActive ? "normal" : "danger",
+    });
+    if (!confirmed) return;
 
     setTenantActionLoading(true);
     try {
@@ -242,9 +310,12 @@ export function SuperDashboard() {
     const impactSummary = impact
       ? `Record interessati — utenti: ${impact.users}, clienti: ${impact.customers}, sedi: ${impact.locations}, asset: ${impact.assets}, interventi: ${impact.interventions}, rapportini: ${impact.reports}.`
       : `Utenti associati: ${selectedTenant.user_count}. Gli altri conteggi non sono disponibili.`;
-    const confirmation = window.confirm(
-      `Pianificare l'eliminazione di "${company.name}" (ID: ${company.id})? ${impactSummary} L'accesso verrà bloccato subito; sarà possibile recuperare l'azienda per 30 giorni. Questa operazione non cancella immediatamente i dati.`,
-    );
+    const confirmation = await requestConfirmation({
+      title: "Pianificare eliminazione azienda",
+      description: `Pianificare l'eliminazione di "${company.name}" (ID: ${company.id})? ${impactSummary} L'accesso verrà bloccato subito; sarà possibile recuperare l'azienda per 30 giorni. Questa operazione non cancella immediatamente i dati.`,
+      confirmLabel: "Pianifica eliminazione",
+      tone: "danger",
+    });
     if (!confirmation) return;
 
     setTenantLifecycleLoading(true);
@@ -316,13 +387,12 @@ export function SuperDashboard() {
       return;
     }
     const company = selectedTenant.company;
-    if (
-      !window.confirm(
-        `Annullare l'eliminazione programmata di "${company.name}" (ID: ${company.id})? Verrà ripristinato lo stato precedente, attivo o sospeso.`,
-      )
-    ) {
-      return;
-    }
+    const confirmation = await requestConfirmation({
+      title: "Annullare eliminazione programmata",
+      description: `Annullare l'eliminazione programmata di "${company.name}" (ID: ${company.id})? Verrà ripristinato lo stato precedente, attivo o sospeso.`,
+      confirmLabel: "Annulla eliminazione",
+    });
+    if (!confirmation) return;
 
     setTenantLifecycleLoading(true);
     try {
@@ -378,71 +448,6 @@ export function SuperDashboard() {
     }
   };
 
-  const permanentlyEraseTenant = async () => {
-    if (!selectedTenant || tenantLifecycleLoading) return;
-    const company = selectedTenant.company;
-    const deadline = company.purge_after ? new Date(company.purge_after).getTime() : Number.NaN;
-    if (!company.deletion_scheduled_at || !Number.isFinite(deadline) || deadline > Date.now()) {
-      toast.error(
-        "La cancellazione definitiva è consentita solo dopo la finestra di recupero di 30 giorni.",
-      );
-      return;
-    }
-    const typedId = window.prompt(
-      `Operazione irreversibile. Per cancellare dal database "${company.name}", digita esattamente l'ID azienda: ${company.id}`,
-    );
-    if (typedId !== company.id) {
-      toast.error("ID non corrispondente: nessuna cancellazione eseguita.");
-      return;
-    }
-    const impact = selectedTenant.deletion_impact;
-    const impactSummary = impact
-      ? `Utenti: ${impact.users}; clienti: ${impact.customers}; sedi: ${impact.locations}; asset: ${impact.assets}; interventi: ${impact.interventions}; rapportini: ${impact.reports}.`
-      : "Conteggi dei record non disponibili.";
-    if (
-      !window.confirm(
-        `CONFERMA FINALE: cancellare definitivamente dal database "${company.name}" (ID ${company.id})? ${impactSummary} L'operazione non è reversibile. I backup possono conservare copie fino alla scadenza della retention del provider.`,
-      )
-    ) {
-      return;
-    }
-
-    setTenantLifecycleLoading(true);
-    try {
-      const response = await fetch(
-        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/permanently-erase`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: appendCsrfHeaders({
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          }),
-          body: JSON.stringify({ confirmation_company_id: typedId }),
-        },
-      );
-      const payload = await response.json().catch(() => null);
-      if (!response.ok || payload?.erased !== true || payload.company_id !== company.id) {
-        throw new Error(
-          payload?.detail || "Il server non ha confermato la cancellazione definitiva.",
-        );
-      }
-      setSelectedTenant(null);
-      setTenants((current) => current.filter((tenant) => tenant.id !== company.id));
-      toast.success(
-        "Azienda e record del database cancellati. I backup seguono la retention del provider.",
-      );
-      void loadAdminData();
-      void loadAuditEvents();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Errore durante la cancellazione definitiva.",
-      );
-    } finally {
-      setTenantLifecycleLoading(false);
-    }
-  };
-
   const saveTenantUserRole = async (member: TenantDetails["users"][number]) => {
     if (!selectedTenant || userActionId) return;
     const role = userRoleDrafts[member.id] ?? member.role;
@@ -463,12 +468,13 @@ export function SuperDashboard() {
       toast.error("Ruolo non modificabile o non valido.");
       return;
     }
-    if (
-      !window.confirm(
-        `Confermi la modifica del ruolo di "${member.full_name}" da "${member.role}" a "${role}"? Le sessioni attive saranno revocate.`,
-      )
-    )
-      return;
+    const confirmation = await requestConfirmation({
+      title: "Modificare ruolo utente",
+      description: `Confermi la modifica del ruolo di "${member.full_name}" da "${member.role}" a "${role}"? Le sessioni attive saranno revocate.`,
+      confirmLabel: "Salva nuovo ruolo",
+      tone: "danger",
+    });
+    if (!confirmation) return;
 
     setUserActionId(member.id);
     try {
@@ -516,7 +522,13 @@ export function SuperDashboard() {
   ) => {
     if (!selectedTenant || userActionId) return;
     const actionLabel = isActive ? "riattivare" : "disattivare";
-    if (!window.confirm(`Confermi di ${actionLabel} l'account "${member.email}"?`)) return;
+    const confirmation = await requestConfirmation({
+      title: isActive ? "Riattivare account" : "Disattivare account",
+      description: `Confermi di ${actionLabel} l'account "${member.email}"?`,
+      confirmLabel: isActive ? "Riattiva account" : "Disattiva account",
+      tone: isActive ? "normal" : "danger",
+    });
+    if (!confirmation) return;
 
     setUserActionId(member.id);
     try {
@@ -1217,19 +1229,11 @@ export function SuperDashboard() {
                             ? "Operazione..."
                             : "Annulla eliminazione e ripristina"}
                         </button>
-                        {selectedTenant.company.purge_after &&
-                          new Date(selectedTenant.company.purge_after).getTime() <= Date.now() && (
-                            <button
-                              type="button"
-                              onClick={() => void permanentlyEraseTenant()}
-                              disabled={tenantLifecycleLoading}
-                              className="rounded-lg border border-red-400/50 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              {tenantLifecycleLoading
-                                ? "Cancellazione..."
-                                : "Cancella definitivamente"}
-                            </button>
-                          )}
+                        <p className="max-w-2xl text-xs text-amber-100/80" role="status">
+                          Cancellazione definitiva disabilitata: l'inventario dei file esterni e la
+                          retention dei backup devono essere verificati prima di riattivare questa
+                          operazione.
+                        </p>
                       </div>
                     </div>
                   ) : (
@@ -1249,9 +1253,9 @@ export function SuperDashboard() {
                       Limite della cancellazione definitiva
                     </p>
                     <p className="mt-1">
-                      L'operazione elimina i record dal database applicativo e mantiene l'audit CEO.
-                      Le copie nei backup non vengono eliminate in tempo reale e possono permanere
-                      fino alla retention del provider, che deve essere verificata separatamente.
+                      Il server blocca la cancellazione definitiva finché non sono verificati
+                      l'inventario dei file esterni e la retention dei backup. La pianificazione
+                      non cancella i record e resta reversibile durante la finestra di recupero.
                     </p>
                   </div>
                 </section>
@@ -1441,6 +1445,62 @@ export function SuperDashboard() {
             )}
           </section>
         )}
+        <Dialog
+          open={adminDialog !== null}
+          onOpenChange={(open) => {
+            if (!open) resolveAdminDialog(false);
+          }}
+        >
+          <DialogContent className="border-white/10 bg-[#0F172A] text-white">
+            <DialogHeader>
+              <DialogTitle className="pr-6 text-white">
+                {adminDialog?.title ?? "Conferma azione"}
+              </DialogTitle>
+              <DialogDescription className="whitespace-pre-line text-white/70">
+                {adminDialog?.description ?? ""}
+              </DialogDescription>
+            </DialogHeader>
+            {adminDialog?.kind === "text" && (
+              <label className="space-y-2 text-sm text-white/80">
+                <span>{adminDialog.inputLabel}</span>
+                <input
+                  autoFocus
+                  value={adminDialogInput}
+                  onChange={(event) => setAdminDialogInput(event.target.value)}
+                  className="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                  aria-describedby="admin-dialog-required-text-help"
+                />
+                <span id="admin-dialog-required-text-help" className="block text-xs text-white/50">
+                  Il testo deve corrispondere esattamente all'ID richiesto.
+                </span>
+              </label>
+            )}
+            <DialogFooter className="gap-2">
+              <button
+                type="button"
+                onClick={() => resolveAdminDialog(false)}
+                className="min-h-10 rounded-lg border border-white/15 px-4 py-2 text-sm font-medium text-white/80 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              >
+                Annulla
+              </button>
+              <button
+                type="button"
+                onClick={() => resolveAdminDialog(true)}
+                disabled={
+                  !adminDialog ||
+                  (adminDialog.kind === "text" && adminDialogInput !== adminDialog.requiredText)
+                }
+                className={
+                  adminDialog?.tone === "danger"
+                    ? "min-h-10 rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
+                    : "min-h-10 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                }
+              >
+                {adminDialog?.confirmLabel ?? "Conferma"}
+              </button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
