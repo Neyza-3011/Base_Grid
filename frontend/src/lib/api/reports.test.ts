@@ -275,11 +275,13 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
 
     it("rejects approved status during creation instead of silently downgrading it", async () => {
       global.fetch = vi.fn();
-      await expect(addReport({
-        clientName: "Cliente Test",
-        hours: 2,
-        status: "approved",
-      })).rejects.toThrow(/Stato rapportino/i);
+      await expect(
+        addReport({
+          clientName: "Cliente Test",
+          hours: 2,
+          status: "approved",
+        }),
+      ).rejects.toThrow(/Stato rapportino/i);
       expect(global.fetch).not.toHaveBeenCalled();
     });
 
@@ -287,12 +289,14 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
       "rejects invalid supplied report date %s instead of silently using today",
       async (date) => {
         global.fetch = vi.fn();
-        await expect(addReport({
-          clientName: "Cliente Test",
-          hours: 2,
-          date,
-          time: "10:00",
-        })).rejects.toThrow(/Data rapportino/i);
+        await expect(
+          addReport({
+            clientName: "Cliente Test",
+            hours: 2,
+            date,
+            time: "10:00",
+          }),
+        ).rejects.toThrow(/Data rapportino/i);
         expect(global.fetch).not.toHaveBeenCalled();
       },
     );
@@ -301,12 +305,14 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
       "rejects invalid supplied report time %s instead of silently using the current time",
       async (time) => {
         global.fetch = vi.fn();
-        await expect(addReport({
-          clientName: "Cliente Test",
-          hours: 2,
-          date: "2026-09-26",
-          time,
-        })).rejects.toThrow(/Ora rapportino/i);
+        await expect(
+          addReport({
+            clientName: "Cliente Test",
+            hours: 2,
+            date: "2026-09-26",
+            time,
+          }),
+        ).rejects.toThrow(/Ora rapportino/i);
         expect(global.fetch).not.toHaveBeenCalled();
       },
     );
