@@ -81,13 +81,17 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
           created_at: "2026-09-26T15:00:00.000Z",
         };
 
-        expect(() => mapDtoToReport(serverDto as any)).toThrowError(
-          expect.objectContaining({
-            name: "ReportsApiError",
-            status: 502,
-            message: "Risposta non valida dal server dei rapportini.",
-          }),
-        );
+        let thrown: unknown;
+        try {
+          mapDtoToReport(serverDto as any);
+        } catch (error) {
+          thrown = error;
+        }
+        expect(thrown).toBeInstanceOf(ReportsApiError);
+        expect(thrown).toMatchObject({
+          status: 502,
+          message: "Risposta non valida dal server dei rapportini.",
+        });
       },
     );
 
