@@ -22,6 +22,12 @@ function validateOptionalStringField(value: unknown, fieldName: string, nullable
   }
 }
 
+function requireEditableUpdateField(input: object, fields: readonly string[], entityName: string): void {
+  if (!Object.keys(input).some((field) => fields.includes(field))) {
+    throw new BadRequestError(`Specificare almeno un campo modificabile per ${entityName}.`);
+  }
+}
+
 function validateColumnLength(value: unknown, fieldName: string, maxLength: number): void {
   if (typeof value === "string" && value.length > maxLength) {
     throw new BadRequestError(`${fieldName} non può superare ${maxLength} caratteri.`);
@@ -172,6 +178,10 @@ export class AssetService {
     input: UpdateAssetInput
   ): Promise<AssetRecord> {
     validateInputObject(input, "I dati impianto/asset");
+    requireEditableUpdateField(input, [
+      "customerId", "locationId", "assetType", "name", "manufacturer", "model",
+      "serialNumber", "installationDate", "warrantyEndDate", "status", "notes",
+    ], "impianto/asset");
     validateOptionalStringField(input.name, "Nome impianto/asset");
     validateOptionalStringField(input.manufacturer, "Produttore", true);
     validateColumnLength(input.manufacturer, "Produttore", 255);
