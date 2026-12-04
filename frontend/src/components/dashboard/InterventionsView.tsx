@@ -302,7 +302,9 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
       }
 
       if (teamResult.status === "fulfilled") {
-        setTechnicians(teamResult.value.filter((member) => member.role === "technician" && member.isActive));
+        setTechnicians(
+          teamResult.value.filter((member) => member.role === "technician" && member.isActive),
+        );
       } else {
         setTechnicians([]);
         toast.error(
@@ -391,7 +393,7 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
     }
     void loadLocs();
     return () => sequence.invalidate();
-  }, [formCustomerId]);
+  }, [formCustomerId, locationRequestSequence]);
 
   // Load assets only for the current customer/location pair; stale results must not replace newer data.
   useEffect(() => {
@@ -428,7 +430,7 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
     }
     void loadAsts();
     return () => sequence.invalidate();
-  }, [formCustomerId, formLocationId]);
+  }, [formCustomerId, formLocationId, assetRequestSequence]);
 
   const handleOpenCreate = () => {
     setFormCustomerId("");
