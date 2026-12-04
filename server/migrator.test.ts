@@ -173,6 +173,16 @@ describe("PostgreSQL Versioned Migration Runner (server/migrator.ts)", () => {
       expect(migrations[0].checksum).toBe(calculateChecksum(migrations[0].sql));
     });
 
+    it("uses valid PostgreSQL dollar-quote delimiters in tenant lifecycle migration 018", () => {
+      const filePath = path.join(getDefaultMigrationsDir(), "018_company_deletion_lifecycle.sql");
+      const sql = fs.readFileSync(filePath, "utf-8");
+
+      expect(sql).toContain("DO $");
+      expect(sql).toContain("END $;");
+      expect(sql).not.toMatch(/DO \$(?:\r?\n|\s*BEGIN)/);
+      expect(sql).not.toMatch(/END \$(?:\r?\n|\s*CREATE)/);
+    });
+
     it("verifies 001_initial_schema.sql matches canonical production schema", () => {
       const dir = getDefaultMigrationsDir();
       const filePath = path.join(dir, "001_initial_schema.sql");
