@@ -37,19 +37,20 @@ function validateOptionalStringField(value: unknown, field: string, nullable = f
 }
 
 function isValidScheduledDate(value: string): boolean {
-  // Accept only the date-only format used by list filters or an ISO-8601
-  // timestamp with an explicit timezone. Date.parse() alone accepts locale-
-  // dependent formats such as "December 1, 2026", which are not API contracts.
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  // Scheduled timestamps must be ISO-8601 and include an explicit timezone.
+  // Date.parse() alone accepts locale-dependent strings and timezone-less values.
   const isoTimestamp =
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value);
-
-  if (!dateOnly && !isoTimestamp) return false;
-
-  const datePart = value.slice(0, 10);
-  if (!isValidCalendarDate(datePart)) return false;
-
+  if (!isoTimestamp || !isValidCalendarDate(value.slice(0, 10))) return false;
   return !Number.isNaN(new Date(value).getTime());
+}
+
+function isValidScheduleDateFilter(value: string): boolean {
+  // List filters support a calendar date or a fully qualified ISO timestamp.
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return (dateOnly || isValidScheduledDate(value)) &&
+    isValidCalendarDate(value.slice(0, 10)) &&
+    !Number.isNaN(new Date(value).getTime());
 }
 
 export interface GetInterventionsFilter {
@@ -99,10 +100,10 @@ export class InterventionService {
       }
     }
 
-    if (effectiveFilters.scheduledStartFrom && !isValidScheduledDate(effectiveFilters.scheduledStartFrom)) {
+    if (effectiveFilters.scheduledStartFrom && !isValidScheduleDateFilter(effectiveFilters.scheduledStartFrom)) {
       throw new BadRequestError("Formato data inizio ricerca non valido.");
     }
-    if (effectiveFilters.scheduledStartTo && !isValidScheduledDate(effectiveFilters.scheduledStartTo)) {
+    if (effectiveFilters.scheduledStartTo && !isValidScheduleDateFilter(effectiveFilters.scheduledStartTo)) {
       throw new BadRequestError("Formato data fine ricerca non valido.");
     }
     if (effectiveFilters.scheduledStartFrom && effectiveFilters.scheduledStartTo) {
