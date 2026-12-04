@@ -23,6 +23,12 @@ function validateInputObject(input: unknown): void {
   }
 }
 
+function requireEditableUpdateField(input: object, fields: readonly string[], entityName: string): void {
+  if (!Object.keys(input).some((field) => fields.includes(field))) {
+    throw new BadRequestError(`Specificare almeno un campo modificabile per ${entityName}.`);
+  }
+}
+
 function validateOptionalStringField(value: unknown, field: string, nullable = false): void {
   if (value === undefined || (nullable && value === null)) return;
   if (typeof value !== "string") {
@@ -395,6 +401,10 @@ export class InterventionService {
     input: UpdateInterventionInput
   ): Promise<InterventionRecord> {
     validateInputObject(input);
+    requireEditableUpdateField(input, [
+      "customerId", "locationId", "assetId", "description", "problem", "priority",
+      "scheduledStart", "scheduledEnd", "technicianId", "estimatedHours", "actualHours", "notes",
+    ], "intervento");
     // Request bodies are untrusted at runtime even when TypeScript interfaces are used.
     validateOptionalStringField(input.customerId, "Il cliente");
     validateOptionalStringField(input.locationId, "La sede/cantiere");
