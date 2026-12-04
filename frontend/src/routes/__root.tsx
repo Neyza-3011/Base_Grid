@@ -137,7 +137,14 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AnalyticsConsent pathname={pathname} />
       <Outlet />
-      <Toaster theme="dark" position="top-right" richColors />
+      <Toaster
+        theme="dark"
+        position="bottom-right"
+        richColors
+        closeButton
+        duration={4000}
+        visibleToasts={3}
+      />
     </QueryClientProvider>
   );
 }

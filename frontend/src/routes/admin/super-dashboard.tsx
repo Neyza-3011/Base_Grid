@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ShieldCheck,
   Server,
@@ -15,6 +15,14 @@ import {
 } from "lucide-react";
 import { appendCsrfHeaders, fetchServerSession, logoutUser, UserSession } from "@/lib/auth";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/admin/super-dashboard")({
   head: () => ({
@@ -101,6 +109,14 @@ type AdminAuditEvent = {
   created_at: string;
 };
 
+type AdminDialogRequest = {
+  kind: "confirm";
+  title: string;
+  description: string;
+  confirmLabel: string;
+  tone?: "normal" | "danger";
+};
+
 export function SuperDashboard() {
   const [user, setUser] = useState<UserSession | null>(null);
   const [tenants, setTenants] = useState<TenantCompany[]>([]);
@@ -119,6 +135,8 @@ export function SuperDashboard() {
   const [auditEvents, setAuditEvents] = useState<AdminAuditEvent[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
+  const [adminDialog, setAdminDialog] = useState<AdminDialogRequest | null>(null);
+  const confirmResolver = useRef<((confirmed: boolean) => void) | null>(null);
   const [profileDraft, setProfileDraft] = useState({
     name: "",
     vat_number: "",
@@ -127,6 +145,22 @@ export function SuperDashboard() {
     report_footer_notes: "",
   });
   const navigate = useNavigate();
+
+  const requestConfirmation = (
+    request: Omit<Extract<AdminDialogRequest, { kind: "confirm" }>, "kind">,
+  ) =>
+    new Promise<boolean>((resolve) => {
+      confirmResolver.current = resolve;
+      setAdminDialog({ ...request, kind: "confirm" });
+    });
+
+  const resolveAdminDialog = (confirmed: boolean) => {
+    if (!adminDialog) return;
+    const resolve = confirmResolver.current;
+    confirmResolver.current = null;
+    resolve?.(confirmed);
+    setAdminDialog(null);
+  };
 
   const inspectTenant = async (companyId: string) => {
     setSelectedTenant(null);
@@ -185,8 +219,13 @@ export function SuperDashboard() {
     if (!selectedTenant || tenantActionLoading) return;
     const company = selectedTenant.company;
     const actionLabel = isActive ? "riattivare" : "sospendere";
-    const confirmation = `Confermi di ${actionLabel} l'azienda "${company.name}"?`;
-    if (!window.confirm(confirmation)) return;
+    const confirmed = await requestConfirmation({
+      title: isActive ? "Riattivare azienda" : "Sospendere azienda",
+      description: `Confermi di ${actionLabel} l'azienda "${company.name}"?`,
+      confirmLabel: isActive ? "Riattiva azienda" : "Sospendi azienda",
+      tone: isActive ? "normal" : "danger",
+    });
+    if (!confirmed) return;
 
     setTenantActionLoading(true);
     try {
@@ -242,9 +281,12 @@ export function SuperDashboard() {
     const impactSummary = impact
       ? `Record interessati — utenti: ${impact.users}, clienti: ${impact.customers}, sedi: ${impact.locations}, asset: ${impact.assets}, interventi: ${impact.interventions}, rapportini: ${impact.reports}.`
       : `Utenti associati: ${selectedTenant.user_count}. Gli altri conteggi non sono disponibili.`;
-    const confirmation = window.confirm(
-      `Pianificare l'eliminazione di "${company.name}" (ID: ${company.id})? ${impactSummary} L'accesso verrà bloccato subito; sarà possibile recuperare l'azienda per 30 giorni. Questa operazione non cancella immediatamente i dati.`,
-    );
+    const confirmation = await requestConfirmation({
+      title: "Pianificare eliminazione azienda",
+      description: `Pianificare l'eliminazione di "${company.name}" (ID: ${company.id})? ${impactSummary} L'accesso verrà bloccato subito; sarà possibile recuperare l'azienda per 30 giorni. Questa operazione non cancella immediatamente i dati.`,
+      confirmLabel: "Pianifica eliminazione",
+      tone: "danger",
+    });
     if (!confirmation) return;
 
     setTenantLifecycleLoading(true);
@@ -316,13 +358,12 @@ export function SuperDashboard() {
       return;
     }
     const company = selectedTenant.company;
-    if (
-      !window.confirm(
-        `Annullare l'eliminazione programmata di "${company.name}" (ID: ${company.id})? Verrà ripristinato lo stato precedente, attivo o sospeso.`,
-      )
-    ) {
-      return;
-    }
+    const confirmation = await requestConfirmation({
+      title: "Annullare eliminazione programmata",
+      description: `Annullare l'eliminazione programmata di "${company.name}" (ID: ${company.id})? Verrà ripristinato lo stato precedente, attivo o sospeso.`,
+      confirmLabel: "Annulla eliminazione",
+    });
+    if (!confirmation) return;
 
     setTenantLifecycleLoading(true);
     try {
@@ -378,71 +419,6 @@ export function SuperDashboard() {
     }
   };
 
-  const permanentlyEraseTenant = async () => {
-    if (!selectedTenant || tenantLifecycleLoading) return;
-    const company = selectedTenant.company;
-    const deadline = company.purge_after ? new Date(company.purge_after).getTime() : Number.NaN;
-    if (!company.deletion_scheduled_at || !Number.isFinite(deadline) || deadline > Date.now()) {
-      toast.error(
-        "La cancellazione definitiva è consentita solo dopo la finestra di recupero di 30 giorni.",
-      );
-      return;
-    }
-    const typedId = window.prompt(
-      `Operazione irreversibile. Per cancellare dal database "${company.name}", digita esattamente l'ID azienda: ${company.id}`,
-    );
-    if (typedId !== company.id) {
-      toast.error("ID non corrispondente: nessuna cancellazione eseguita.");
-      return;
-    }
-    const impact = selectedTenant.deletion_impact;
-    const impactSummary = impact
-      ? `Utenti: ${impact.users}; clienti: ${impact.customers}; sedi: ${impact.locations}; asset: ${impact.assets}; interventi: ${impact.interventions}; rapportini: ${impact.reports}.`
-      : "Conteggi dei record non disponibili.";
-    if (
-      !window.confirm(
-        `CONFERMA FINALE: cancellare definitivamente dal database "${company.name}" (ID ${company.id})? ${impactSummary} L'operazione non è reversibile. I backup possono conservare copie fino alla scadenza della retention del provider.`,
-      )
-    ) {
-      return;
-    }
-
-    setTenantLifecycleLoading(true);
-    try {
-      const response = await fetch(
-        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/permanently-erase`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: appendCsrfHeaders({
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          }),
-          body: JSON.stringify({ confirmation_company_id: typedId }),
-        },
-      );
-      const payload = await response.json().catch(() => null);
-      if (!response.ok || payload?.erased !== true || payload.company_id !== company.id) {
-        throw new Error(
-          payload?.detail || "Il server non ha confermato la cancellazione definitiva.",
-        );
-      }
-      setSelectedTenant(null);
-      setTenants((current) => current.filter((tenant) => tenant.id !== company.id));
-      toast.success(
-        "Azienda e record del database cancellati. I backup seguono la retention del provider.",
-      );
-      void loadAdminData();
-      void loadAuditEvents();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Errore durante la cancellazione definitiva.",
-      );
-    } finally {
-      setTenantLifecycleLoading(false);
-    }
-  };
-
   const saveTenantUserRole = async (member: TenantDetails["users"][number]) => {
     if (!selectedTenant || userActionId) return;
     const role = userRoleDrafts[member.id] ?? member.role;
@@ -463,12 +439,13 @@ export function SuperDashboard() {
       toast.error("Ruolo non modificabile o non valido.");
       return;
     }
-    if (
-      !window.confirm(
-        `Confermi la modifica del ruolo di "${member.full_name}" da "${member.role}" a "${role}"? Le sessioni attive saranno revocate.`,
-      )
-    )
-      return;
+    const confirmation = await requestConfirmation({
+      title: "Modificare ruolo utente",
+      description: `Confermi la modifica del ruolo di "${member.full_name}" da "${member.role}" a "${role}"? Le sessioni attive saranno revocate.`,
+      confirmLabel: "Salva nuovo ruolo",
+      tone: "danger",
+    });
+    if (!confirmation) return;
 
     setUserActionId(member.id);
     try {
@@ -516,7 +493,13 @@ export function SuperDashboard() {
   ) => {
     if (!selectedTenant || userActionId) return;
     const actionLabel = isActive ? "riattivare" : "disattivare";
-    if (!window.confirm(`Confermi di ${actionLabel} l'account "${member.email}"?`)) return;
+    const confirmation = await requestConfirmation({
+      title: isActive ? "Riattivare account" : "Disattivare account",
+      description: `Confermi di ${actionLabel} l'account "${member.email}"?`,
+      confirmLabel: isActive ? "Riattiva account" : "Disattiva account",
+      tone: isActive ? "normal" : "danger",
+    });
+    if (!confirmation) return;
 
     setUserActionId(member.id);
     try {
@@ -686,6 +669,8 @@ export function SuperDashboard() {
     `${tenant.name} ${tenant.id}`.toLowerCase().includes(tenantSearch.trim().toLowerCase()),
   );
 
+  const showingTenantDetails = detailLoading || Boolean(detailError) || Boolean(selectedTenant);
+
   const handleRefreshData = async () => {
     const toastId = toast.loading("Aggiornamento dei dati amministrativi...");
     const succeeded = await loadAdminData();
@@ -755,300 +740,312 @@ export function SuperDashboard() {
 
       {/* Main Content Area */}
       <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 space-y-8 p-4 sm:p-8">
-        {adminLoadError && (
-          <div
-            role="alert"
-            className="flex flex-col gap-3 rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-100 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div>
-              <p className="font-semibold">Dati amministrativi non aggiornati</p>
-              <p className="mt-1 text-xs text-red-100/80">{adminLoadError}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void loadAdminData()}
-              disabled={loading}
-              className="shrink-0 rounded-lg border border-red-200/20 px-3 py-2 text-xs font-semibold disabled:opacity-50"
-            >
-              {loading ? "Riprovo..." : "Riprova"}
-            </button>
-          </div>
-        )}
-
-        {/* System Health Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
-                Aziende Registrate
-              </p>
-              <h3 className="text-2xl font-black mt-1 text-white">
-                {stats ? stats.total_tenants : tenants.length} Tenants
-              </h3>
-              <p className="text-[10px] text-white/50 mt-1">Conteggio restituito dall'API</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 grid place-items-center text-emerald-400">
-              <Users className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
-                Totale Utenti SaaS
-              </p>
-              <h3 className="text-2xl font-black mt-1 text-white">
-                {stats ? stats.total_users : 0} Utenti
-              </h3>
-              <p className="text-[10px] text-white/50 mt-1">Utenti conteggiati dall'API</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-blue-500/10 border border-blue-500/20 grid place-items-center text-blue-400">
-              <FileText className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
-                Stato piattaforma
-              </p>
-              <h3 className="text-2xl font-black mt-1 text-white">
-                {stats?.system_status || "Non disponibile"}
-              </h3>
-              <p className="text-[10px] text-white/50 mt-1">Valore restituito dall'API</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 grid place-items-center text-emerald-400">
-              <Database className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
-                Totale Rapportini DB
-              </p>
-              <h3 className="text-2xl font-black mt-1 text-indigo-400">
-                {stats ? stats.total_reports : 0} Doc
-              </h3>
-              <p className="text-[10px] text-white/50 mt-1">Multi-tenant Isolation</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 grid place-items-center text-indigo-400">
-              <Activity className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-
-        {/* Action Header & Tenants Table */}
-        <div className="rounded-2xl bg-white/5 border border-white/10 p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Box className="h-5 w-5 text-emerald-400" /> Monitoraggio Aziende & Tenant SaaS
-              </h2>
-              <p className="text-xs text-white/60 mt-0.5">
-                Profili aziendali e utenti associati. I dettagli vengono letti dalle API protette
-                lato server.
-              </p>
-            </div>
-
-            <button
-              onClick={handleRefreshData}
-              disabled={loading}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Aggiorna
-              Stato
-            </button>
-          </div>
-
-          <label className="block">
-            <span className="sr-only">Cerca azienda</span>
-            <input
-              value={tenantSearch}
-              onChange={(event) => setTenantSearch(event.target.value)}
-              placeholder="Cerca per nome o ID azienda..."
-              className="w-full rounded-xl border border-white/10 bg-[#090D16] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 outline-none focus:border-emerald-400/60"
-              type="search"
-            />
-          </label>
-
-          <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#090D16]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-white/5 text-white/60 font-medium uppercase tracking-wider border-b border-white/10">
-                <tr>
-                  <th className="p-3.5">Azienda / Tenant</th>
-                  <th className="p-3.5">ID Azienda</th>
-                  <th className="p-3.5">Piano SaaS</th>
-                  <th className="p-3.5">Configurazione</th>
-                  <th className="p-3.5 text-right">Azioni Admin</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5 text-white/90">
-                {loading ? (
-                  <tr>
-                    <td colSpan={5} className="p-6 text-center text-white/40">
-                      Caricamento aziende dal database...
-                    </td>
-                  </tr>
-                ) : filteredTenants.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="p-6 text-center text-white/40">
-                      Nessuna azienda corrisponde alla ricerca.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredTenants.map((t) => (
-                    <tr key={t.id} className="hover:bg-white/5 transition">
-                      <td className="p-3.5 font-semibold text-white flex items-center gap-2">
-                        <span
-                          className={`h-2 w-2 rounded-full ${
-                            t.setup_complete ? "bg-emerald-400" : "bg-amber-400"
-                          }`}
-                        />
-                        {t.name}
-                      </td>
-                      <td className="p-3.5 text-white/60 font-mono text-[11px]">{t.id}</td>
-                      <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-full bg-white/10 border border-white/10 font-medium">
-                          {t.plan || "Piano non disponibile"}
-                        </span>
-                      </td>
-                      <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-full font-semibold text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                          {t.setup_complete ? "Setup completato" : "Setup incompleto"}
-                        </span>
-                        <span
-                          className={
-                            t.deletion_scheduled_at
-                              ? "ml-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200"
-                              : t.is_active === false
-                                ? "ml-2 rounded-full border border-red-400/30 bg-red-400/10 px-2 py-0.5 text-[10px] font-semibold text-red-300"
-                                : "ml-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
-                          }
-                        >
-                          {t.deletion_scheduled_at
-                            ? "Eliminazione programmata"
-                            : t.is_active === false
-                              ? "Sospesa"
-                              : "Attiva"}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-right">
-                        <button
-                          onClick={() => void inspectTenant(t.id)}
-                          className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium transition"
-                        >
-                          Dettagli
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-white">Registro amministrativo</h2>
-              <p className="mt-1 text-xs text-white/50">
-                Ultimi 50 eventi restituiti dal backend, incluse sospensioni e riattivazioni.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void loadAuditEvents()}
-              disabled={auditLoading}
-              className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 disabled:opacity-50"
-            >
-              {auditLoading ? "Aggiornamento..." : "Aggiorna registro"}
-            </button>
-          </div>
-          {auditError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200"
-            >
-              <p>{auditError}</p>
-              <button
-                type="button"
-                onClick={() => void loadAuditEvents()}
-                disabled={auditLoading}
-                className="mt-2 underline disabled:opacity-50"
+        {!showingTenantDetails && (
+          <>
+            {adminLoadError && (
+              <div
+                role="alert"
+                className="flex flex-col gap-3 rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-100 sm:flex-row sm:items-center sm:justify-between"
               >
-                Riprova
-              </button>
+                <div>
+                  <p className="font-semibold">Dati amministrativi non aggiornati</p>
+                  <p className="mt-1 text-xs text-red-100/80">{adminLoadError}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadAdminData()}
+                  disabled={loading}
+                  className="shrink-0 rounded-lg border border-red-200/20 px-3 py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  {loading ? "Riprovo..." : "Riprova"}
+                </button>
+              </div>
+            )}
+
+            {/* System Health Stats Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
+                    Aziende Registrate
+                  </p>
+                  <h3 className="text-2xl font-black mt-1 text-white">
+                    {stats ? stats.total_tenants : tenants.length} Tenants
+                  </h3>
+                  <p className="text-[10px] text-white/50 mt-1">Conteggio restituito dall'API</p>
+                </div>
+                <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 grid place-items-center text-emerald-400">
+                  <Users className="h-5 w-5" />
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
+                    Totale Utenti SaaS
+                  </p>
+                  <h3 className="text-2xl font-black mt-1 text-white">
+                    {stats ? stats.total_users : 0} Utenti
+                  </h3>
+                  <p className="text-[10px] text-white/50 mt-1">Utenti conteggiati dall'API</p>
+                </div>
+                <div className="h-11 w-11 rounded-xl bg-blue-500/10 border border-blue-500/20 grid place-items-center text-blue-400">
+                  <FileText className="h-5 w-5" />
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
+                    Stato piattaforma
+                  </p>
+                  <h3 className="text-2xl font-black mt-1 text-white">
+                    {stats?.system_status || "Non disponibile"}
+                  </h3>
+                  <p className="text-[10px] text-white/50 mt-1">Valore restituito dall'API</p>
+                </div>
+                <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 grid place-items-center text-emerald-400">
+                  <Database className="h-5 w-5" />
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-white/60 uppercase tracking-wider">
+                    Totale Rapportini DB
+                  </p>
+                  <h3 className="text-2xl font-black mt-1 text-indigo-400">
+                    {stats ? stats.total_reports : 0} Doc
+                  </h3>
+                  <p className="text-[10px] text-white/50 mt-1">Multi-tenant Isolation</p>
+                </div>
+                <div className="h-11 w-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 grid place-items-center text-indigo-400">
+                  <Activity className="h-5 w-5" />
+                </div>
+              </div>
             </div>
-          )}
-          {auditLoading && auditEvents.length === 0 ? (
-            <p className="text-sm text-white/60">Caricamento registro amministrativo...</p>
-          ) : auditEvents.length === 0 ? (
-            <p className="text-sm text-white/50">
-              {auditError
-                ? "Registro non disponibile."
-                : "Nessun evento amministrativo registrato."}
-            </p>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-white/10">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-white/5 text-white/55">
-                  <tr>
-                    <th className="p-3">Data</th>
-                    <th className="p-3">Azione</th>
-                    <th className="p-3">Destinazione</th>
-                    <th className="p-3">Attore</th>
-                    <th className="p-3">Metadati</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {auditEvents.map((event) => (
-                    <tr key={event.id}>
-                      <td className="whitespace-nowrap p-3 text-white/70">
-                        {event.created_at
-                          ? new Date(event.created_at).toLocaleString("it-IT")
-                          : "Data non disponibile"}
-                      </td>
-                      <td className="p-3 font-medium text-white">{event.action}</td>
-                      <td className="p-3 text-white/70">
-                        <span>{event.target_type}</span>
-                        <span className="block break-all font-mono text-[10px] text-white/45">
-                          {event.target_id}
-                        </span>
-                      </td>
-                      <td className="break-all p-3 font-mono text-[10px] text-white/60">
-                        {event.actor_user_id}
-                      </td>
-                      <td className="p-3 text-white/60">
-                        <pre className="max-w-sm whitespace-pre-wrap break-words font-mono text-[10px]">
-                          {event.metadata ? JSON.stringify(event.metadata) : "—"}
-                        </pre>
-                      </td>
+
+            {/* Action Header & Tenants Table */}
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Box className="h-5 w-5 text-emerald-400" /> Monitoraggio Aziende & Tenant SaaS
+                  </h2>
+                  <p className="text-xs text-white/60 mt-0.5">
+                    Profili aziendali e utenti associati. I dettagli vengono letti dalle API
+                    protette lato server.
+                  </p>
+                </div>
+
+                <button
+                  onClick={handleRefreshData}
+                  disabled={loading}
+                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Aggiorna
+                  Stato
+                </button>
+              </div>
+
+              <label className="block">
+                <span className="sr-only">Cerca azienda</span>
+                <input
+                  value={tenantSearch}
+                  onChange={(event) => setTenantSearch(event.target.value)}
+                  placeholder="Cerca per nome o ID azienda..."
+                  className="w-full rounded-xl border border-white/10 bg-[#090D16] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 outline-none focus:border-emerald-400/60"
+                  type="search"
+                />
+              </label>
+
+              <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#090D16]">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-white/5 text-white/60 font-medium uppercase tracking-wider border-b border-white/10">
+                    <tr>
+                      <th className="p-3.5">Azienda / Tenant</th>
+                      <th className="p-3.5">ID Azienda</th>
+                      <th className="p-3.5">Piano SaaS</th>
+                      <th className="p-3.5">Configurazione</th>
+                      <th className="p-3.5 text-right">Azioni Admin</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-white/5 text-white/90">
+                    {loading ? (
+                      <tr>
+                        <td colSpan={5} className="p-6 text-center text-white/40">
+                          Caricamento aziende dal database...
+                        </td>
+                      </tr>
+                    ) : filteredTenants.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-6 text-center text-white/40">
+                          Nessuna azienda corrisponde alla ricerca.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredTenants.map((t) => (
+                        <tr key={t.id} className="hover:bg-white/5 transition">
+                          <td className="p-3.5 font-semibold text-white flex items-center gap-2">
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                t.setup_complete ? "bg-emerald-400" : "bg-amber-400"
+                              }`}
+                            />
+                            {t.name}
+                          </td>
+                          <td className="p-3.5 text-white/60 font-mono text-[11px]">{t.id}</td>
+                          <td className="p-3.5">
+                            <span className="px-2 py-0.5 rounded-full bg-white/10 border border-white/10 font-medium">
+                              {t.plan || "Piano non disponibile"}
+                            </span>
+                          </td>
+                          <td className="p-3.5">
+                            <span className="px-2 py-0.5 rounded-full font-semibold text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                              {t.setup_complete ? "Setup completato" : "Setup incompleto"}
+                            </span>
+                            <span
+                              className={
+                                t.deletion_scheduled_at
+                                  ? "ml-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200"
+                                  : t.is_active === false
+                                    ? "ml-2 rounded-full border border-red-400/30 bg-red-400/10 px-2 py-0.5 text-[10px] font-semibold text-red-300"
+                                    : "ml-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
+                              }
+                            >
+                              {t.deletion_scheduled_at
+                                ? "Eliminazione programmata"
+                                : t.is_active === false
+                                  ? "Sospesa"
+                                  : "Attiva"}
+                            </span>
+                          </td>
+                          <td className="p-3.5 text-right">
+                            <button
+                              onClick={() => void inspectTenant(t.id)}
+                              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium transition"
+                            >
+                              Dettagli
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          )}
-        </section>
+
+            <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-white">Registro amministrativo</h2>
+                  <p className="mt-1 text-xs text-white/50">
+                    Ultimi 50 eventi restituiti dal backend, incluse sospensioni e riattivazioni.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadAuditEvents()}
+                  disabled={auditLoading}
+                  className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 disabled:opacity-50"
+                >
+                  {auditLoading ? "Aggiornamento..." : "Aggiorna registro"}
+                </button>
+              </div>
+              {auditError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200"
+                >
+                  <p>{auditError}</p>
+                  <button
+                    type="button"
+                    onClick={() => void loadAuditEvents()}
+                    disabled={auditLoading}
+                    className="mt-2 underline disabled:opacity-50"
+                  >
+                    Riprova
+                  </button>
+                </div>
+              )}
+              {auditLoading && auditEvents.length === 0 ? (
+                <p className="text-sm text-white/60">Caricamento registro amministrativo...</p>
+              ) : auditEvents.length === 0 ? (
+                <p className="text-sm text-white/50">
+                  {auditError
+                    ? "Registro non disponibile."
+                    : "Nessun evento amministrativo registrato."}
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-white/10">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-white/5 text-white/55">
+                      <tr>
+                        <th className="p-3">Data</th>
+                        <th className="p-3">Azione</th>
+                        <th className="p-3">Destinazione</th>
+                        <th className="p-3">Attore</th>
+                        <th className="p-3">Metadati</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5">
+                      {auditEvents.map((event) => (
+                        <tr key={event.id}>
+                          <td className="whitespace-nowrap p-3 text-white/70">
+                            {event.created_at
+                              ? new Date(event.created_at).toLocaleString("it-IT")
+                              : "Data non disponibile"}
+                          </td>
+                          <td className="p-3 font-medium text-white">{event.action}</td>
+                          <td className="p-3 text-white/70">
+                            <span>{event.target_type}</span>
+                            <span className="block break-all font-mono text-[10px] text-white/45">
+                              {event.target_id}
+                            </span>
+                          </td>
+                          <td className="break-all p-3 font-mono text-[10px] text-white/60">
+                            {event.actor_user_id}
+                          </td>
+                          <td className="p-3 text-white/60">
+                            <pre className="max-w-sm whitespace-pre-wrap break-words font-mono text-[10px]">
+                              {event.metadata ? JSON.stringify(event.metadata) : "—"}
+                            </pre>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        )}
 
         {(detailLoading || detailError || selectedTenant) && (
           <section
             className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4"
             aria-live="polite"
           >
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-white">Dettaglio azienda</h2>
+            <div className="flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/80">
+                  Console CEO / Aziende / Dettaglio
+                </p>
+                <h2 className="mt-1 break-words text-xl font-bold text-white">
+                  {selectedTenant?.company.name ||
+                    (detailLoading ? "Caricamento azienda..." : "Dettaglio azienda")}
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   setSelectedTenant(null);
                   setDetailError(null);
                 }}
-                className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/10"
+                className="min-h-10 rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
               >
-                Chiudi
+                ← Torna alle aziende
               </button>
             </div>
             {detailLoading && (
@@ -1202,19 +1199,11 @@ export function SuperDashboard() {
                             ? "Operazione..."
                             : "Annulla eliminazione e ripristina"}
                         </button>
-                        {selectedTenant.company.purge_after &&
-                          new Date(selectedTenant.company.purge_after).getTime() <= Date.now() && (
-                            <button
-                              type="button"
-                              onClick={() => void permanentlyEraseTenant()}
-                              disabled={tenantLifecycleLoading}
-                              className="rounded-lg border border-red-400/50 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              {tenantLifecycleLoading
-                                ? "Cancellazione..."
-                                : "Cancella definitivamente"}
-                            </button>
-                          )}
+                        <p className="max-w-2xl text-xs text-amber-100/80" role="status">
+                          Cancellazione definitiva disabilitata: l'inventario dei file esterni e la
+                          retention dei backup devono essere verificati prima di riattivare questa
+                          operazione.
+                        </p>
                       </div>
                     </div>
                   ) : (
@@ -1234,9 +1223,9 @@ export function SuperDashboard() {
                       Limite della cancellazione definitiva
                     </p>
                     <p className="mt-1">
-                      L'operazione elimina i record dal database applicativo e mantiene l'audit CEO.
-                      Le copie nei backup non vengono eliminate in tempo reale e possono permanere
-                      fino alla retention del provider, che deve essere verificata separatamente.
+                      Il server blocca la cancellazione definitiva finché non sono verificati
+                      l'inventario dei file esterni e la retention dei backup. La pianificazione non
+                      cancella i record e resta reversibile durante la finestra di recupero.
                     </p>
                   </div>
                 </section>
@@ -1426,6 +1415,44 @@ export function SuperDashboard() {
             )}
           </section>
         )}
+        <Dialog
+          open={adminDialog !== null}
+          onOpenChange={(open) => {
+            if (!open) resolveAdminDialog(false);
+          }}
+        >
+          <DialogContent className="border-white/10 bg-[#0F172A] text-white">
+            <DialogHeader>
+              <DialogTitle className="pr-6 text-white">
+                {adminDialog?.title ?? "Conferma azione"}
+              </DialogTitle>
+              <DialogDescription className="whitespace-pre-line text-white/70">
+                {adminDialog?.description ?? ""}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2">
+              <button
+                type="button"
+                onClick={() => resolveAdminDialog(false)}
+                className="min-h-10 rounded-lg border border-white/15 px-4 py-2 text-sm font-medium text-white/80 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              >
+                Annulla
+              </button>
+              <button
+                type="button"
+                onClick={() => resolveAdminDialog(true)}
+                disabled={!adminDialog}
+                className={
+                  adminDialog?.tone === "danger"
+                    ? "min-h-10 rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
+                    : "min-h-10 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                }
+              >
+                {adminDialog?.confirmLabel ?? "Conferma"}
+              </button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
