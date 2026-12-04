@@ -109,23 +109,13 @@ type AdminAuditEvent = {
   created_at: string;
 };
 
-type AdminDialogRequest =
-  | {
-      kind: "confirm";
-      title: string;
-      description: string;
-      confirmLabel: string;
-      tone?: "normal" | "danger";
-    }
-  | {
-      kind: "text";
-      title: string;
-      description: string;
-      confirmLabel: string;
-      requiredText: string;
-      inputLabel: string;
-      tone?: "normal" | "danger";
-    };
+type AdminDialogRequest = {
+  kind: "confirm";
+  title: string;
+  description: string;
+  confirmLabel: string;
+  tone?: "normal" | "danger";
+};
 
 export function SuperDashboard() {
   const [user, setUser] = useState<UserSession | null>(null);
@@ -146,9 +136,7 @@ export function SuperDashboard() {
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
   const [adminDialog, setAdminDialog] = useState<AdminDialogRequest | null>(null);
-  const [adminDialogInput, setAdminDialogInput] = useState("");
   const confirmResolver = useRef<((confirmed: boolean) => void) | null>(null);
-  const textResolver = useRef<((value: string | null) => void) | null>(null);
   const [profileDraft, setProfileDraft] = useState({
     name: "",
     vat_number: "",
@@ -161,34 +149,15 @@ export function SuperDashboard() {
   const requestConfirmation = (request: Omit<Extract<AdminDialogRequest, { kind: "confirm" }>, "kind">) =>
     new Promise<boolean>((resolve) => {
       confirmResolver.current = resolve;
-      textResolver.current = null;
-      setAdminDialogInput("");
       setAdminDialog({ ...request, kind: "confirm" });
-    });
-
-  const requestTextConfirmation = (
-    request: Omit<Extract<AdminDialogRequest, { kind: "text" }>, "kind">,
-  ) =>
-    new Promise<string | null>((resolve) => {
-      textResolver.current = resolve;
-      confirmResolver.current = null;
-      setAdminDialogInput("");
-      setAdminDialog({ ...request, kind: "text" });
     });
 
   const resolveAdminDialog = (confirmed: boolean) => {
     if (!adminDialog) return;
-    if (adminDialog.kind === "text") {
-      const resolve = textResolver.current;
-      textResolver.current = null;
-      resolve?.(confirmed ? adminDialogInput : null);
-    } else {
-      const resolve = confirmResolver.current;
-      confirmResolver.current = null;
-      resolve?.(confirmed);
-    }
+    const resolve = confirmResolver.current;
+    confirmResolver.current = null;
+    resolve?.(confirmed);
     setAdminDialog(null);
-    setAdminDialogInput("");
   };
 
   const inspectTenant = async (companyId: string) => {
@@ -1460,21 +1429,6 @@ export function SuperDashboard() {
                 {adminDialog?.description ?? ""}
               </DialogDescription>
             </DialogHeader>
-            {adminDialog?.kind === "text" && (
-              <label className="space-y-2 text-sm text-white/80">
-                <span>{adminDialog.inputLabel}</span>
-                <input
-                  autoFocus
-                  value={adminDialogInput}
-                  onChange={(event) => setAdminDialogInput(event.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-                  aria-describedby="admin-dialog-required-text-help"
-                />
-                <span id="admin-dialog-required-text-help" className="block text-xs text-white/50">
-                  Il testo deve corrispondere esattamente all'ID richiesto.
-                </span>
-              </label>
-            )}
             <DialogFooter className="gap-2">
               <button
                 type="button"
@@ -1486,10 +1440,7 @@ export function SuperDashboard() {
               <button
                 type="button"
                 onClick={() => resolveAdminDialog(true)}
-                disabled={
-                  !adminDialog ||
-                  (adminDialog.kind === "text" && adminDialogInput !== adminDialog.requiredText)
-                }
+                disabled={!adminDialog}
                 className={
                   adminDialog?.tone === "danger"
                     ? "min-h-10 rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
