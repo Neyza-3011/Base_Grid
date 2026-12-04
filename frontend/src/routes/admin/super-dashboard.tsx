@@ -245,17 +245,17 @@ export function SuperDashboard() {
     const company = selectedTenant.company;
     const impact = selectedTenant.deletion_impact;
     const impactSummary = impact
-      ? \`Record interessati — utenti: \${impact.users}, clienti: \${impact.customers}, sedi: \${impact.locations}, asset: \${impact.assets}, interventi: \${impact.interventions}, rapportini: \${impact.reports}.\`
-      : \`Utenti associati: \${selectedTenant.user_count}. Gli altri conteggi non sono disponibili.\`;
+      ? `Record interessati — utenti: ${impact.users}, clienti: ${impact.customers}, sedi: ${impact.locations}, asset: ${impact.assets}, interventi: ${impact.interventions}, rapportini: ${impact.reports}.`
+      : `Utenti associati: ${selectedTenant.user_count}. Gli altri conteggi non sono disponibili.`;
     const confirmation = window.confirm(
-      \`Pianificare l'eliminazione di "\${company.name}" (ID: \${company.id})? \${impactSummary} L'accesso verrà bloccato subito; sarà possibile recuperare l'azienda per 30 giorni. Questa operazione non cancella immediatamente i dati.\`,
+      `Pianificare l'eliminazione di "${company.name}" (ID: ${company.id})? ${impactSummary} L'accesso verrà bloccato subito; sarà possibile recuperare l'azienda per 30 giorni. Questa operazione non cancella immediatamente i dati.`,
     );
     if (!confirmation) return;
 
     setTenantLifecycleLoading(true);
     try {
       const response = await fetch(
-        \`/api/v1/admin/tenants/\${encodeURIComponent(company.id)}/schedule-deletion\`,
+        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/schedule-deletion`,
         {
           method: "POST",
           credentials: "include",
@@ -323,7 +323,7 @@ export function SuperDashboard() {
     const company = selectedTenant.company;
     if (
       !window.confirm(
-        \`Annullare l'eliminazione programmata di "\${company.name}" (ID: \${company.id})? Verrà ripristinato lo stato precedente, attivo o sospeso.\`,
+        `Annullare l'eliminazione programmata di "${company.name}" (ID: ${company.id})? Verrà ripristinato lo stato precedente, attivo o sospeso.`,
       )
     ) {
       return;
@@ -332,7 +332,7 @@ export function SuperDashboard() {
     setTenantLifecycleLoading(true);
     try {
       const response = await fetch(
-        \`/api/v1/admin/tenants/\${encodeURIComponent(company.id)}/restore-deletion\`,
+        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/restore-deletion`,
         {
           method: "POST",
           credentials: "include",
@@ -406,7 +406,7 @@ export function SuperDashboard() {
       return;
     }
     const typedId = window.prompt(
-      \`Operazione irreversibile. Per cancellare dal database "\${company.name}", digita esattamente l'ID azienda: \${company.id}\`,
+      `Operazione irreversibile. Per cancellare dal database "${company.name}", digita esattamente l'ID azienda: ${company.id}`,
     );
     if (typedId !== company.id) {
       toast.error("ID non corrispondente: nessuna cancellazione eseguita.");
@@ -414,11 +414,11 @@ export function SuperDashboard() {
     }
     const impact = selectedTenant.deletion_impact;
     const impactSummary = impact
-      ? \`Utenti: \${impact.users}; clienti: \${impact.customers}; sedi: \${impact.locations}; asset: \${impact.assets}; interventi: \${impact.interventions}; rapportini: \${impact.reports}.\`
+      ? `Utenti: ${impact.users}; clienti: ${impact.customers}; sedi: ${impact.locations}; asset: ${impact.assets}; interventi: ${impact.interventions}; rapportini: ${impact.reports}.`
       : "Conteggi dei record non disponibili.";
     if (
       !window.confirm(
-        \`CONFERMA FINALE: cancellare definitivamente dal database "\${company.name}" (ID \${company.id})? \${impactSummary} L'operazione non è reversibile. I backup possono conservare copie fino alla scadenza della retention del provider.\`,
+        `CONFERMA FINALE: cancellare definitivamente dal database "${company.name}" (ID ${company.id})? ${impactSummary} L'operazione non è reversibile. I backup possono conservare copie fino alla scadenza della retention del provider.`,
       )
     ) {
       return;
@@ -427,7 +427,7 @@ export function SuperDashboard() {
     setTenantLifecycleLoading(true);
     try {
       const response = await fetch(
-        \`/api/v1/admin/tenants/\${encodeURIComponent(company.id)}/permanently-erase\`,
+        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/permanently-erase`,
         {
           method: "POST",
           credentials: "include",
