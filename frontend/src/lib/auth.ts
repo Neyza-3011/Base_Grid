@@ -186,7 +186,7 @@ export async function signupUser(
         email,
         password: pass,
         full_name: fullName,
-        company_name: companyName || "BaseGrid Workspace",
+        company_name: companyName?.trim() || undefined,
       }),
     });
 
