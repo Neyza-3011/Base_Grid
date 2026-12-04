@@ -68,6 +68,41 @@ describe("loadCompanySettings", () => {
     },
   );
 
+  it.each([
+    "name",
+    "vat_number",
+    "address",
+    "contact_email",
+    "contact_phone",
+    "service_area",
+    "locale",
+    "time_zone",
+    "report_footer_notes",
+  ])("rejects a non-string persisted field: %s", async (field) => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        name: "Impianti Alpha Srl",
+        vat_number: "IT12345678901",
+        address: "Via Roma 10",
+        contact_email: "ufficio@example.test",
+        contact_phone: "+39 06 1234567",
+        service_area: "Roma e provincia",
+        service_categories: ["installazione"],
+        locale: "it-IT",
+        time_zone: "Europe/Rome",
+        setup_complete: false,
+        default_hourly_rate: 42.5,
+        report_footer_notes: "Note",
+        [field]: { unexpected: "object" },
+      }),
+    } as unknown as Response);
+
+    await expect(loadCompanySettings(fetcher)).rejects.toThrow(
+      `Il campo "${field}" ricevuto non è valido.`,
+    );
+  });
+
   it("preserves the server's incomplete status for legacy unsupported categories", async () => {
     const fetcher = vi.fn().mockResolvedValue({
       ok: true,
