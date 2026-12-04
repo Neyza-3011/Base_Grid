@@ -209,7 +209,7 @@ export function AuthModal({
                   maxLength={100}
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="Nome azienda"
+                  placeholder="Nome azienda (facoltativo)"
                   className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
               </div>
