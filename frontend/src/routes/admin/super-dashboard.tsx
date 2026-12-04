@@ -235,7 +235,8 @@ export function SuperDashboard() {
   };
 
   const scheduleTenantDeletion = async () => {
-    if (!selectedTenant || tenantLifecycleLoading || selectedTenant.company.deletion_scheduled_at) return;
+    if (!selectedTenant || tenantLifecycleLoading || selectedTenant.company.deletion_scheduled_at)
+      return;
     const company = selectedTenant.company;
     const impact = selectedTenant.deletion_impact;
     const impactSummary = impact
@@ -369,7 +370,9 @@ export function SuperDashboard() {
       );
       void loadAuditEvents();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Errore durante il ripristino dell'azienda.");
+      toast.error(
+        error instanceof Error ? error.message : "Errore durante il ripristino dell'azienda.",
+      );
     } finally {
       setTenantLifecycleLoading(false);
     }
@@ -432,7 +435,9 @@ export function SuperDashboard() {
       void loadAdminData();
       void loadAuditEvents();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Errore durante la cancellazione definitiva.");
+      toast.error(
+        error instanceof Error ? error.message : "Errore durante la cancellazione definitiva.",
+      );
     } finally {
       setTenantLifecycleLoading(false);
     }
@@ -1162,16 +1167,12 @@ export function SuperDashboard() {
                       <p className="font-semibold text-amber-200">Eliminazione programmata</p>
                       <p className="mt-1 text-white/65">
                         Richiesta:{" "}
-                        {new Date(selectedTenant.company.deletion_scheduled_at).toLocaleString(
-                          "it-IT",
-                        )}
+                        {new Date(selectedTenant.company.deletion_scheduled_at).toLocaleString("it-IT")}
                       </p>
                       <p className="mt-1 text-white/65">
                         Recupero consentito fino a:{" "}
                         {selectedTenant.company.purge_after
-                          ? new Date(selectedTenant.company.purge_after).toLocaleString(
-                              "it-IT",
-                            )
+                          ? new Date(selectedTenant.company.purge_after).toLocaleString("it-IT")
                           : "Data non disponibile"}
                       </p>
                       {selectedTenant.deletion_impact && (
