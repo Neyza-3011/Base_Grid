@@ -833,8 +833,8 @@ export function SuperDashboard() {
                     <Box className="h-5 w-5 text-emerald-400" /> Monitoraggio Aziende & Tenant SaaS
                   </h2>
                   <p className="text-xs text-white/60 mt-0.5">
-                    Profili aziendali e utenti associati. I dettagli vengono letti dalle API protette
-                    lato server.
+                    Profili aziendali e utenti associati. I dettagli vengono letti dalle API
+                    protette lato server.
                   </p>
                 </div>
 
@@ -1019,7 +1019,6 @@ export function SuperDashboard() {
                 </div>
               )}
             </section>
-
           </>
         )}
 
@@ -1225,8 +1224,8 @@ export function SuperDashboard() {
                     </p>
                     <p className="mt-1">
                       Il server blocca la cancellazione definitiva finché non sono verificati
-                      l'inventario dei file esterni e la retention dei backup. La pianificazione
-                      non cancella i record e resta reversibile durante la finestra di recupero.
+                      l'inventario dei file esterni e la retention dei backup. La pianificazione non
+                      cancella i record e resta reversibile durante la finestra di recupero.
                     </p>
                   </div>
                 </section>
