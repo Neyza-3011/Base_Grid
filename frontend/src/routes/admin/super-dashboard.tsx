@@ -146,7 +146,9 @@ export function SuperDashboard() {
   });
   const navigate = useNavigate();
 
-  const requestConfirmation = (request: Omit<Extract<AdminDialogRequest, { kind: "confirm" }>, "kind">) =>
+  const requestConfirmation = (
+    request: Omit<Extract<AdminDialogRequest, { kind: "confirm" }>, "kind">,
+  ) =>
     new Promise<boolean>((resolve) => {
       confirmResolver.current = resolve;
       setAdminDialog({ ...request, kind: "confirm" });
