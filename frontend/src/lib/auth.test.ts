@@ -128,6 +128,25 @@ describe("Server-Authoritative Auth Client (frontend/src/lib/auth.ts)", () => {
     expect(result.user?.email).toBe("test@company.it");
   });
 
+  it("signupUser omits the optional company_name when no name is provided", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ emailVerificationRequired: true }),
+    } as Response);
+
+    const result = await signupUser("new@company.it", "SecurePassword123!", "New User");
+    expect(result.success).toBe(true);
+    const [, options] = vi.mocked(global.fetch).mock.calls[0];
+    const payload = JSON.parse(String(options?.body));
+    expect(payload).toEqual({
+      email: "new@company.it",
+      password: "SecurePassword123!",
+      full_name: "New User",
+    });
+    expect(payload.company_name).toBeUndefined();
+  });
+
   it("6. logoutUser sends credentials: include to /api/v1/auth/logout", async () => {
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
