@@ -273,6 +273,16 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
       expect(result.client.name).toBe("Nuova Impresa Srl");
     });
 
+    it("rejects approved status during creation instead of silently downgrading it", async () => {
+      global.fetch = vi.fn();
+      await expect(addReport({
+        clientName: "Cliente Test",
+        hours: 2,
+        status: "approved",
+      })).rejects.toThrow(/Stato rapportino/i);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
     it.each(["not-a-date", "31/02/2026", "2026-02-30"])(
       "rejects invalid supplied report date %s instead of silently using today",
       async (date) => {
