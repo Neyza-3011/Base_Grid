@@ -193,7 +193,15 @@ export function AssetsView({ currentUser }: AssetsViewProps) {
     } finally {
       if (sequence.isCurrent(requestId)) setLoading(false);
     }
-  }, [query, filterCustomer, filterLocation, filterType, filterStatus, activeOnly, assetListRequestSequence]);
+  }, [
+    query,
+    filterCustomer,
+    filterLocation,
+    filterType,
+    filterStatus,
+    activeOnly,
+    assetListRequestSequence,
+  ]);
 
   useEffect(() => {
     const delay = setTimeout(() => {
