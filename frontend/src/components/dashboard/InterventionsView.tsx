@@ -219,6 +219,7 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
 
   const [interventions, setInterventions] = useState<Intervention[]>([]);
   const [loading, setLoading] = useState(true);
+  const [interventionsRequestSequence] = useState(() => new RequestSequence());
 
   // Filters
   const [query, setQuery] = useState("");
@@ -321,8 +322,10 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
     };
   }, []);
 
-  // Fetch Interventions
+  // Fetch Interventions; stale filter responses must never replace newer results.
   const loadInterventions = useCallback(async () => {
+    const sequence = interventionsRequestSequence;
+    const requestId = sequence.begin();
     setLoading(true);
     try {
       const res = await getInterventions({
@@ -332,17 +335,27 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
         customerId: filterCustomer || undefined,
         technicianId: filterTechnician || undefined,
       });
+      if (!sequence.isCurrent(requestId)) return;
       setInterventions(res.items || []);
     } catch (err: unknown) {
+      if (!sequence.isCurrent(requestId)) return;
       toast.error((err as Error)?.message || "Impossibile caricare gli interventi.");
     } finally {
-      setLoading(false);
+      if (sequence.isCurrent(requestId)) setLoading(false);
     }
-  }, [query, filterStatus, filterPriority, filterCustomer, filterTechnician]);
+  }, [
+    query,
+    filterStatus,
+    filterPriority,
+    filterCustomer,
+    filterTechnician,
+    interventionsRequestSequence,
+  ]);
 
   useEffect(() => {
-    loadInterventions();
-  }, [loadInterventions]);
+    void loadInterventions();
+    return () => interventionsRequestSequence.invalidate();
+  }, [loadInterventions, interventionsRequestSequence]);
 
   // Sync selected intervention with latest score & relational status on modal open
   useEffect(() => {
