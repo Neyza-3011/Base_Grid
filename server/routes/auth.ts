@@ -598,10 +598,28 @@ authRouter.post("/refresh", refreshLimiter, asyncHandler(async (req: any, res: a
       return;
     }
 
-    // Atomic single-use consumption: detects reuse and invalidates compromised families
-    const consumeResult = await tokenStore.consumeToken(refreshToken);
-    if (!consumeResult.success) {
-      if ("reason" in consumeResult && consumeResult.reason === "already_used") {
+    // Read the stored lineage before minting the next token. Rotation itself is atomic below.
+    const previousRecord = await tokenStore.getTokenRecord(refreshToken);
+    if (!previousRecord || previousRecord.userId !== user.id) {
+      res.status(401).json({ detail: "Refresh token non valido, scaduto o revocato." });
+      return;
+    }
+
+    // Issue the next token in the same lineage. The storage adapter atomically
+    // consumes the previous token and registers this one, eliminating the gap
+    // where a failed registration could leave the user without a usable refresh token.
+    const { accessToken, refreshToken: newRefreshToken, jti: newJti } = generateTokens(user, {
+      familyId: previousRecord.familyId,
+    });
+    const rotationResult = await tokenStore.rotateToken({
+      previousToken: refreshToken,
+      token: newRefreshToken,
+      jti: newJti,
+      userId: user.id,
+      familyId: previousRecord.familyId,
+    });
+    if (!rotationResult.success) {
+      if ("reason" in rotationResult && rotationResult.reason === "already_used") {
         res.status(401).json({
           detail: "Refresh token già utilizzato. Rilevato potenziale tentativo di replay.",
         });
@@ -610,19 +628,6 @@ authRouter.post("/refresh", refreshLimiter, asyncHandler(async (req: any, res: a
       res.status(401).json({ detail: "Refresh token non valido, scaduto o revocato." });
       return;
     }
-
-    // Issue new access token + new rotated refresh token belonging to the same lineage family
-    const { accessToken, refreshToken: newRefreshToken, jti: newJti } = generateTokens(user, {
-      familyId: consumeResult.familyId,
-    });
-
-    // Register new refresh token in store
-    await tokenStore.registerToken({
-      token: newRefreshToken,
-      jti: newJti,
-      userId: user.id,
-      familyId: consumeResult.familyId,
-    });
 
     const csrfToken = generateCsrfToken();
 
