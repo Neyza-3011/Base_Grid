@@ -32,6 +32,7 @@ import {
 } from "@/lib/api/assets";
 import { Customer, Location, fetchCustomers, fetchLocations } from "@/lib/api/customers";
 import { UserSession } from "@/lib/auth";
+import { RequestSequence } from "@/lib/request-sequence";
 
 interface AssetsViewProps {
   currentUser?: UserSession | null;
@@ -62,6 +63,8 @@ export function AssetsView({ currentUser }: AssetsViewProps) {
 
   const [assets, setAssets] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(true);
+  const [assetListRequestSequence] = useState(() => new RequestSequence());
+  const [filterLocationsRequestSequence] = useState(() => new RequestSequence());
 
   // Filter states
   const [query, setQuery] = useState("");
@@ -85,6 +88,7 @@ export function AssetsView({ currentUser }: AssetsViewProps) {
   // Modal locations (loaded when form customer is picked)
   const [modalLocations, setModalLocations] = useState<Location[]>([]);
   const [loadingModalLocations, setLoadingModalLocations] = useState(false);
+  const [modalLocationsRequestSequence] = useState(() => new RequestSequence());
 
   const [form, setForm] = useState({
     id: "",
@@ -139,23 +143,37 @@ export function AssetsView({ currentUser }: AssetsViewProps) {
     loadInitialRefData();
   }, []);
 
-  // When filter customer changes, update filter locations
+  // Keep the location filter bound to the selected customer and ignore stale responses.
   useEffect(() => {
-    if (filterCustomer) {
-      fetchLocations(filterCustomer, undefined, false)
-        .then(setFilterLocations)
-        .catch(() => {
-          setFilterLocations([]);
-          toast.error("Impossibile caricare le sedi del cliente selezionato.");
-        });
-    } else {
-      setFilterLocations([]);
-      setFilterLocation("");
-    }
-  }, [filterCustomer]);
+    const sequence = filterLocationsRequestSequence;
+    const requestId = sequence.begin();
+    setFilterLocations([]);
+    setFilterLocation("");
 
-  // Load assets
+    if (!filterCustomer) {
+      return () => sequence.invalidate();
+    }
+
+    async function loadFilterLocations() {
+      try {
+        const locations = await fetchLocations(filterCustomer, undefined, false);
+        if (!sequence.isCurrent(requestId)) return;
+        setFilterLocations(locations);
+      } catch {
+        if (!sequence.isCurrent(requestId)) return;
+        setFilterLocations([]);
+        toast.error("Impossibile caricare le sedi del cliente selezionato.");
+      }
+    }
+
+    void loadFilterLocations();
+    return () => sequence.invalidate();
+  }, [filterCustomer, filterLocationsRequestSequence]);
+
+  // Ignore stale asset-list responses when search or filters change.
   const loadAssets = useCallback(async () => {
+    const sequence = assetListRequestSequence;
+    const requestId = sequence.begin();
     setLoading(true);
     try {
       const data = await fetchAssets({
@@ -166,41 +184,63 @@ export function AssetsView({ currentUser }: AssetsViewProps) {
         status: filterStatus || undefined,
         activeOnly,
       });
+      if (!sequence.isCurrent(requestId)) return;
       setAssets(data);
     } catch (err: unknown) {
+      if (!sequence.isCurrent(requestId)) return;
       const msg = err instanceof Error ? err.message : "Impossibile caricare gli impianti.";
       toast.error(msg);
     } finally {
-      setLoading(false);
+      if (sequence.isCurrent(requestId)) setLoading(false);
     }
-  }, [query, filterCustomer, filterLocation, filterType, filterStatus, activeOnly]);
+  }, [
+    query,
+    filterCustomer,
+    filterLocation,
+    filterType,
+    filterStatus,
+    activeOnly,
+    assetListRequestSequence,
+  ]);
 
   useEffect(() => {
     const delay = setTimeout(() => {
-      loadAssets();
+      void loadAssets();
     }, 250);
-    return () => clearTimeout(delay);
-  }, [loadAssets]);
+    return () => {
+      clearTimeout(delay);
+      assetListRequestSequence.invalidate();
+    };
+  }, [loadAssets, assetListRequestSequence]);
 
-  // When form customer changes in modal, load that customer's locations
+  // Keep modal locations and auto-selection bound to the latest customer choice.
   const handleFormCustomerChange = async (newCustomerId: string) => {
+    const sequence = modalLocationsRequestSequence;
+    const requestId = sequence.begin();
     setForm((prev) => ({ ...prev, customerId: newCustomerId, locationId: "" }));
+    setModalLocations([]);
+
     if (!newCustomerId) {
-      setModalLocations([]);
+      setLoadingModalLocations(false);
       return;
     }
+
     setLoadingModalLocations(true);
     try {
       const locs = await fetchLocations(newCustomerId, undefined, true);
+      if (!sequence.isCurrent(requestId)) return;
       setModalLocations(locs);
       if (locs.length === 1) {
-        setForm((prev) => ({ ...prev, locationId: locs[0].id }));
+        setForm((prev) =>
+          prev.customerId === newCustomerId ? { ...prev, locationId: locs[0].id } : prev,
+        );
       }
     } catch {
+      if (!sequence.isCurrent(requestId)) return;
       setModalLocations([]);
       toast.error("Impossibile caricare le sedi per questo cliente.");
     } finally {
-      setLoadingModalLocations(false);
+      if (sequence.isCurrent(requestId)) setLoadingModalLocations(false);
     }
   };
 
