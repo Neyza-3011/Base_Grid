@@ -563,6 +563,42 @@ describe("Production-Grade Server-Authoritative Auth Suite (server/*)", async ()
       expect(statuses).toEqual([200, 401]);
     });
 
+    it("uses atomic storage rotation instead of consuming then separately registering the next token", async () => {
+      const loginRes = await apiRequest("/api/v1/auth/login", {
+        method: "POST",
+        body: {
+          email: "admin@rossi.it",
+          password: "Password123!",
+        },
+      });
+      expect(loginRes.status).toBe(200);
+      const r1 = loginRes.setCookieHeaders.find((c) => c.startsWith("refresh_token="))!.split(";")[0].split("=")[1];
+
+      const rotateSpy = vi.spyOn(tokenStore, "rotateToken");
+      const registerSpy = vi.spyOn(tokenStore, "registerToken");
+      try {
+        const refreshRes = await apiRequest("/api/v1/auth/refresh", {
+          method: "POST",
+          cookies: { refresh_token: r1 },
+        });
+        expect(refreshRes.status).toBe(200);
+        expect(rotateSpy).toHaveBeenCalledTimes(1);
+        expect(registerSpy).not.toHaveBeenCalled();
+
+        const r2 = refreshRes.setCookieHeaders.find((c) => c.startsWith("refresh_token="))!.split(";")[0].split("=")[1];
+        const [oldRecord, newRecord] = await Promise.all([
+          tokenStore.getTokenRecord(r1),
+          tokenStore.getTokenRecord(r2),
+        ]);
+        expect(oldRecord?.status).toBe("consumed");
+        expect(newRecord?.status).toBe("active");
+        expect(newRecord?.familyId).toBe(oldRecord?.familyId);
+      } finally {
+        rotateSpy.mockRestore();
+        registerSpy.mockRestore();
+      }
+    });
+
     it("rejects an expired refresh token with 401", async () => {
       const user = await db.findUserByEmail("admin@rossi.it")!;
       const secret = getJwtSecret();
