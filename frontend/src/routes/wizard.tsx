@@ -19,6 +19,7 @@ import {
 import { addReport } from "@/lib/reportsStorage";
 import { fetchCustomers, fetchLocations, Customer, Location } from "@/lib/api/customers";
 import { fetchServerSession } from "@/lib/auth";
+import { RequestSequence } from "@/lib/request-sequence";
 
 export const Route = createFileRoute("/wizard")({
   head: () => ({
@@ -44,6 +45,7 @@ function Wizard() {
   const [locations, setLocations] = useState<Location[]>([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
+  const [locationRequestSequence] = useState(() => new RequestSequence());
 
   const navigate = useNavigate();
 
@@ -70,14 +72,30 @@ function Wizard() {
   }, []);
 
   useEffect(() => {
-    if (selectedCustomerId) {
-      fetchLocations(selectedCustomerId, "", true)
-        .then(setLocations)
-        .catch(() => {});
-    } else {
-      setLocations([]);
+    const sequence = locationRequestSequence;
+    const requestId = sequence.begin();
+    setLocations([]);
+    setSelectedLocationId("");
+
+    if (!selectedCustomerId) {
+      return () => sequence.invalidate();
     }
-  }, [selectedCustomerId]);
+
+    async function loadLocations() {
+      try {
+        const result = await fetchLocations(selectedCustomerId, "", true);
+        if (!sequence.isCurrent(requestId)) return;
+        setLocations(result);
+      } catch {
+        if (!sequence.isCurrent(requestId)) return;
+        setLocations([]);
+        toast.error("Impossibile caricare le sedi del cliente selezionato.");
+      }
+    }
+
+    void loadLocations();
+    return () => sequence.invalidate();
+  }, [selectedCustomerId, locationRequestSequence]);
 
   const handleSelectCustomer = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
