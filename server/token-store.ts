@@ -49,6 +49,18 @@ export interface ITokenStorageAdapter {
     nowMs: number;
     nowIso: string;
   }): Promise<ConsumeResult>;
+  rotateToken(params: {
+    previousTokenHash: string;
+    tokenHash: string;
+    jti: string;
+    userId: string;
+    familyId: string;
+    expiresAt: number;
+    createdAt: string;
+    ttlSeconds: number;
+    nowMs: number;
+    nowIso: string;
+  }): Promise<ConsumeResult>;
   revokeFamily(params: { familyId: string; nowIso: string }): Promise<void>;
   revokeToken(params: { tokenHash: string; nowIso: string }): Promise<void>;
   revokeAllUserTokens(params: { userId: string; nowIso: string }): Promise<void>;
@@ -108,6 +120,75 @@ export class RedisTokenStorageAdapter implements ITokenStorageAdapter {
 
     redis.call('HSET', tokenKey, 'status', 'consumed', 'consumedAt', nowIso)
     return {'success', familyId or '', userId or ''}
+  `;
+
+  private static ROTATE_LUA = `
+    local oldKey = KEYS[1]
+    local newKey = KEYS[2]
+    local famKey = KEYS[3]
+    local userKey = KEYS[4]
+    local oldHash = ARGV[1]
+    local nowMs = tonumber(ARGV[2])
+    local nowIso = ARGV[3]
+    local newHash = ARGV[4]
+    local jti = ARGV[5]
+    local userId = ARGV[6]
+    local familyId = ARGV[7]
+    local expiresAt = ARGV[8]
+    local createdAt = ARGV[9]
+    local ttl = tonumber(ARGV[10])
+
+    if redis.call('EXISTS', oldKey) == 0 then
+      return {'not_found'}
+    end
+    local status = redis.call('HGET', oldKey, 'status')
+    local oldExpiry = tonumber(redis.call('HGET', oldKey, 'expiresAt'))
+    local oldFamily = redis.call('HGET', oldKey, 'familyId')
+    local oldUser = redis.call('HGET', oldKey, 'userId')
+    if oldExpiry and nowMs >= oldExpiry then
+      return {'expired', oldFamily or '', oldUser or ''}
+    end
+    if status == 'consumed' then
+      if oldFamily and oldFamily ~= '' then
+        local familyKey = 'family:' .. oldFamily .. ':tokens'
+        local hashes = redis.call('SMEMBERS', familyKey)
+        for _, hash in ipairs(hashes) do
+          local key = 'token:' .. hash
+          if redis.call('EXISTS', key) == 1 then
+            redis.call('HSET', key, 'status', 'revoked', 'revokedAt', nowIso)
+          end
+        end
+      end
+      return {'already_used', oldFamily or '', oldUser or ''}
+    end
+    if status == 'revoked' then
+      return {'revoked', oldFamily or '', oldUser or ''}
+    end
+    if oldFamily ~= familyId or oldUser ~= userId then
+      return {'not_found'}
+    end
+    if redis.call('EXISTS', newKey) == 1 then
+      return redis.error_reply('ROTATED_TOKEN_COLLISION')
+    end
+
+    redis.call('HSET', oldKey, 'status', 'consumed', 'consumedAt', nowIso)
+    redis.call('HSET', newKey,
+      'tokenHash', newHash,
+      'jti', jti,
+      'userId', userId,
+      'familyId', familyId,
+      'status', 'active',
+      'expiresAt', expiresAt,
+      'createdAt', createdAt
+    )
+    redis.call('SADD', famKey, newHash)
+    redis.call('SADD', userKey, newHash)
+    if ttl > 0 then
+      redis.call('EXPIRE', newKey, ttl)
+      redis.call('EXPIRE', famKey, ttl)
+      redis.call('EXPIRE', userKey, ttl)
+    end
+    return {'success', familyId, userId}
   `;
 
   private static REGISTER_LUA = `
@@ -349,6 +430,53 @@ export class RedisTokenStorageAdapter implements ITokenStorageAdapter {
     }
   }
 
+  public async rotateToken(params: {
+    previousTokenHash: string;
+    tokenHash: string;
+    jti: string;
+    userId: string;
+    familyId: string;
+    expiresAt: number;
+    createdAt: string;
+    ttlSeconds: number;
+    nowMs: number;
+    nowIso: string;
+  }): Promise<ConsumeResult> {
+    if (!this.isAvailable()) throw new StoreUnavailableError();
+    try {
+      const res = (await this.client.eval(
+        RedisTokenStorageAdapter.ROTATE_LUA,
+        4,
+        `token:${params.previousTokenHash}`,
+        `token:${params.tokenHash}`,
+        `family:${params.familyId}:tokens`,
+        `user:${params.userId}:tokens`,
+        params.previousTokenHash,
+        params.nowMs.toString(),
+        params.nowIso,
+        params.tokenHash,
+        params.jti,
+        params.userId,
+        params.familyId,
+        params.expiresAt.toString(),
+        params.createdAt,
+        params.ttlSeconds.toString(),
+      )) as string[];
+      const [status, familyId, userId] = res;
+      if (status === "success") return { success: true, familyId, userId };
+      return {
+        success: false,
+        reason: status as "not_found" | "already_used" | "revoked" | "expired",
+        familyId: familyId || undefined,
+        userId: userId || undefined,
+      };
+    } catch (err) {
+      throw new StoreUnavailableError(
+        `Redis error while rotating token: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
   public async consumeToken(params: {
     tokenHash: string;
     nowMs: number;
@@ -567,6 +695,54 @@ export class DistributedStorageEngine implements ITokenStorageAdapter {
     this.userTokens.get(params.userId)!.add(params.tokenHash);
   }
 
+  public async rotateToken(params: {
+    previousTokenHash: string;
+    tokenHash: string;
+    jti: string;
+    userId: string;
+    familyId: string;
+    expiresAt: number;
+    createdAt: string;
+    ttlSeconds: number;
+    nowMs: number;
+    nowIso: string;
+  }): Promise<ConsumeResult> {
+    if (!this.available) throw new StoreUnavailableError();
+    const previous = this.records.get(params.previousTokenHash);
+    if (!previous) return { success: false, reason: "not_found" };
+    if (params.nowMs >= previous.expiresAt) {
+      return { success: false, reason: "expired", familyId: previous.familyId, userId: previous.userId };
+    }
+    if (previous.status === "consumed") {
+      await this.revokeFamily({ familyId: previous.familyId, nowIso: params.nowIso });
+      return { success: false, reason: "already_used", familyId: previous.familyId, userId: previous.userId };
+    }
+    if (previous.status === "revoked") {
+      return { success: false, reason: "revoked", familyId: previous.familyId, userId: previous.userId };
+    }
+    if (previous.familyId !== params.familyId || previous.userId !== params.userId) {
+      return { success: false, reason: "not_found" };
+    }
+    if (this.records.has(params.tokenHash)) throw new Error("Rotated token hash collision");
+    previous.status = "consumed";
+    previous.consumedAt = params.nowIso;
+    this.records.set(params.previousTokenHash, previous);
+    this.records.set(params.tokenHash, {
+      tokenHash: params.tokenHash,
+      jti: params.jti,
+      userId: params.userId,
+      familyId: params.familyId,
+      status: "active",
+      expiresAt: params.expiresAt,
+      createdAt: params.createdAt,
+    });
+    if (!this.familyTokens.has(params.familyId)) this.familyTokens.set(params.familyId, new Set());
+    this.familyTokens.get(params.familyId)!.add(params.tokenHash);
+    if (!this.userTokens.has(params.userId)) this.userTokens.set(params.userId, new Set());
+    this.userTokens.get(params.userId)!.add(params.tokenHash);
+    return { success: true, familyId: params.familyId, userId: params.userId };
+  }
+
   public async consumeToken(params: {
     tokenHash: string;
     nowMs: number;
@@ -760,6 +936,30 @@ export class RefreshTokenStore {
       expiresAt,
       createdAt: new Date(now).toISOString(),
       ttlSeconds,
+    });
+  }
+
+  public async rotateToken(params: {
+    previousToken: string;
+    token: string;
+    jti: string;
+    userId: string;
+    familyId: string;
+    expiresInMs?: number;
+  }): Promise<ConsumeResult> {
+    const now = Date.now();
+    const expiresInMs = params.expiresInMs ?? 7 * 24 * 60 * 60 * 1000;
+    return this.adapter.rotateToken({
+      previousTokenHash: RefreshTokenStore.hashToken(params.previousToken),
+      tokenHash: RefreshTokenStore.hashToken(params.token),
+      jti: params.jti,
+      userId: params.userId,
+      familyId: params.familyId,
+      expiresAt: now + expiresInMs,
+      createdAt: new Date(now).toISOString(),
+      ttlSeconds: Math.max(1, Math.ceil(expiresInMs / 1000)),
+      nowMs: now,
+      nowIso: new Date(now).toISOString(),
     });
   }
 
