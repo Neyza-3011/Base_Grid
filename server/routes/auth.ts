@@ -20,6 +20,7 @@ import { tokenStore, StoreUnavailableError } from "../token-store";
 import { authenticate } from "../middleware/auth";
 import { emailService } from "../email-service";
 import { config, PLATFORM_CEO_EMAIL } from "../config";
+import { AppError } from "../errors";
 import {
   loginLimiter,
   loginAccountLimiter,
@@ -878,8 +879,15 @@ authRouter.get(["/invite", "/accept-invite"], asyncHandler(async (req: any, res:
   try {
     const info = await teamService.getInviteInfo(token);
     res.status(200).json({ valid: true, ...info });
-  } catch (err: any) {
-    res.status(err.statusCode || 400).json({ detail: err.message || "Invito non valido o scaduto." });
+  } catch (err: unknown) {
+    if (err instanceof AppError && err.statusCode < 500) {
+      res.status(err.statusCode).json({ detail: err.message });
+      return;
+    }
+    const statusCode = err instanceof AppError ? err.statusCode : 500;
+    res.status(statusCode).json({
+      detail: "Impossibile verificare l'invito temporaneamente. Riprova più tardi.",
+    });
   }
 }));
 
@@ -910,8 +918,21 @@ authRouter.post(["/accept-invite", "/invite/accept"], resetPasswordLimiter, asyn
   try {
     const result = await teamService.acceptInvite(token.trim(), password);
     res.status(200).json(result);
-  } catch (err: any) {
-    res.status(err.statusCode || 400).json({ detail: err.message || "Invito non valido, revocato o scaduto." });
+  } catch (err: unknown) {
+    // Invalid/revoked/expired tokens are expected client errors in both DB adapters.
+    // Keep unexpected adapter/database failures as 5xx instead of misreporting them as invalid tokens.
+    if (err instanceof AppError && err.statusCode < 500) {
+      res.status(err.statusCode).json({ detail: err.message });
+      return;
+    }
+    if (err instanceof Error && err.message === "Invito non valido, revocato o scaduto.") {
+      res.status(400).json({ detail: "Invito non valido, revocato o scaduto." });
+      return;
+    }
+    const statusCode = err instanceof AppError ? err.statusCode : 500;
+    res.status(statusCode).json({
+      detail: "Impossibile completare l'accettazione dell'invito temporaneamente. Riprova più tardi.",
+    });
   }
 }));
 
