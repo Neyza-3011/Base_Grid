@@ -343,7 +343,14 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
     } finally {
       if (sequence.isCurrent(requestId)) setLoading(false);
     }
-  }, [query, filterStatus, filterPriority, filterCustomer, filterTechnician, interventionsRequestSequence]);
+  }, [
+    query,
+    filterStatus,
+    filterPriority,
+    filterCustomer,
+    filterTechnician,
+    interventionsRequestSequence,
+  ]);
 
   useEffect(() => {
     void loadInterventions();
