@@ -285,6 +285,8 @@ describe("Server-Authoritative Auth Client (frontend/src/lib/auth.ts)", () => {
     const first = refreshSession();
     const second = refreshSession();
 
+    // The request starts in a microtask so the in-flight promise is assigned first.
+    await Promise.resolve();
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(first).toBe(second);
 
