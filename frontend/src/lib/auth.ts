@@ -70,7 +70,8 @@ let refreshSessionInFlight: Promise<UserSession | null> | null = null;
 export function refreshSession(): Promise<UserSession | null> {
   if (refreshSessionInFlight) return refreshSessionInFlight;
 
-  const refreshRequest = Promise.resolve().then(async (): Promise<UserSession | null> => {
+  let refreshRequest!: Promise<UserSession | null>;
+  refreshRequest = (async (): Promise<UserSession | null> => {
     try {
       const res = await fetch("/api/v1/auth/refresh", {
         method: "POST",
@@ -90,7 +91,7 @@ export function refreshSession(): Promise<UserSession | null> {
       }
     }
     return null;
-  });
+  })();
 
   refreshSessionInFlight = refreshRequest;
   return refreshRequest;
