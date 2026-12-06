@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fetchServerSession, loginUser, signupUser, logoutUser, UserSession } from "./auth";
+import { fetchServerSession, loginUser, signupUser, logoutUser, refreshSession, UserSession } from "./auth";
 
 // Mock localStorage and sessionStorage for node environment
 if (typeof globalThis.localStorage === "undefined") {
@@ -256,5 +256,39 @@ describe("Server-Authoritative Auth Client (frontend/src/lib/auth.ts)", () => {
       headers: expect.any(Object),
     });
     expect(session?.id).toBe("usr-refreshed");
+  });
+
+  it("coalesces concurrent refreshSession calls into one single-use refresh request", async () => {
+    const mockUser = {
+      id: "usr-refreshed",
+      email: "refreshed@company.it",
+      fullName: "Refreshed User",
+      role: "admin",
+      companyId: "cmp-456",
+      companyName: "Refreshed Company",
+    };
+    let resolveFetch!: (response: Response) => void;
+    global.fetch = vi.fn().mockImplementation(
+      () => new Promise<Response>((resolve) => {
+        resolveFetch = resolve;
+      }),
+    );
+
+    const first = refreshSession();
+    const second = refreshSession();
+
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(first).toBe(second);
+
+    resolveFetch({
+      ok: true,
+      status: 200,
+      json: async () => mockUser,
+    } as Response);
+
+    const [firstSession, secondSession] = await Promise.all([first, second]);
+    expect(firstSession?.id).toBe("usr-refreshed");
+    expect(secondSession).toEqual(firstSession);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });
