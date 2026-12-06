@@ -33,6 +33,18 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
       expect(res.dateTimeFormatted).toBe("26/09/2026 14:30");
     });
 
+    it.each([
+      [undefined, "14:30"],
+      ["2026-02-30", "14:30"],
+      ["2026-09-26", undefined],
+      ["2026-09-26", "25:00"],
+    ])("rejects malformed server report date/time instead of fabricating values (%s, %s)", (date, time) => {
+      expect(() => formatReportDateTime(date, time)).toThrow(ReportsApiError);
+      expect(() => formatReportDateTime(date, time)).toThrow(
+        "Risposta non valida dal server dei rapportini.",
+      );
+    });
+
     it("correctly maps server DTO to frontend view model", () => {
       const serverDto = {
         id: "rep-100",
