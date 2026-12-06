@@ -37,6 +37,7 @@ import { InterventionsView } from "@/components/dashboard/InterventionsView";
 import { MaterialsView } from "@/components/dashboard/MaterialsView";
 import { Intervention } from "@/lib/api/interventions";
 import { BaseGridLogo } from "@/components/common/BaseGridLogo";
+import { shouldCheckCompanySetup } from "@/lib/dashboard-routing";
 
 import {
   DropdownMenu,
@@ -90,26 +91,24 @@ function Dashboard() {
     async function initSession() {
       const sessionUser = await fetchServerSession();
       if (sessionUser) {
-        if (sessionUser.platformRole === "ceo") {
-          navigate({ to: "/admin/super-dashboard" });
-          return;
-        }
-        try {
-          const settingsResponse = await fetch("/api/v1/company/settings?include_logo=false", {
-            credentials: "include",
-            headers: { Accept: "application/json" },
-          });
-          if (settingsResponse.ok) {
-            const companySettings = await settingsResponse.json();
-            // Keep the guided setup active until every required onboarding
-            // field is complete, not merely the company name and address.
-            if (companySettings.setup_complete !== true) {
-              navigate({ to: "/onboarding" });
-              return;
+        if (shouldCheckCompanySetup(sessionUser.platformRole)) {
+          try {
+            const settingsResponse = await fetch("/api/v1/company/settings?include_logo=false", {
+              credentials: "include",
+              headers: { Accept: "application/json" },
+            });
+            if (settingsResponse.ok) {
+              const companySettings = await settingsResponse.json();
+              // Keep the guided setup active until every required onboarding
+              // field is complete, not merely the company name and address.
+              if (companySettings.setup_complete !== true) {
+                navigate({ to: "/onboarding" });
+                return;
+              }
             }
+          } catch {
+            // The API guard remains authoritative; a transient read failure must not mark setup complete.
           }
-        } catch {
-          // The API guard remains authoritative; a transient read failure must not mark setup complete.
         }
         setUser(sessionUser);
       } else {
