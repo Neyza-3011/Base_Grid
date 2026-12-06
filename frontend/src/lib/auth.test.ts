@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fetchServerSession, loginUser, signupUser, logoutUser, refreshSession, UserSession } from "./auth";
+import {
+  fetchServerSession,
+  loginUser,
+  signupUser,
+  logoutUser,
+  refreshSession,
+  UserSession,
+} from "./auth";
 
 // Mock localStorage and sessionStorage for node environment
 if (typeof globalThis.localStorage === "undefined") {
@@ -269,9 +276,10 @@ describe("Server-Authoritative Auth Client (frontend/src/lib/auth.ts)", () => {
     };
     let resolveFetch!: (response: Response) => void;
     global.fetch = vi.fn().mockImplementation(
-      () => new Promise<Response>((resolve) => {
-        resolveFetch = resolve;
-      }),
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFetch = resolve;
+        }),
     );
 
     const first = refreshSession();
