@@ -61,25 +61,39 @@ function parseUserSession(data: {
 }
 
 /**
- * Triggers refresh of access token via HttpOnly refresh cookie.
- * On 200 OK, server updates access_token and refresh_token cookies (rotated).
+ * Coalesce concurrent refresh attempts in this browser context.
+ * Refresh-token rotation is single-use; parallel callers must share one request
+ * rather than race with the server's replay-detection policy.
  */
-export async function refreshSession(): Promise<UserSession | null> {
-  try {
-    const res = await fetch("/api/v1/auth/refresh", {
-      method: "POST",
-      headers: appendCsrfHeaders({ Accept: "application/json" }),
-      credentials: "include",
-    });
+let refreshSessionInFlight: Promise<UserSession | null> | null = null;
 
-    if (res.ok) {
-      const data = await res.json();
-      return parseUserSession(data);
+export function refreshSession(): Promise<UserSession | null> {
+  if (refreshSessionInFlight) return refreshSessionInFlight;
+
+  const refreshRequest = (async (): Promise<UserSession | null> => {
+    try {
+      const res = await fetch("/api/v1/auth/refresh", {
+        method: "POST",
+        headers: appendCsrfHeaders({ Accept: "application/json" }),
+        credentials: "include",
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        return parseUserSession(data);
+      }
+    } catch {
+      // Network error or server unreachable - return null (unauthenticated)
+    } finally {
+      if (refreshSessionInFlight === refreshRequest) {
+        refreshSessionInFlight = null;
+      }
     }
-  } catch {
-    // Network error or server unreachable - return null (unauthenticated)
-  }
-  return null;
+    return null;
+  })();
+
+  refreshSessionInFlight = refreshRequest;
+  return refreshRequest;
 }
 
 /**
