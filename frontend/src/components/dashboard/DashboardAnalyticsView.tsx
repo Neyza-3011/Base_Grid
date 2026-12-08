@@ -442,7 +442,10 @@ export function DashboardAnalyticsView({
             className="p-6 bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_8px_32px_0_rgba(0,0,0,0.37)]"
           >
             <div>
-              <h2\n                id="dashboard-client-distribution-title"\n                className="text-lg font-semibold text-white flex items-center gap-2"\n              >
+              <h2
+                id="dashboard-client-distribution-title"
+                className="text-lg font-semibold text-white flex items-center gap-2"
+              >
                 <Users className="h-5 w-5 text-indigo-400" /> Distribuzione per cliente
               </h2>
               <p className="text-xs text-white/50 mt-0.5">
@@ -450,7 +453,9 @@ export function DashboardAnalyticsView({
               </p>
             </div>
             {clientDistribution.length === 0 ? (
-              <p className="py-8 text-center text-sm text-white/50">\n                Nessun rapportino per questo periodo.\n              </p>
+              <p className="py-8 text-center text-sm text-white/50">
+                Nessun rapportino per questo periodo.
+              </p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
                 <div className="h-[220px] w-full relative">
@@ -467,7 +472,12 @@ export function DashboardAnalyticsView({
                         nameKey="name"
                       >
                         {clientDistribution.map((entry) => (
-                          <Cell\n                            key={entry.name}\n                            fill={entry.color}\n                            stroke="#090D16"\n                            strokeWidth={2}\n                          />
+                          <Cell
+                            key={entry.name}
+                            fill={entry.color}
+                            stroke="#090D16"
+                            strokeWidth={2}
+                          />
                         ))}
                       </Pie>
                       <Tooltip
@@ -483,14 +493,22 @@ export function DashboardAnalyticsView({
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     <span className="text-2xl font-bold text-white">{totalReports}</span>
-                    <span className="text-[10px] uppercase tracking-wider text-white/50">\n                      Rapportini\n                    </span>
+                    <span className="text-[10px] uppercase tracking-wider text-white/50">
+                      Rapportini
+                    </span>
                   </div>
                 </div>
                 <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
                   {clientDistribution.slice(0, 8).map((client) => (
-                    <div\n                      key={client.name}\n                      className="flex items-center justify-between gap-3 text-sm"\n                    >
+                    <div
+                      key={client.name}
+                      className="flex items-center justify-between gap-3 text-sm"
+                    >
                       <span className="flex min-w-0 items-center gap-2 text-white/80">
-                        <span\n                          className="h-2.5 w-2.5 shrink-0 rounded-full"\n                          style={{ backgroundColor: client.color }}\n                        />
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: client.color }}
+                        />
                         <span className="truncate">{client.name}</span>
                       </span>
                       <span className="shrink-0 font-semibold text-white">{client.value}</span>
