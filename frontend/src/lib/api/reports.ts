@@ -101,17 +101,29 @@ export function formatReportDateTime(
   time: string;
   dateTimeFormatted: string;
 } {
-  const dateStr = rawDate || new Date().toISOString().split("T")[0];
-  let formattedDate = dateStr;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    const [y, m, d] = dateStr.split("-");
-    formattedDate = `${d}/${m}/${y}`;
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDate ?? "");
+  const timeMatch = /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(rawTime ?? "");
+  if (!dateMatch || !timeMatch) {
+    throw new ReportsApiError("Risposta non valida dal server dei rapportini.", 502);
   }
-  const timeStr = rawTime || "10:00";
+
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
+  const parsedDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsedDate.getUTCFullYear() !== year ||
+    parsedDate.getUTCMonth() !== month - 1 ||
+    parsedDate.getUTCDate() !== day
+  ) {
+    throw new ReportsApiError("Risposta non valida dal server dei rapportini.", 502);
+  }
+
+  const formattedDate = `${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}`;
   return {
     date: formattedDate,
-    time: timeStr,
-    dateTimeFormatted: `${formattedDate} ${timeStr}`,
+    time: rawTime!,
+    dateTimeFormatted: `${formattedDate} ${rawTime!}`,
   };
 }
 
