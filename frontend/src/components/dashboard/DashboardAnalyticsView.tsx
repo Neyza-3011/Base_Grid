@@ -390,7 +390,8 @@ export function DashboardAnalyticsView({
                   <TrendingUp className="h-5 w-5 text-blue-400" /> Andamento rapportini
                 </h2>
                 <p className="text-xs text-white/50 mt-0.5">
-                  Numero di rapportini registrati per {timeRange === "quarter" ? "settimana" : "giorno"}
+                  Numero di rapportini registrati per{" "}
+                  {timeRange === "quarter" ? "settimana" : "giorno"}
                 </p>
               </div>
               <div
@@ -405,7 +406,9 @@ export function DashboardAnalyticsView({
                     <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} allowDecimals={false} />
                     <Tooltip
                       formatter={(value) => [Number(value), "Rapportini"]}
-                      labelFormatter={(label) => `${timeRange === "quarter" ? "Settimana dal" : "Data"} ${label}`}
+                      labelFormatter={(label) =>
+                        `${timeRange === "quarter" ? "Settimana dal" : "Data"} ${label}`
+                      }
                       contentStyle={{
                         backgroundColor: "#0F172A",
                         borderColor: "rgba(255,255,255,0.15)",
