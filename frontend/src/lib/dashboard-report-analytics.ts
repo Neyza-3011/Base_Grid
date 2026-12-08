@@ -92,9 +92,7 @@ export function buildDashboardReportAnalytics(
     .map((report) => ({ report, date: parseReportDate(report.date) }))
     .filter(
       (entry): entry is { report: Report; date: Date } =>
-        entry.date !== null &&
-        entry.date >= startDate &&
-        entry.date <= endDate,
+        entry.date !== null && entry.date >= startDate && entry.date <= endDate,
     );
 
   const filteredReports = parsedReports
