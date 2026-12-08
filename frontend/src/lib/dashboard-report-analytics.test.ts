@@ -40,10 +40,7 @@ describe("dashboard report analytics", () => {
       now,
     );
 
-    expect(result.filteredReports.map((item) => item.date)).toEqual([
-      "08/12/2026",
-      "10/11/2026",
-    ]);
+    expect(result.filteredReports.map((item) => item.date)).toEqual(["08/12/2026", "10/11/2026"]);
     expect(result.trendData).toHaveLength(30);
     expect(result.trendData[0].label).toBe("09/11");
     expect(result.trendData.at(-1)?.label).toBe("08/12");
@@ -56,10 +53,7 @@ describe("dashboard report analytics", () => {
       now,
     );
 
-    expect(result.filteredReports.map((item) => item.date)).toEqual([
-      "08/12/2026",
-      "01/12/2026",
-    ]);
+    expect(result.filteredReports.map((item) => item.date)).toEqual(["08/12/2026", "01/12/2026"]);
     expect(result.trendData[0].label).toBe("01/12");
     expect(result.trendData[0].oreLavoro).toBe(3);
     expect(result.trendData[0].oreViaggio).toBe(1.25);
@@ -73,10 +67,7 @@ describe("dashboard report analytics", () => {
       now,
     );
 
-    expect(result.filteredReports.map((item) => item.date)).toEqual([
-      "08/12/2026",
-      "01/10/2026",
-    ]);
+    expect(result.filteredReports.map((item) => item.date)).toEqual(["08/12/2026", "01/10/2026"]);
     expect(result.trendData[0].label).toBe("28/09");
     expect(result.trendData.at(-1)?.label).toBe("07/12");
     expect(result.trendData.find((point) => point.label === "07/12")?.rapportini).toBe(1);
