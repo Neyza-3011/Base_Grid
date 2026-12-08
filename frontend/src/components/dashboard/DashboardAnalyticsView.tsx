@@ -81,7 +81,10 @@ export function DashboardAnalyticsView({
     timeRange,
   );
   const totalReports = periodReports.length;
-  const totalWorkHours = periodReports.reduce((acc, report) => acc + (Number(report.work_hours) || 0), 0);
+  const totalWorkHours = periodReports.reduce(
+    (acc, report) => acc + (Number(report.work_hours) || 0),
+    0,
+  );
   const totalTravelHours = periodReports.reduce(
     (acc, report) => acc + (Number(report.travel_hours) || 0),
     0,
@@ -309,22 +312,40 @@ export function DashboardAnalyticsView({
               className="min-w-0 p-6 bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_8px_32px_0_rgba(0,0,0,0.37)]"
             >
               <div className="mb-4">
-                <h2 id="dashboard-hours-chart-title" className="text-lg font-semibold text-white flex items-center gap-2">
+                <h2
+                  id="dashboard-hours-chart-title"
+                  className="text-lg font-semibold text-white flex items-center gap-2"
+                >
                   <Clock className="h-5 w-5 text-cyan-400" /> Andamento delle ore
                 </h2>
                 <p className="text-xs text-white/50 mt-0.5">
                   Ore di lavoro e di viaggio per {timeRange === "quarter" ? "settimana" : "giorno"}
                 </p>
               </div>
-              <div className="h-[300px] w-full" role="img" aria-label="Grafico delle ore di lavoro e di viaggio nel periodo selezionato">
+              <div
+                className="h-[300px] w-full"
+                role="img"
+                aria-label="Grafico delle ore di lavoro e di viaggio nel periodo selezionato"
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={trendData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                    <XAxis dataKey="label" stroke="#94A3B8" fontSize={11} tickLine={false} minTickGap={12} />
+                    <XAxis
+                      dataKey="label"
+                      stroke="#94A3B8"
+                      fontSize={11}
+                      tickLine={false}
+                      minTickGap={12}
+                    />
                     <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} allowDecimals />
                     <Tooltip
-                      formatter={(value, name) => [`${Number(value).toLocaleString("it-IT", { maximumFractionDigits: 2 })} h`, name]}
-                      labelFormatter={(label) => `${timeRange === "quarter" ? "Settimana dal" : "Data"} ${label}`}
+                      formatter={(value, name) => [
+                        `${Number(value).toLocaleString("it-IT", { maximumFractionDigits: 2 })} h`,
+                        name,
+                      ]}
+                      labelFormatter={(label) =>
+                        `${timeRange === "quarter" ? "Settimana dal" : "Data"} ${label}`
+                      }
                       contentStyle={{
                         backgroundColor: "#0F172A",
                         borderColor: "rgba(255,255,255,0.15)",
@@ -333,8 +354,20 @@ export function DashboardAnalyticsView({
                       }}
                     />
                     <Legend wrapperStyle={{ color: "#CBD5E1", fontSize: "12px" }} />
-                    <Bar dataKey="oreLavoro" name="Lavoro" stackId="hours" fill="#06B6D4" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="oreViaggio" name="Viaggio" stackId="hours" fill="#6366F1" radius={[3, 3, 0, 0]} />
+                    <Bar
+                      dataKey="oreLavoro"
+                      name="Lavoro"
+                      stackId="hours"
+                      fill="#06B6D4"
+                      radius={[3, 3, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="oreViaggio"
+                      name="Viaggio"
+                      stackId="hours"
+                      fill="#6366F1"
+                      radius={[3, 3, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -350,14 +383,21 @@ export function DashboardAnalyticsView({
               className="min-w-0 p-6 bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_8px_32px_0_rgba(0,0,0,0.37)]"
             >
               <div className="mb-4">
-                <h2 id="dashboard-reports-chart-title" className="text-lg font-semibold text-white flex items-center gap-2">
+                <h2
+                  id="dashboard-reports-chart-title"
+                  className="text-lg font-semibold text-white flex items-center gap-2"
+                >
                   <TrendingUp className="h-5 w-5 text-blue-400" /> Andamento rapportini
                 </h2>
                 <p className="text-xs text-white/50 mt-0.5">
                   Numero di rapportini registrati per {timeRange === "quarter" ? "settimana" : "giorno"}
                 </p>
               </div>
-              <div className="h-[300px] w-full" role="img" aria-label="Grafico del numero di rapportini nel periodo selezionato">
+              <div
+                className="h-[300px] w-full"
+                role="img"
+                aria-label="Grafico del numero di rapportini nel periodo selezionato"
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trendData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
@@ -399,7 +439,7 @@ export function DashboardAnalyticsView({
             className="p-6 bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_8px_32px_0_rgba(0,0,0,0.37)]"
           >
             <div>
-              <h2 id="dashboard-client-distribution-title" className="text-lg font-semibold text-white flex items-center gap-2">
+              <h2\n                id="dashboard-client-distribution-title"\n                className="text-lg font-semibold text-white flex items-center gap-2"\n              >
                 <Users className="h-5 w-5 text-indigo-400" /> Distribuzione per cliente
               </h2>
               <p className="text-xs text-white/50 mt-0.5">
@@ -407,7 +447,7 @@ export function DashboardAnalyticsView({
               </p>
             </div>
             {clientDistribution.length === 0 ? (
-              <p className="py-8 text-center text-sm text-white/50">Nessun rapportino per questo periodo.</p>
+              <p className="py-8 text-center text-sm text-white/50">\n                Nessun rapportino per questo periodo.\n              </p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
                 <div className="h-[220px] w-full relative">
@@ -424,7 +464,7 @@ export function DashboardAnalyticsView({
                         nameKey="name"
                       >
                         {clientDistribution.map((entry) => (
-                          <Cell key={entry.name} fill={entry.color} stroke="#090D16" strokeWidth={2} />
+                          <Cell\n                            key={entry.name}\n                            fill={entry.color}\n                            stroke="#090D16"\n                            strokeWidth={2}\n                          />
                         ))}
                       </Pie>
                       <Tooltip
@@ -440,14 +480,14 @@ export function DashboardAnalyticsView({
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     <span className="text-2xl font-bold text-white">{totalReports}</span>
-                    <span className="text-[10px] uppercase tracking-wider text-white/50">Rapportini</span>
+                    <span className="text-[10px] uppercase tracking-wider text-white/50">\n                      Rapportini\n                    </span>
                   </div>
                 </div>
                 <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
                   {clientDistribution.slice(0, 8).map((client) => (
-                    <div key={client.name} className="flex items-center justify-between gap-3 text-sm">
+                    <div\n                      key={client.name}\n                      className="flex items-center justify-between gap-3 text-sm"\n                    >
                       <span className="flex min-w-0 items-center gap-2 text-white/80">
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: client.color }} />
+                        <span\n                          className="h-2.5 w-2.5 shrink-0 rounded-full"\n                          style={{ backgroundColor: client.color }}\n                        />
                         <span className="truncate">{client.name}</span>
                       </span>
                       <span className="shrink-0 font-semibold text-white">{client.value}</span>
