@@ -402,11 +402,13 @@ export function DashboardAnalyticsView({
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trendData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                    <XAxis dataKey="label"
+                    <XAxis
+                      dataKey="label"
                       stroke="#94A3B8"
                       fontSize={11}
                       tickLine={false}
-                      minTickGap={12} />
+                      minTickGap={12}
+                    />
                     <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} allowDecimals={false} />
                     <Tooltip
                       formatter={(value) => [Number(value), "Rapportini"]}
