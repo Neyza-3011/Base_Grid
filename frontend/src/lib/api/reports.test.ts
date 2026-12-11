@@ -137,23 +137,26 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
       { work_hours: "2", travel_hours: 0 },
       { work_hours: 2, travel_hours: undefined },
       { work_hours: 2, travel_hours: -1 },
-    ])("rejects malformed report hour totals instead of silently converting them to zero (%o)", (hours) => {
-      const serverDto = {
-        id: "rep-invalid-hours",
-        date: "2026-09-26",
-        time: "15:00",
-        status: "submitted" as const,
-        client: { name: "Cliente Test" },
-        technician: { full_name: "Tecnico Test" },
-        materials_used: [],
-        created_at: "2026-09-26T15:00:00.000Z",
-        ...hours,
-      };
+    ])(
+      "rejects malformed report hour totals instead of silently converting them to zero (%o)",
+      (hours) => {
+        const serverDto = {
+          id: "rep-invalid-hours",
+          date: "2026-09-26",
+          time: "15:00",
+          status: "submitted" as const,
+          client: { name: "Cliente Test" },
+          technician: { full_name: "Tecnico Test" },
+          materials_used: [],
+          created_at: "2026-09-26T15:00:00.000Z",
+          ...hours,
+        };
 
-      expect(() =>
-        mapDtoToReport(serverDto as unknown as Parameters<typeof mapDtoToReport>[0]),
-      ).toThrow(ReportsApiError);
-    });
+        expect(() =>
+          mapDtoToReport(serverDto as unknown as Parameters<typeof mapDtoToReport>[0]),
+        ).toThrow(ReportsApiError);
+      },
+    );
 
     it("preserves intervention_id when present in server DTO", () => {
       const serverDto = {
