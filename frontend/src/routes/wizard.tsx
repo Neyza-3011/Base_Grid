@@ -68,7 +68,11 @@ function Wizard() {
   useEffect(() => {
     fetchCustomers("", true)
       .then(setCustomers)
-      .catch(() => {});
+      .catch(() => {
+        toast.error(
+          "Impossibile caricare l'elenco dei clienti. Ricarica la pagina oppure inserisci i dati manualmente.",
+        );
+      });
   }, []);
 
   useEffect(() => {
