@@ -69,7 +69,9 @@ function Wizard() {
     fetchCustomers("", true)
       .then(setCustomers)
       .catch(() => {
-        toast.error("Impossibile caricare l'elenco dei clienti. Ricarica la pagina oppure inserisci i dati manualmente.");
+        toast.error(
+          "Impossibile caricare l'elenco dei clienti. Ricarica la pagina oppure inserisci i dati manualmente.",
+        );
       });
   }, []);
 
