@@ -201,21 +201,23 @@ export function DashboardAnalyticsView({
         <div className="p-12 text-center bg-slate-900/60 border border-white/10 rounded-2xl">
           <div className="text-white/60 text-sm">Caricamento dati dal database...</div>
         </div>
-      ) : reports.length === 0 ? (
-        /* Clean Empty State Requirement */
+      ) : totalReports === 0 ? (
+        /* Empty state reflects the selected period, not only the lifetime database total. */
         <div className="p-10 sm:p-14 text-center bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] flex flex-col items-center justify-center space-y-4 my-4">
           <div className="p-4 rounded-2xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shadow-inner">
             <FileText className="h-10 w-10" />
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-white max-w-lg leading-snug">
-            Benvenuto, compila il tuo primo rapportino per vedere le statistiche
+            {reports.length === 0
+              ? "Benvenuto, compila il tuo primo rapportino per vedere le statistiche"
+              : "Nessun rapportino nel periodo selezionato"}
           </h2>
           <p className="text-sm text-white/60 max-w-md leading-relaxed">
-            Il database aziendale non contiene ancora registrazioni. Non appena registrerai ore,
-            interventi e firme di cantiere, questa dashboard mostrerà in automatico i grafici di
-            rendimento e l'analisi analitica.
+            {reports.length === 0
+              ? "Il database aziendale non contiene ancora registrazioni. Non appena registrerai ore, interventi e firme di cantiere, questa dashboard mostrerà in automatico i grafici di rendimento e l'analisi analitica."
+              : "Esistono rapportini in altri periodi. Seleziona un intervallo temporale diverso per visualizzare le statistiche disponibili."}
           </p>
-          {canCreate && (
+          {canCreate && reports.length === 0 && (
             <button
               onClick={onNavigateToWizard}
               className="mt-2 h-11 px-6 bg-primary hover:bg-primary/90 text-white rounded-xl text-sm font-semibold transition-all active:scale-95 btn-glow flex items-center gap-2"
