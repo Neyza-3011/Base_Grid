@@ -110,6 +110,28 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
       },
     );
 
+    it.each([undefined, null, "", "not-a-timestamp"])(
+      "rejects a missing or invalid created_at timestamp instead of fabricating the current time (%s)",
+      (createdAt) => {
+        const serverDto = {
+          id: "rep-invalid-created-at",
+          date: "2026-09-26",
+          time: "15:00",
+          work_hours: 2,
+          travel_hours: 0,
+          status: "submitted" as const,
+          client: { name: "Cliente Test" },
+          technician: { full_name: "Tecnico Test" },
+          materials_used: [],
+          created_at: createdAt,
+        };
+
+        expect(() =>
+          mapDtoToReport(serverDto as unknown as Parameters<typeof mapDtoToReport>[0]),
+        ).toThrow(ReportsApiError);
+      },
+    );
+
     it("preserves intervention_id when present in server DTO", () => {
       const serverDto = {
         id: "rep-101",
