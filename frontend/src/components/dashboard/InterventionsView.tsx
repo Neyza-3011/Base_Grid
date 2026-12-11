@@ -367,7 +367,13 @@ export function InterventionsView({ currentUser, onCreateReport }: Interventions
           setSelectedIntervention((curr) => (curr?.id === fresh.id ? fresh : curr));
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) {
+          toast.error(
+            "Impossibile aggiornare i dettagli dell'intervento. I dati visualizzati potrebbero non essere aggiornati.",
+          );
+        }
+      });
     return () => {
       active = false;
     };
