@@ -139,7 +139,13 @@ export function mapDtoToReport(dto: ApiReportResponse): Report {
     (dto.status !== "draft" && dto.status !== "submitted" && dto.status !== "approved") ||
     typeof dto.created_at !== "string" ||
     dto.created_at.trim().length === 0 ||
-    !Number.isFinite(Date.parse(dto.created_at))
+    !Number.isFinite(Date.parse(dto.created_at)) ||
+    typeof dto.work_hours !== "number" ||
+    !Number.isFinite(dto.work_hours) ||
+    dto.work_hours < 0 ||
+    typeof dto.travel_hours !== "number" ||
+    !Number.isFinite(dto.travel_hours) ||
+    dto.travel_hours < 0
   ) {
     throw new ReportsApiError("Risposta non valida dal server dei rapportini.", 502);
   }
