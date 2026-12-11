@@ -40,7 +40,11 @@ describe("dashboard report analytics", () => {
       now,
     );
 
-    expect(result.filteredReports.map((item) => item.date)).toEqual(["08/12/2026", "10/11/2026"]);
+    expect(result.filteredReports.map((item) => item.date)).toEqual([
+      "08/12/2026",
+      "10/11/2026",
+      "09/11/2026",
+    ]);
     expect(result.trendData).toHaveLength(30);
     expect(result.trendData[0].label).toBe("09/11");
     expect(result.trendData.at(-1)?.label).toBe("08/12");
