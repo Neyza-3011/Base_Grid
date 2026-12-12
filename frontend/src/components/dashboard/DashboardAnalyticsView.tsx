@@ -31,7 +31,7 @@ import {
 } from "recharts";
 import { UserSession } from "@/lib/auth";
 import { getReports, Report } from "@/lib/reportsStorage";
-import { buildDashboardReportAnalytics } from "@/lib/dashboard-report-analytics";
+import { buildDashboardReportAnalytics, isApprovedReportStatus } from "@/lib/dashboard-report-analytics";
 
 type DashboardAnalyticsViewProps = {
   currentUser: UserSession;
@@ -89,7 +89,7 @@ export function DashboardAnalyticsView({
     (acc, report) => acc + (Number(report.travel_hours) || 0),
     0,
   );
-  const approvedCount = periodReports.filter((report) => report.status === "approved").length;
+  const approvedCount = periodReports.filter((report) => isApprovedReportStatus(report.status)).length;
   const approvalRate = totalReports > 0 ? ((approvedCount / totalReports) * 100).toFixed(1) : "0.0";
 
   const clientMap: Record<string, number> = {};
