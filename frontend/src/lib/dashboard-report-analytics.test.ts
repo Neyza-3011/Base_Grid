@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Report } from "@/lib/api/reports";
-import { buildDashboardReportAnalytics } from "./dashboard-report-analytics";
+import { buildDashboardReportAnalytics, isApprovedReportStatus } from "./dashboard-report-analytics";
 
 function report(
   date: string,
@@ -84,5 +84,15 @@ describe("dashboard report analytics", () => {
     expect(result.trendData.every((point) => point.oreLavoro === 0 && point.oreViaggio === 0)).toBe(
       true,
     );
+  });
+});
+
+describe("approved report status compatibility", () => {
+  it("recognizes canonical and legacy Italian approved statuses only", () => {
+    expect(isApprovedReportStatus("approved")).toBe(true);
+    expect(isApprovedReportStatus("Approvato")).toBe(true);
+    expect(isApprovedReportStatus("submitted")).toBe(false);
+    expect(isApprovedReportStatus("draft")).toBe(false);
+    expect(isApprovedReportStatus(null)).toBe(false);
   });
 });
