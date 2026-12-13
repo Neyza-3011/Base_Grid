@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Report } from "@/lib/api/reports";
-import { buildDashboardReportAnalytics, isApprovedReportStatus } from "./dashboard-report-analytics";
+import {
+  buildDashboardReportAnalytics,
+  isApprovedReportStatus,
+} from "./dashboard-report-analytics";
 
 function report(
   date: string,
