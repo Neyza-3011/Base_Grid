@@ -137,3 +137,8 @@ export function buildDashboardReportAnalytics(
     endDate,
   };
 }
+
+/** Supports canonical API status and the legacy Italian value still handled by the dashboard UI. */
+export function isApprovedReportStatus(status: unknown): boolean {
+  return status === "approved" || status === "Approvato";
+}
