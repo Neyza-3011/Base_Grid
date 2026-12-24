@@ -127,17 +127,18 @@ export class TeamService {
 
     let newUser: UserRecord;
     try {
-      companyId,
-      companyName,
-      inviterId,
-      email: normalizedEmail,
-      fullName: input.fullName,
-      role: input.role,
-      phoneNumber: input.phoneNumber,
-      passwordHash: hash,
-      salt,
-      tokenHash,
-      expiresAt,
+      const created = await this.db.createTeamMemberWithInvite({
+        companyId,
+        companyName,
+        inviterId,
+        email: normalizedEmail,
+        fullName: input.fullName,
+        role: input.role,
+        phoneNumber: input.phoneNumber,
+        passwordHash: hash,
+        salt,
+        tokenHash,
+        expiresAt,
       });
       newUser = created.user;
     } catch (error: unknown) {
