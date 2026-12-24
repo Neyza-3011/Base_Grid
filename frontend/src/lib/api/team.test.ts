@@ -66,7 +66,6 @@ describe("team member API path encoding", () => {
   });
 });
 
-
 describe("team invitation token encoding", () => {
   it("encodes reserved characters in the invite token query value", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
