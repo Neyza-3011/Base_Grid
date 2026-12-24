@@ -198,6 +198,20 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
   });
 
   describe("fetchReports & getReports (Server-Authoritative)", () => {
+    it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1])(
+      "rejects an invalid report limit before making a request (%s)",
+      async (limit) => {
+        global.fetch = vi.fn();
+
+        await expect(fetchReports(limit)).rejects.toMatchObject({
+          name: "ReportsApiError",
+          status: 400,
+          message: "Parametro limit non valido: usare un intero positivo.",
+        });
+        expect(global.fetch).not.toHaveBeenCalled();
+      },
+    );
+
     it("fetches reports from /api/v1/reports and returns mapped array", async () => {
       const mockReportsDto = [
         {

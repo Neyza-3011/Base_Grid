@@ -225,8 +225,13 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
  * Fetch all reports from the backend for the current authenticated tenant.
  */
 export async function fetchReports(limit: number = 1000): Promise<Report[]> {
+  if (!Number.isSafeInteger(limit) || limit < 1) {
+    throw new ReportsApiError("Parametro limit non valido: usare un intero positivo.", 400);
+  }
+
   try {
-    const res = await fetch(`/api/v1/reports?limit=${limit}`, {
+    const query = new URLSearchParams({ limit: String(limit) });
+    const res = await fetch(`/api/v1/reports?${query.toString()}`, {
       method: "GET",
       credentials: "include",
       headers: appendCsrfHeaders({ Accept: "application/json" }),
