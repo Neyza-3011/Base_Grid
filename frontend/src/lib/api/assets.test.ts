@@ -40,6 +40,16 @@ describe("fetchAssets limit validation", () => {
 });
 
 describe("fetchAssets filter validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    globalThis.fetch = vi.fn();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
   it("rejects search longer than the server's 255-character limit", async () => {
     await expect(fetchAssets({ search: "x".repeat(256) })).rejects.toMatchObject({
       name: "AssetsApiError",
