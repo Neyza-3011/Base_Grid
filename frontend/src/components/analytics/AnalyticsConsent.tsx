@@ -77,32 +77,32 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
             hidden={!showDetails}
             className="mt-3 space-y-3 rounded-lg border border-white/10 bg-white/[0.03] p-3"
           >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium">Cookie tecnici necessari</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-white/60">
-                    Essenziali per il funzionamento, l'autenticazione e la sicurezza.
-                  </p>
-                </div>
-                <span className="shrink-0 pt-0.5 text-[11px] text-white/60">Sempre attivi</span>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium">Cookie tecnici necessari</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-white/60">
+                  Essenziali per il funzionamento, l'autenticazione e la sicurezza.
+                </p>
               </div>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <label htmlFor="basegrid-analytics-consent" className="text-xs font-medium">
-                    Analytics facoltativi
-                  </label>
-                  <p className="mt-1 text-[11px] leading-relaxed text-white/60">
-                    Misurazione delle visite e degli eventi consentiti.
-                  </p>
-                </div>
-                <input
-                  id="basegrid-analytics-consent"
-                  type="checkbox"
-                  checked={analyticsEnabled}
-                  onChange={(event) => setAnalyticsEnabled(event.currentTarget.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
-                />
+              <span className="shrink-0 pt-0.5 text-[11px] text-white/60">Sempre attivi</span>
+            </div>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <label htmlFor="basegrid-analytics-consent" className="text-xs font-medium">
+                  Analytics facoltativi
+                </label>
+                <p className="mt-1 text-[11px] leading-relaxed text-white/60">
+                  Misurazione delle visite e degli eventi consentiti.
+                </p>
               </div>
+              <input
+              id="basegrid-analytics-consent"
+              type="checkbox"
+              checked={analyticsEnabled}
+              onChange={(event) => setAnalyticsEnabled(event.currentTarget.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+            />
+          </div>
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-1.5">
