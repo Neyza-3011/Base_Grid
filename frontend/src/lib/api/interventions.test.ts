@@ -272,4 +272,32 @@ describe("Frontend Interventions API Client (frontend/src/lib/api/interventions.
     expect(result.checks.length).toBe(2);
     expect(result.checks[1].missingDataReason).toContain("Firma del cliente non presente");
   });
+
+  it("encodes intervention IDs in path segments and hides internal details from 5xx errors", async () => {
+    const unusualId = "id/with?reserved#characters";
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: unusualId }),
+    } as Response);
+
+    await getInterventionById(unusualId);
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/v1/interventions/id%2Fwith%3Freserved%23characters",
+      expect.objectContaining({ method: "GET" }),
+    );
+
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({ detail: "postgres://internal-host/private-db" }),
+    } as Response);
+
+    await expect(getInterventions()).rejects.toMatchObject({
+      name: "InterventionsApiError",
+      status: 500,
+      message: "Errore interno del server.",
+    });
+  });
+
 });
