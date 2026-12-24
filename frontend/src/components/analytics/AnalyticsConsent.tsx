@@ -32,12 +32,11 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
 
   const chooseConsent = (analytics: boolean) => {
     setAnalyticsConsent(analytics);
-    const nextConsent = getStoredAnalyticsConsent() ?? {
-      version: 1 as const,
+    setConsent({
+      version: 1,
       analytics,
       updatedAt: new Date().toISOString(),
-    };
-    setConsent(nextConsent);
+    });
     setAnalyticsEnabled(analytics);
     setShowDetails(false);
     setShowBanner(false);

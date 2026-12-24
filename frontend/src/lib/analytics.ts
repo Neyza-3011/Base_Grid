@@ -16,7 +16,7 @@ declare global {
   }
 }
 
-let consentGrantedInMemory = false;
+let consentGrantedInMemory: boolean | null = null;
 let lastTrackedPageLocation: string | null = null;
 
 const CONSENT_DENIED = {
@@ -148,7 +148,12 @@ export function setAnalyticsConsent(analytics: boolean, persist = true): void {
         } satisfies AnalyticsConsentPreferences),
       );
     } catch {
-      // The choice applies in memory for this page session; failure remains fail-closed after reload.
+      // Keep the current session's explicit choice authoritative and try to remove stale consent.
+      try {
+        window.localStorage.removeItem(CONSENT_STORAGE_KEY);
+      } catch {
+        // If storage is unavailable, the in-memory decision still applies for this session.
+      }
     }
   }
 
@@ -183,7 +188,7 @@ export function setAnalyticsConsent(analytics: boolean, persist = true): void {
 
 export function trackAnalyticsPageView(pathname: string): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
-  if (!consentGrantedInMemory && getStoredAnalyticsConsent()?.analytics !== true) return;
+  if ((consentGrantedInMemory ?? getStoredAnalyticsConsent()?.analytics) !== true) return;
 
   const page = getAnalyticsPage(pathname);
   if (!page) return;
@@ -208,7 +213,7 @@ export function trackAnalyticsPageView(pathname: string): void {
 
 export function trackAnalyticsEvent(eventName: BaseGridAnalyticsEvent): void {
   if (typeof window === "undefined") return;
-  if (!consentGrantedInMemory && getStoredAnalyticsConsent()?.analytics !== true) return;
+  if ((consentGrantedInMemory ?? getStoredAnalyticsConsent()?.analytics) !== true) return;
   if (!window.dataLayer) return;
 
   // Event names are allow-listed; caller data/PII is intentionally not accepted.

@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { getAnalyticsPage, parseStoredAnalyticsConsent } from "./analytics";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  getAnalyticsPage,
+  parseStoredAnalyticsConsent,
+  setAnalyticsConsent,
+  trackAnalyticsEvent,
+  trackAnalyticsPageView,
+} from "./analytics";
 
 describe("analytics page allow-list", () => {
   it("maps only fixed, non-sensitive route paths to analytics labels", () => {
@@ -52,5 +58,58 @@ describe("stored analytics consent", () => {
     expect(
       parseStoredAnalyticsConsent(JSON.stringify({ version: 1, analytics: "yes", updatedAt: "x" })),
     ).toBeNull();
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("analytics consent persistence failures", () => {
+  it("keeps an explicit rejection effective when localStorage cannot overwrite stale accepted consent", () => {
+    const staleAcceptedConsent = JSON.stringify({
+      version: 1,
+      analytics: true,
+      updatedAt: "2026-12-01T12:00:00.000Z",
+    });
+    let storedConsent: string | null = staleAcceptedConsent;
+    const localStorage = {
+      getItem: vi.fn(() => storedConsent),
+      setItem: vi.fn(() => {
+        throw new Error("Storage unavailable");
+      }),
+      removeItem: vi.fn(() => {
+        storedConsent = null;
+      }),
+    };
+    const fakeWindow = {
+      localStorage,
+      location: { pathname: "/dashboard", origin: "https://basegrid.test" },
+      dataLayer: [] as unknown[],
+      gtag: vi.fn(),
+    };
+    const fakeDocument = {
+      cookie: "_ga=stale",
+      querySelector: vi.fn(() => null),
+      createElement: vi.fn(() => ({ async: false, src: "", dataset: {} })),
+      head: { appendChild: vi.fn() },
+    };
+
+    vi.stubGlobal("window", fakeWindow);
+    vi.stubGlobal("document", fakeDocument);
+
+    setAnalyticsConsent(false);
+    trackAnalyticsPageView("/dashboard");
+    trackAnalyticsEvent("login");
+
+    expect(fakeWindow.dataLayer).toEqual([]);
+    expect(localStorage.removeItem).toHaveBeenCalledWith("basegrid_analytics_consent");
+    expect(storedConsent).toBeNull();
+    expect(localStorage.getItem).not.toHaveBeenCalled();
+    expect(fakeWindow.gtag).toHaveBeenCalledWith(
+      "consent",
+      "update",
+      expect.objectContaining({ analytics_storage: "denied" }),
+    );
   });
 });
