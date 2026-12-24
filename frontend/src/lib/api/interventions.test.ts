@@ -350,3 +350,27 @@ describe("getInterventions query validation", () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 });
+
+
+describe("getInterventionScore identifier encoding", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("encodes reserved characters in the intervention score path", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ score: 100, readyForBilling: true, checks: [], missingMandatoryCount: 0 }),
+    } as Response);
+
+    await getInterventionScore("intervention/with?reserved");
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/v1/interventions/intervention%2Fwith%3Freserved/score",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
+  });
+});
