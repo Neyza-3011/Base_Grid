@@ -4,11 +4,12 @@
 
 **Overall status: `BLOCKED`.** Questa checklist documenta i prerequisiti per pubblicare BaseGrid; non è un'informativa legale e non certifica la conformità.
 
-Baseline repository verificata: `4dfb2d09a40b532a525472a8b2cd18da20604c14` (30 novembre 2026). Il contenuto del container Google Tag Manager configurato fuori dal repository, le impostazioni reali dei provider, l'identità del titolare e i contratti applicabili non sono verificati da questa checklist.
+Baseline repository verificata: `cfd6f7a575a2a9da1a57a734b07f22bd603607e1` (24 dicembre 2026, merge PR #341). La CI GitHub Actions sul commit main è stata avviata ma risulta ancora `IN_PROGRESS` al momento di questo aggiornamento; non viene dichiarata verde. Il contenuto del container Google Tag Manager configurato fuori dal repository, le impostazioni reali dei provider, l'identità del titolare e i contratti applicabili non sono verificati da questa checklist.
 
 ## Evidenze repository
 
 - `frontend/src/components/analytics/AnalyticsConsent.tsx` in `main` consente di rifiutare gli analytics facoltativi, salvare la preferenza o accettarli; il pannello include una scelta per gli analytics e descrive i cookie tecnici come sempre attivi. La verifica end-to-end del consenso resta distinta dalla presenza di queste opzioni UI.
+- La PR #341 ha compattato il banner e mantenuto le scelte di rifiuto, personalizzazione e accettazione. Questo intervento UX non completa il gate legale e non sostituisce le prove browser/network sul comportamento effettivo del consenso.
 - `frontend/src/components/landing/Sections.tsx` contiene link Privacy Policy, Cookie Policy e Termini di Servizio con `href="#"`.
 - `frontend/src/routes/__root.tsx` imposta già `<html lang="it">`; questa parte del requisito è presente nel codice, ma va mantenuta coerente con le lingue effettivamente offerte.
 - `frontend/src/lib/analytics.ts` usa il container `GTM-WG2JP3NB`, limita gli eventi a una allowlist di route e carica GTM soltanto dopo consenso esplicito. Queste verifiche del codice non dimostrano quali tag siano pubblicati nel container GTM né quali cookie o richieste siano effettivamente generati.
