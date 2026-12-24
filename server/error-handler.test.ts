@@ -85,5 +85,4 @@ describe("App Express Error Handler Integration", () => {
       consoleSpy.mockRestore();
     },
   );
-  });
 });
