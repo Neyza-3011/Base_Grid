@@ -42,6 +42,19 @@ describe("App Express Error Handler Integration", () => {
     consoleSpy.mockRestore();
   });
 
+  it("returns a generic message for malformed JSON without echoing the submitted body", async () => {
+    const secretPayload = "SENSITIVE_INVALID_JSON_SENTINEL";
+    const app = createApp();
+    const response = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Content-Type", "application/json")
+      .send(`{"password":"${secretPayload}"`);
+
+    expect(response.status).toBe(400);
+    expect(response.body.detail).toBe("Corpo JSON non valido.");
+    expect(response.text).not.toContain(secretPayload);
+  });
+
   it("returns expected client error messages without logging client-controlled content (400)", async () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     
