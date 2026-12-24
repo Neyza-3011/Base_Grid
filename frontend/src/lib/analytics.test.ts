@@ -61,7 +61,6 @@ describe("stored analytics consent", () => {
   });
 });
 
-
 afterEach(() => {
   vi.unstubAllGlobals();
 });
