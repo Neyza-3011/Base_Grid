@@ -339,5 +339,4 @@ describe("Server-Authoritative Auth Client (frontend/src/lib/auth.ts)", () => {
       await expect(fetchServerSession(false)).resolves.toBeNull();
     },
   );
-
 });
