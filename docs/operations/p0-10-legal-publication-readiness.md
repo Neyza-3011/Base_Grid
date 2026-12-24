@@ -8,7 +8,7 @@ Baseline repository verificata: `4dfb2d09a40b532a525472a8b2cd18da20604c14` (30 n
 
 ## Evidenze repository
 
-- `frontend/src/components/analytics/AnalyticsConsent.tsx` in `main` presenta soltanto la scelta analytics accettato/rifiutato.
+- `frontend/src/components/analytics/AnalyticsConsent.tsx` in `main` consente di rifiutare gli analytics facoltativi, salvare la preferenza o accettarli; il pannello include una scelta per gli analytics e descrive i cookie tecnici come sempre attivi. La verifica end-to-end del consenso resta distinta dalla presenza di queste opzioni UI.
 - `frontend/src/components/landing/Sections.tsx` contiene link Privacy Policy, Cookie Policy e Termini di Servizio con `href="#"`.
 - `frontend/src/routes/__root.tsx` imposta `<html lang="en">`, mentre il sito pubblico è prevalentemente in italiano.
 - `frontend/src/lib/analytics.ts` usa il container `GTM-WG2JP3NB`, limita gli eventi a una allowlist di route e carica GTM soltanto dopo consenso esplicito. Queste verifiche del codice non dimostrano quali tag siano pubblicati nel container GTM né quali cookie o richieste siano effettivamente generati.
