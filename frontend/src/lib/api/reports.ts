@@ -329,10 +329,7 @@ export async function deleteReport(reportId: string): Promise<boolean> {
 /**
  * Fetch the official PDF blob for a given report.
  */
-export async function fetchReportPdfBlob(
-  reportId: string,
-  signal?: AbortSignal,
-): Promise<Blob> {
+export async function fetchReportPdfBlob(reportId: string, signal?: AbortSignal): Promise<Blob> {
   try {
     const res = await fetch(`/api/v1/reports/${encodeURIComponent(reportId)}/pdf`, {
       method: "GET",
