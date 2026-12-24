@@ -16,6 +16,6 @@ describe("printPdfFrame", () => {
 
   it("does not throw when the preview frame has no content window", () => {
     expect(printPdfFrame(null)).toBe(false);
-    expect(printPdfFrame({ contentWindow: null } as HTMLIFrameElement)).toBe(false);
+    expect(printPdfFrame({ contentWindow: null } as unknown as HTMLIFrameElement)).toBe(false);
   });
 });
