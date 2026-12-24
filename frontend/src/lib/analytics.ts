@@ -148,7 +148,12 @@ export function setAnalyticsConsent(analytics: boolean, persist = true): void {
         } satisfies AnalyticsConsentPreferences),
       );
     } catch {
-      // The choice applies in memory for this page session; failure remains fail-closed after reload.
+      // Keep the current session's explicit choice authoritative and try to remove stale consent.
+      try {
+        window.localStorage.removeItem(CONSENT_STORAGE_KEY);
+      } catch {
+        // If storage is unavailable, the in-memory decision still applies for this session.
+      }
     }
   }
 
