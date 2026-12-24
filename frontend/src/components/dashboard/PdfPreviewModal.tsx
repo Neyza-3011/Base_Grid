@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { X, Printer, Download, FileText, ExternalLink } from "lucide-react";
-import { validatePdfBlob } from "./pdfBlobValidation";
+import { fetchReportPdfBlob } from "../../lib/api/reports";
 import { trapDialogTab } from "./pdfPreviewAccessibility";
 
 export function PdfPreviewModal({ reportId, onClose }: { reportId: string; onClose: () => void }) {
@@ -20,32 +20,16 @@ export function PdfPreviewModal({ reportId, onClose }: { reportId: string; onClo
   useEffect(() => {
     let currentUrl: string | null = null;
     let isMounted = true;
+    const controller = new AbortController();
 
     const fetchPdf = async () => {
       try {
-        const res = await fetch(`/api/v1/reports/${encodeURIComponent(reportId)}/pdf`, {
-          method: "GET",
-          credentials: "include",
-          headers: { Accept: "application/pdf" },
-        });
-        if (!res.ok) {
-          let message = "Errore generazione PDF";
-          try {
-            const body = await res.json();
-            if (typeof body?.detail === "string") message = body.detail;
-          } catch {
-            // The server may return a non-JSON error body.
-          }
-          throw new Error(message);
-        }
-
-        const blob = await res.blob();
-        await validatePdfBlob(blob);
+        const blob = await fetchReportPdfBlob(reportId, controller.signal);
         if (!isMounted) return;
         currentUrl = window.URL.createObjectURL(blob);
         setPdfUrl(currentUrl);
       } catch (err) {
-        if (!isMounted) return;
+        if (!isMounted || controller.signal.aborted) return;
         const error = err as Error;
         toast.error(error.message || "Errore generazione PDF");
         onCloseRef.current();
@@ -60,6 +44,7 @@ export function PdfPreviewModal({ reportId, onClose }: { reportId: string; onClo
 
     return () => {
       isMounted = false;
+      controller.abort();
       if (currentUrl) window.URL.revokeObjectURL(currentUrl);
     };
   }, [reportId]);
