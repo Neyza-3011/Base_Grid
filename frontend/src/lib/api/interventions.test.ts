@@ -352,7 +352,6 @@ describe("getInterventions query validation", () => {
   });
 });
 
-
 describe("getInterventionScore identifier encoding", () => {
   const originalFetch = globalThis.fetch;
 
@@ -364,7 +363,12 @@ describe("getInterventionScore identifier encoding", () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: async () => ({ score: 100, readyForBilling: true, checks: [], missingMandatoryCount: 0 }),
+      json: async () => ({
+        score: 100,
+        readyForBilling: true,
+        checks: [],
+        missingMandatoryCount: 0,
+      }),
     } as Response);
 
     await getInterventionScore("intervention/with?reserved");
