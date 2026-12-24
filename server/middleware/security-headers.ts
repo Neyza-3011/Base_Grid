@@ -45,7 +45,12 @@ export function createSecurityHeadersMiddleware(options?: SecurityHeadersOptions
 
     // API responses can contain tenant/customer data, signatures, or downloadable reports.
     // Prevent browser and intermediary caches from retaining authenticated API payloads.
-    if (req.originalUrl.startsWith("/api/")) {
+    const requestPath = req.path;
+    if (
+      req.originalUrl.startsWith("/api/") ||
+      requestPath === "/health" ||
+      requestPath === "/ready"
+    ) {
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("Pragma", "no-cache");
       res.setHeader("Expires", "0");
