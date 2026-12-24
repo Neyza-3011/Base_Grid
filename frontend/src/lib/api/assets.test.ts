@@ -90,7 +90,6 @@ describe("fetchAssets filter validation", () => {
   });
 });
 
-
 describe("fetchAssets query encoding", () => {
   const originalFetch = globalThis.fetch;
 
@@ -106,7 +105,12 @@ describe("fetchAssets query encoding", () => {
     } as Response);
 
     await expect(
-      fetchAssets({ search: "panel & inverter", customerId: "cust/one", activeOnly: false, limit: 10 }),
+      fetchAssets({
+        search: "panel & inverter",
+        customerId: "cust/one",
+        activeOnly: false,
+        limit: 10,
+      }),
     ).resolves.toEqual([]);
 
     expect(globalThis.fetch).toHaveBeenCalledWith(
