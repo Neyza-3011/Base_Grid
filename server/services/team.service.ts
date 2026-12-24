@@ -125,7 +125,8 @@ export class TeamService {
     // Expires in 7 days
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    const { user: newUser } = await this.db.createTeamMemberWithInvite({
+    let newUser: UserRecord;
+    try {
       companyId,
       companyName,
       inviterId,
@@ -137,7 +138,22 @@ export class TeamService {
       salt,
       tokenHash,
       expiresAt,
-    });
+      });
+      newUser = created.user;
+    } catch (error: unknown) {
+      const databaseError = error as { code?: unknown; constraint?: unknown; message?: unknown };
+      const isDuplicateEmailMessage =
+        databaseError.message === "Questa email è già registrata nel sistema.";
+      const isDuplicateEmailConstraint =
+        databaseError.code === "23505" &&
+        (databaseError.constraint === "uq_users_email" ||
+          databaseError.constraint === "users_email_key");
+
+      if (isDuplicateEmailMessage || isDuplicateEmailConstraint) {
+        throw new ConflictError("Questa email è già registrata nel sistema.");
+      }
+      throw error;
+    }
 
     return {
       member: this.toTeamMemberResponse(newUser),
