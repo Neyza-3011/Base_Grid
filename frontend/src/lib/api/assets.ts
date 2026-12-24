@@ -99,6 +99,13 @@ export interface FetchAssetsFilters {
 }
 
 export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]> {
+  if (
+    filters?.limit !== undefined &&
+    (!Number.isSafeInteger(filters.limit) || filters.limit < 1)
+  ) {
+    throw new AssetsApiError("Parametro limit non valido: usare un intero positivo.", 400);
+  }
+
   const query = new URLSearchParams();
   if (filters?.search) query.append("search", filters.search);
   if (filters?.customerId) query.append("customerId", filters.customerId);
@@ -106,7 +113,7 @@ export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]
   if (filters?.assetType) query.append("assetType", filters.assetType);
   if (filters?.status) query.append("status", filters.status);
   if (filters?.activeOnly !== undefined) query.append("activeOnly", String(filters.activeOnly));
-  if (filters?.limit) query.append("limit", String(filters.limit));
+  if (filters?.limit !== undefined) query.append("limit", String(filters.limit));
 
   const res = await fetch(`/api/v1/assets?${query.toString()}`, {
     method: "GET",
