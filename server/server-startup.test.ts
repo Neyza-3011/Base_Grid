@@ -47,15 +47,14 @@ describe("Production Startup Sequence", () => {
     });
   }, 30000);
 
-  it("Fails closed (exit code 1) in production when Redis is unreachable", async () => {
+  it("Fails closed in ai-studio when configured Redis is unreachable", async () => {
     await new Promise<void>((resolve, reject) => {
       const tsxBin = path.resolve(process.cwd(), "node_modules/.bin/tsx");
       const child = spawn(tsxBin, ["server.ts"], {
         env: {
           ...requiredEnv,
-          DATABASE_URL:
-            process.env.STARTUP_TEST_DATABASE_URL ||
-            "postgres://postgres:test-password@localhost:5432/basegrid_startup_test",
+          BASEGRID_RUNTIME_MODE: "ai-studio",
+          DATABASE_URL: "",
           REDIS_URL: "redis://127.0.0.1:56379",
           PORT: "10007",
           NITRO_PORT: "10017",
@@ -73,21 +72,21 @@ describe("Production Startup Sequence", () => {
       };
       const timeout = setTimeout(() => {
         child.kill("SIGKILL");
-        finish(new Error(`Redis-unreachable startup did not exit within 20 seconds. Output: ${output}`));
-      }, 20000);
+        finish(new Error(`Redis-unreachable ai-studio startup did not exit within 10 seconds. Output: ${output}`));
+      }, 10000);
 
       child.stderr?.on("data", (data) => { output += data; });
       child.stdout?.on("data", (data) => { output += data; });
       child.on("error", (error) => finish(error));
       child.on("exit", (code, signal) => {
-        if (code !== 1 || !output.includes("CRITICAL STARTUP ERROR")) {
-          finish(new Error(`Expected fail-closed Redis startup (exit 1 with CRITICAL STARTUP ERROR); got code=${code}, signal=${signal}. Output: ${output}`));
+        if (code !== 1 || !output.includes("CRITICAL STARTUP ERROR: AI Studio service initialization failed")) {
+          finish(new Error(`Expected fail-closed ai-studio Redis startup (exit 1 with critical initialization error); got code=${code}, signal=${signal}. Output: ${output}`));
           return;
         }
         finish();
       });
     });
-  }, 30000);
+  }, 15000);
 
   it("Successfully binds and starts when infrastructure and Nitro are ready", async () => {
     await new Promise<void>((resolve, reject) => {
@@ -95,9 +94,9 @@ describe("Production Startup Sequence", () => {
       const child = spawn(tsxBin, ["server.ts"], {
         env: {
           ...requiredEnv,
-          DATABASE_URL:
-            process.env.STARTUP_TEST_DATABASE_URL ||
-            "postgres://postgres:test-password@localhost:5432/basegrid_startup_test",
+          BASEGRID_RUNTIME_MODE: "ai-studio",
+          DATABASE_URL: "",
+          REDIS_URL: process.env.REDIS_URL || "redis://127.0.0.1:6379",
           PORT: "10008",
           NITRO_PORT: "10018",
         },
