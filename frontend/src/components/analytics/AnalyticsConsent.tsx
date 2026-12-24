@@ -72,11 +72,11 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
             consenso; puoi rifiutarli senza perdere funzionalità.
           </p>
 
-          {showDetails ? (
-            <div
-              id="basegrid-consent-details"
-              className="mt-3 space-y-3 rounded-lg border border-white/10 bg-white/[0.03] p-3"
-            >
+          <div
+            id="basegrid-consent-details"
+            hidden={!showDetails}
+            className="mt-3 space-y-3 rounded-lg border border-white/10 bg-white/[0.03] p-3"
+          >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium">Cookie tecnici necessari</p>
@@ -103,14 +103,13 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
                   className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
                 />
               </div>
-            </div>
-          ) : null}
+          </div>
 
           <div className="mt-3 grid grid-cols-3 gap-1.5">
             <button
               type="button"
               onClick={() => chooseConsent(false)}
-              className="min-h-9 rounded-lg border border-white/20 px-2 py-1.5 text-[11px] font-medium transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="min-h-9 rounded-lg border border-white/20 px-2 py-1.5 text-[10px] font-medium transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Rifiuta
             </button>
@@ -136,7 +135,7 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
             <button
               type="button"
               onClick={() => chooseConsent(true)}
-              className="min-h-9 rounded-lg border border-primary/50 bg-primary/15 px-2 py-1.5 text-[11px] font-medium transition hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="min-h-9 rounded-lg border border-primary/50 bg-primary/15 px-2 py-1.5 text-[10px] font-medium transition hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Accetta analytics
             </button>
