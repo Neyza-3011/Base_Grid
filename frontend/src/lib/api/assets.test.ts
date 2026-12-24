@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AssetsApiError, fetchAssets } from "./assets";
+import { fetchAssets } from "./assets";
 
 describe("fetchAssets limit validation", () => {
   const originalFetch = globalThis.fetch;
