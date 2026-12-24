@@ -334,6 +334,7 @@ export async function fetchReportPdfBlob(reportId: string): Promise<Blob> {
     const res = await fetch(`/api/v1/reports/${encodeURIComponent(reportId)}/pdf`, {
       method: "GET",
       credentials: "include",
+      headers: { Accept: "application/pdf" },
     });
 
     if (!res.ok) {
@@ -346,7 +347,17 @@ export async function fetchReportPdfBlob(reportId: string): Promise<Blob> {
       throw new ReportsApiError("Impossibile scaricare il PDF del rapportino.", res.status);
     }
 
-    return await res.blob();
+    const blob = await res.blob();
+    const contentType = blob.type.split(";")[0].trim().toLowerCase();
+    const hasPdfSignature = (await blob.slice(0, 5).text()) === "%PDF-";
+    if (
+      blob.size < 8 ||
+      (contentType !== "" && contentType !== "application/pdf") ||
+      !hasPdfSignature
+    ) {
+      throw new ReportsApiError("La risposta del server non contiene un documento PDF valido.", 502);
+    }
+    return blob;
   } catch (err: unknown) {
     if (err instanceof ReportsApiError) {
       throw err;
