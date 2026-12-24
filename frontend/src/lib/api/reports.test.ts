@@ -735,5 +735,32 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
         }),
       );
     });
+    it("rejects a successful HTML response instead of returning it as a PDF", async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        blob: async () => new Blob(["<!doctype html>error"], { type: "application/pdf" }),
+      });
+
+      await expect(fetchReportPdfBlob("rep-html")).rejects.toMatchObject({
+        name: "ReportsApiError",
+        status: 502,
+        message: "La risposta del server non contiene un documento PDF valido.",
+      });
+    });
+
+    it("rejects a successful response with a non-PDF content type", async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        blob: async () => new Blob(["%PDF-1.7 valid"], { type: "text/html" }),
+      });
+
+      await expect(fetchReportPdfBlob("rep-content-type")).rejects.toMatchObject({
+        name: "ReportsApiError",
+        status: 502,
+      });
+    });
+
   });
 });
