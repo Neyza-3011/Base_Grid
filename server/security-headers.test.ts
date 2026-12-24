@@ -25,6 +25,23 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
   });
 
   describe("Unit: Security Headers Middleware", () => {
+
+    it.each(["/health", "/ready"])(
+      "prevents caching dynamic probe response %s",
+      async (probePath) => {
+        const app = express();
+        app.use(createSecurityHeadersMiddleware({ isProduction: false }));
+        app.get(probePath, (_req, res) => res.json({ status: "probe" }));
+
+        const res = await request(app).get(probePath);
+
+        expect(res.status).toBe(200);
+        expect(res.headers["cache-control"]).toBe("no-store");
+        expect(res.headers["pragma"]).toBe("no-cache");
+        expect(res.headers["expires"]).toBe("0");
+      },
+    );
+
     it("sets baseline security headers in development environment without HSTS", async () => {
       const app = express();
       app.use(createSecurityHeadersMiddleware({ isProduction: false }));
