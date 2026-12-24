@@ -7,7 +7,10 @@ const requiredEnv = {
   ...process.env,
   NODE_ENV: "production",
   JWT_SECRET: "test-secret-at-least-32-chars-long-here",
-  DATABASE_URL: process.env.DATABASE_URL || "postgres://fake:fake@db.example.com:5432/fake?sslmode=require",
+  DATABASE_URL:
+    process.env.DATABASE_URL ||
+    process.env.MIGRATOR_TEST_DATABASE_URL ||
+    "postgres://fake:fake@db.example.com:5432/fake?sslmode=require",
   REDIS_URL: process.env.REDIS_URL || "redis://127.0.0.1:6379",
   FRONTEND_URL: "https://app.basegrid.io",
   CORS_ORIGINS: "https://app.basegrid.io",
