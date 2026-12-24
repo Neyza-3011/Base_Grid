@@ -73,10 +73,14 @@ describe("analytics consent persistence failures", () => {
       analytics: true,
       updatedAt: "2026-12-01T12:00:00.000Z",
     });
+    let storedConsent: string | null = staleAcceptedConsent;
     const localStorage = {
-      getItem: vi.fn(() => staleAcceptedConsent),
+      getItem: vi.fn(() => storedConsent),
       setItem: vi.fn(() => {
         throw new Error("Storage unavailable");
+      }),
+      removeItem: vi.fn(() => {
+        storedConsent = null;
       }),
     };
     const fakeWindow = {
@@ -100,6 +104,8 @@ describe("analytics consent persistence failures", () => {
     trackAnalyticsEvent("login");
 
     expect(fakeWindow.dataLayer).toEqual([]);
+    expect(localStorage.removeItem).toHaveBeenCalledWith("basegrid_analytics_consent");
+    expect(storedConsent).toBeNull();
     expect(localStorage.getItem).not.toHaveBeenCalled();
     expect(fakeWindow.gtag).toHaveBeenCalledWith(
       "consent",
