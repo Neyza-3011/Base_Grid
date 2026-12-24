@@ -70,7 +70,7 @@ describe("Production Startup Sequence", () => {
   }, 15000);
 
   it("Successfully binds and starts when infrastructure and Nitro are ready", async () => {
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       const tsxBin = path.resolve(process.cwd(), "node_modules/.bin/tsx");
       const child = spawn(tsxBin, ["server.ts"], {
         env: { ...requiredEnv, PORT: "10008", NITRO_PORT: "10018" },
