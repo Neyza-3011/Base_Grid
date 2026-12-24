@@ -300,3 +300,53 @@ describe("Frontend Interventions API Client (frontend/src/lib/api/interventions.
     });
   });
 });
+
+describe("getInterventions query validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects invalid limits before making a request (%s)",
+    async (limit) => {
+      globalThis.fetch = vi.fn();
+      await expect(getInterventions({ limit })).rejects.toMatchObject({
+        name: "InterventionsApiError",
+        status: 400,
+        message: "Parametro limit non valido: usare un intero positivo.",
+      });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("omits a missing limit and caps valid limits at the server maximum", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [], totalCount: 0 }),
+    } as Response);
+
+    await getInterventions({ limit: 500 });
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/v1/interventions?limit=100",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
+  });
+
+  it("rejects overlong search and cursor filters before making a request", async () => {
+    globalThis.fetch = vi.fn();
+
+    await expect(getInterventions({ search: "x".repeat(256) })).rejects.toMatchObject({
+      name: "InterventionsApiError",
+      status: 400,
+    });
+    await expect(getInterventions({ cursor: "x".repeat(513) })).rejects.toMatchObject({
+      name: "InterventionsApiError",
+      status: 400,
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+});
