@@ -59,7 +59,9 @@ function parseUserSession(data: unknown): UserSession {
     ) ||
     typeof record.role !== "string" ||
     !VALID_USER_ROLES.includes(record.role as UserRole) ||
-    (record.platformRole !== undefined && record.platformRole !== null && record.platformRole !== "ceo") ||
+    (record.platformRole !== undefined &&
+      record.platformRole !== null &&
+      record.platformRole !== "ceo") ||
     (record.provider !== undefined && typeof record.provider !== "string") ||
     (record.emailConfirmed !== undefined && typeof record.emailConfirmed !== "boolean") ||
     (record.phoneNumber !== undefined && typeof record.phoneNumber !== "string")
