@@ -34,12 +34,12 @@ export function formatLocalDateISO(date: Date): string {
 
 function normalizeReportDate(value: string): string {
   let normalized = value;
-  if (/^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(value)) {
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) {
     const [day, month, year] = value.split("/");
-    normalized = `${year}-${month}-${day}`;
+    normalized = year + "-" + month + "-" + day;
   }
 
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(normalized);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalized);
   if (!match) {
     throw new Error("Data rapportino non valida. Usa YYYY-MM-DD oppure DD/MM/YYYY.");
   }
@@ -63,11 +63,11 @@ function normalizeReportDate(value: string): string {
 }
 
 function normalizeReportTime(value: string): string {
-  const match = /^(\\d{1,2}):(\\d{2})$/.exec(value);
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value);
   if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) {
     throw new Error("Ora rapportino non valida. Usa HH:mm nel formato 00:00–23:59.");
   }
-  return `${match[1].padStart(2, "0")}:${match[2]}`;
+  return match[1].padStart(2, "0") + ":" + match[2];
 }
 
 export interface AddReportInput {
