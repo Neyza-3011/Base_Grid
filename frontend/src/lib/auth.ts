@@ -34,29 +34,52 @@ if (typeof window !== "undefined") {
 }
 
 // Helper to parse backend user JSON into UserSession type
-function parseUserSession(data: {
-  id: string;
-  email: string;
-  fullName: string;
-  role: string;
-  platformRole?: "ceo" | null;
-  companyId: string;
-  companyName: string;
-  provider?: string;
-  emailConfirmed?: boolean;
-  phoneNumber?: string;
-}): UserSession {
+const VALID_USER_ROLES: readonly UserRole[] = [
+  "superadmin",
+  "owner",
+  "admin",
+  "responsabile_tecnico",
+  "dispatcher",
+  "technician",
+  "amministrazione",
+  "commerciale",
+  "cliente",
+];
+
+function parseUserSession(data: unknown): UserSession {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Risposta sessione utente non valida.");
+  }
+
+  const record = data as Record<string, unknown>;
+  const requiredStringFields = ["id", "email", "fullName", "companyId", "companyName"] as const;
+  if (
+    requiredStringFields.some(
+      (field) => typeof record[field] !== "string" || (record[field] as string).trim().length === 0,
+    ) ||
+    typeof record.role !== "string" ||
+    !VALID_USER_ROLES.includes(record.role as UserRole) ||
+    (record.platformRole !== undefined &&
+      record.platformRole !== null &&
+      record.platformRole !== "ceo") ||
+    (record.provider !== undefined && typeof record.provider !== "string") ||
+    (record.emailConfirmed !== undefined && typeof record.emailConfirmed !== "boolean") ||
+    (record.phoneNumber !== undefined && typeof record.phoneNumber !== "string")
+  ) {
+    throw new Error("Risposta sessione utente non valida.");
+  }
+
   return {
-    id: data.id,
-    email: data.email,
-    fullName: data.fullName,
-    role: data.role as UserRole,
-    ...(data.platformRole === "ceo" ? { platformRole: "ceo" as const } : {}),
-    companyId: data.companyId,
-    companyName: data.companyName,
-    provider: data.provider || "local",
-    emailConfirmed: Boolean(data.emailConfirmed),
-    ...(typeof data.phoneNumber === "string" ? { phoneNumber: data.phoneNumber } : {}),
+    id: record.id as string,
+    email: record.email as string,
+    fullName: record.fullName as string,
+    role: record.role as UserRole,
+    ...(record.platformRole === "ceo" ? { platformRole: "ceo" as const } : {}),
+    companyId: record.companyId as string,
+    companyName: record.companyName as string,
+    provider: (record.provider as string | undefined) || "local",
+    emailConfirmed: (record.emailConfirmed as boolean | undefined) ?? false,
+    ...(typeof record.phoneNumber === "string" ? { phoneNumber: record.phoneNumber } : {}),
   };
 }
 
