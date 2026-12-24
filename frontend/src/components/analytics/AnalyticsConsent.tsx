@@ -59,14 +59,9 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
           aria-describedby="basegrid-consent-description"
           className="fixed bottom-3 left-3 right-3 z-[80] mx-auto max-w-md rounded-xl border border-white/15 bg-[#111827]/95 p-3 text-white shadow-2xl backdrop-blur-xl sm:bottom-4 sm:left-auto sm:right-4"
         >
-          <div className="flex items-start justify-between gap-3">
-            <h2 id="basegrid-consent-title" className="text-sm font-semibold">
-              Cookie e privacy
-            </h2>
-            <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-white/60">
-              La tua scelta
-            </span>
-          </div>
+          <h2 id="basegrid-consent-title" className="text-sm font-semibold">
+            Cookie e privacy
+          </h2>
           <p id="basegrid-consent-description" className="mt-1.5 text-xs leading-relaxed text-white/70">
             Usiamo cookie tecnici necessari. Analytics facoltativi si attivano solo con il tuo
             consenso; puoi rifiutarli senza perdere funzionalità.
@@ -117,7 +112,7 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
               <button
                 type="button"
                 onClick={() => chooseConsent(analyticsEnabled)}
-                className="min-h-9 rounded-lg border border-white/20 px-2 py-1.5 text-[11px] font-medium transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="min-h-9 rounded-lg border border-white/20 px-2 py-1.5 text-[10px] font-medium transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Salva scelta
               </button>
@@ -135,7 +130,7 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
             <button
               type="button"
               onClick={() => chooseConsent(true)}
-              className="min-h-9 rounded-lg border border-primary/50 bg-primary/15 px-2 py-1.5 text-[10px] font-medium transition hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="min-h-9 rounded-lg border border-white/20 px-2 py-1.5 text-[10px] font-medium transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Accetta analytics
             </button>
