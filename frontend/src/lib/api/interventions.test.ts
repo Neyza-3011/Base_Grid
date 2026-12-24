@@ -5,6 +5,7 @@ import {
   createIntervention,
   updateIntervention,
   transitionInterventionStatus,
+  getInterventionScore,
   InterventionsApiError,
 } from "./interventions";
 
