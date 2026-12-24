@@ -41,3 +41,27 @@ describe("customer and location search validation", () => {
     expect(globalThis.fetch).toHaveBeenCalledOnce();
   });
 });
+
+
+describe("customer API identifier encoding", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("encodes reserved characters in a customer ID path segment", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: "customer/with?reserved", displayName: "Cliente", isActive: true }),
+    } as Response);
+
+    await fetchCustomer("customer/with?reserved");
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/v1/customers/customer%2Fwith%3Freserved",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
+  });
+});
