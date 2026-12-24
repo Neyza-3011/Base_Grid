@@ -64,5 +64,25 @@ describe("App Express Error Handler Integration", () => {
     );
     
     consoleSpy.mockRestore();
+
+  it.each(["200", "302", "700", "not-a-status"])(
+    "normalizes invalid error status %s to a safe 500 response",
+    async (rawStatus) => {
+      const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      authRouter.get("/test-trigger-invalid-status", (req, _res, next) => {
+        const err: any = new Error("INTERNAL_STATUS_TEST");
+        err.status = rawStatus === "not-a-status" ? rawStatus : Number(rawStatus);
+        next(err);
+      });
+
+      const app = createApp();
+      const response = await request(app).get("/api/v1/auth/test-trigger-invalid-status");
+
+      expect(response.status).toBe(500);
+      expect(response.body.detail).toBe("Errore interno del server.");
+      expect(response.text).not.toContain("INTERNAL_STATUS_TEST");
+      consoleSpy.mockRestore();
+    },
+  );
   });
 });
