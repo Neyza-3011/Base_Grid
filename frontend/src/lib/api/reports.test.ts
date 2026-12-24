@@ -799,7 +799,6 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
   });
 });
 
-
 describe("fetchReportPdfBlob report ID encoding", () => {
   afterEach(() => {
     vi.restoreAllMocks();
