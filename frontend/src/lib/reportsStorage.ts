@@ -32,6 +32,14 @@ export function formatLocalDateISO(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function normalizeReportHours(value: unknown, fieldLabel: string): number {
+  const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 24) {
+    throw new Error(`${fieldLabel} non valide: inserisci un numero compreso tra 0 e 24.`);
+  }
+  return parsed;
+}
+
 function normalizeReportDate(value: string): string {
   let normalized = value;
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) {
@@ -105,6 +113,8 @@ export async function addReport(input: AddReportInput): Promise<Report> {
     throw new Error("Stato rapportino non valido per la creazione. Usa draft oppure submitted.");
   }
 
+  const workHours = normalizeReportHours(input.hours, "Ore di lavoro");
+  const travelHours = normalizeReportHours(input.travelHours ?? 0, "Ore di viaggio");
   const now = new Date();
 
   // Format date as YYYY-MM-DD for backend API. Never silently replace a
@@ -125,8 +135,8 @@ export async function addReport(input: AddReportInput): Promise<Report> {
     client_city: input.clientCity?.trim() || undefined,
     customer_id: input.customerId,
     location_id: input.locationId,
-    work_hours: Number(input.hours) || 0,
-    travel_hours: Number(input.travelHours) || 0,
+    work_hours: workHours,
+    travel_hours: travelHours,
     date: dateYYYYMMDD,
     time: timeHHmm,
     status: input.status === "draft" ? "draft" : "submitted",
@@ -150,14 +160,16 @@ export async function updateDraftReport(
   reportId: string,
   input: AddReportInput & { date: string; time: string },
 ): Promise<Report> {
+  const workHours = normalizeReportHours(input.hours, "Ore di lavoro");
+  const travelHours = normalizeReportHours(input.travelHours ?? 0, "Ore di viaggio");
   const dateYYYYMMDD = normalizeReportDate(input.date);
   const timeHHmm = normalizeReportTime(input.time);
   const payload: UpdateDraftReportPayload = {
     client_name: input.clientName.trim(),
     client_address: input.clientAddress?.trim() || "",
     client_city: input.clientCity?.trim() || "",
-    work_hours: Number(input.hours),
-    travel_hours: Number(input.travelHours ?? 0),
+    work_hours: workHours,
+    travel_hours: travelHours,
     date: dateYYYYMMDD,
     time: timeHHmm,
     notes: input.notes?.trim() || "",
