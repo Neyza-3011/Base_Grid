@@ -110,7 +110,10 @@ export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]
       (value) => value !== undefined && value.length > 100,
     )
   ) {
-    throw new AssetsApiError("Gli identificativi dei filtri non possono superare 100 caratteri.", 400);
+    throw new AssetsApiError(
+      "Gli identificativi dei filtri non possono superare 100 caratteri.",
+      400,
+    );
   }
 
   const query = new URLSearchParams();
