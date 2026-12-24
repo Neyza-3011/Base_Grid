@@ -8,7 +8,8 @@ import {
 
 export function AnalyticsConsent({ pathname }: { pathname: string }) {
   const [consent, setConsent] = useState<AnalyticsConsent>(null);
-  const [showPreferences, setShowPreferences] = useState(false);
+  const [showBanner, setShowBanner] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
 
   useEffect(() => {
@@ -19,7 +20,7 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
       setAnalyticsEnabled(storedConsent.analytics);
     } else {
       // No saved choice means optional analytics remains disabled and the banner is shown.
-      setShowPreferences(true);
+      setShowBanner(true);
     }
   }, []);
 
@@ -38,54 +39,58 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
     };
     setConsent(nextConsent);
     setAnalyticsEnabled(analytics);
-    setShowPreferences(false);
+    setShowDetails(false);
+    setShowBanner(false);
   };
 
   const openPreferences = () => {
     setAnalyticsEnabled(consent?.analytics ?? false);
-    setShowPreferences(true);
+    setShowDetails(true);
+    setShowBanner(true);
   };
 
   return (
     <>
-      {showPreferences ? (
+      {showBanner ? (
         <aside
           role="dialog"
           aria-modal="false"
           aria-labelledby="basegrid-consent-title"
           aria-describedby="basegrid-consent-description"
-          className="fixed bottom-4 left-4 right-4 z-[80] mx-auto max-w-xl rounded-2xl border border-white/15 bg-[#111827] p-4 text-white shadow-2xl sm:left-auto sm:right-5 sm:p-5"
+          className="fixed bottom-3 left-3 right-3 z-[80] mx-auto max-w-md rounded-xl border border-white/15 bg-[#111827]/95 p-3 text-white shadow-2xl backdrop-blur-xl sm:bottom-4 sm:left-auto sm:right-4"
         >
           <h2 id="basegrid-consent-title" className="text-sm font-semibold">
-            Preferenze cookie e privacy
+            Cookie e privacy
           </h2>
           <p
             id="basegrid-consent-description"
-            className="mt-2 text-sm leading-relaxed text-white/75"
+            className="mt-1.5 text-xs leading-relaxed text-white/70"
           >
-            I cookie tecnici necessari al funzionamento e alla sicurezza restano attivi. Gli
-            strumenti di analisi facoltativi, incluso Google Tag Manager, si attivano solo se
-            abiliti Analytics. Puoi rifiutarli senza perdere l'accesso al servizio e modificare la
-            scelta in qualsiasi momento.
+            Usiamo cookie tecnici necessari. Analytics facoltativi si attivano solo con il tuo
+            consenso; puoi rifiutarli senza perdere funzionalità.
           </p>
 
-          <div className="mt-4 rounded-lg border border-white/10 p-3">
-            <div className="flex items-start justify-between gap-4">
+          <div
+            id="basegrid-consent-details"
+            hidden={!showDetails}
+            className="mt-3 space-y-3 rounded-lg border border-white/10 bg-white/[0.03] p-3"
+          >
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-medium">Cookie tecnici necessari</p>
-                <p className="mt-1 text-xs leading-relaxed text-white/60">
-                  Necessari per funzionalità essenziali, autenticazione e sicurezza.
+                <p className="text-xs font-medium">Cookie tecnici necessari</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-white/60">
+                  Essenziali per il funzionamento, l'autenticazione e la sicurezza.
                 </p>
               </div>
-              <span className="shrink-0 text-xs font-medium text-white/60">Sempre attivi</span>
+              <span className="shrink-0 pt-0.5 text-[11px] text-white/60">Sempre attivi</span>
             </div>
-            <div className="mt-3 flex items-start justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <label htmlFor="basegrid-analytics-consent" className="text-sm font-medium">
+                <label htmlFor="basegrid-analytics-consent" className="text-xs font-medium">
                   Analytics facoltativi
                 </label>
-                <p className="mt-1 text-xs leading-relaxed text-white/60">
-                  Misurazione delle visite e degli eventi di utilizzo consentiti.
+                <p className="mt-1 text-[11px] leading-relaxed text-white/60">
+                  Misurazione delle visite e degli eventi consentiti.
                 </p>
               </div>
               <input
@@ -93,32 +98,44 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
                 type="checkbox"
                 checked={analyticsEnabled}
                 onChange={(event) => setAnalyticsEnabled(event.currentTarget.checked)}
-                className="mt-1 h-4 w-4 accent-primary"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
               />
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <div className="mt-3 grid grid-cols-3 gap-1.5">
             <button
               type="button"
               onClick={() => chooseConsent(false)}
-              className="min-h-10 rounded-lg border border-white/20 px-4 text-sm font-medium hover:bg-white/5"
+              className="min-h-9 rounded-lg border border-white/20 px-2 py-1.5 text-[10px] font-medium transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              Rifiuta facoltativi
+              Rifiuta
             </button>
-            <button
-              type="button"
-              onClick={() => chooseConsent(analyticsEnabled)}
-              className="min-h-10 rounded-lg border border-white/20 px-4 text-sm font-medium hover:bg-white/5"
-            >
-              Salva preferenze
-            </button>
+            {showDetails ? (
+              <button
+                type="button"
+                onClick={() => chooseConsent(analyticsEnabled)}
+                className="min-h-9 rounded-lg border border-white/20 px-2 py-1.5 text-[10px] font-medium transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                Salva scelta
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-expanded={showDetails}
+                aria-controls="basegrid-consent-details"
+                onClick={() => setShowDetails(true)}
+                className="min-h-9 rounded-lg border border-white/20 px-2 py-1.5 text-[11px] font-medium transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                Personalizza
+              </button>
+            )}
             <button
               type="button"
               onClick={() => chooseConsent(true)}
-              className="min-h-10 rounded-lg border border-white/20 px-4 text-sm font-medium hover:bg-white/5"
+              className="min-h-9 rounded-lg border border-white/20 px-2 py-1.5 text-[10px] font-medium transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              Accetta tutti
+              Accetta analytics
             </button>
           </div>
         </aside>
@@ -126,7 +143,7 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
         <button
           type="button"
           onClick={openPreferences}
-          className="fixed bottom-3 left-3 z-[70] rounded-full border border-white/15 bg-[#111827]/90 px-3 py-2 text-xs text-white/75 shadow-lg hover:text-white"
+          className="fixed bottom-3 left-3 z-[70] rounded-full border border-white/15 bg-[#111827]/90 px-3 py-2 text-xs text-white/75 shadow-lg backdrop-blur hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label="Apri preferenze cookie e privacy"
         >
           Preferenze privacy

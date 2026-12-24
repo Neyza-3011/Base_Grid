@@ -8,11 +8,11 @@ Baseline repository verificata: `4dfb2d09a40b532a525472a8b2cd18da20604c14` (30 n
 
 ## Evidenze repository
 
-- `frontend/src/components/analytics/AnalyticsConsent.tsx` in `main` presenta soltanto la scelta analytics accettato/rifiutato.
+- `frontend/src/components/analytics/AnalyticsConsent.tsx` in `main` consente di rifiutare gli analytics facoltativi, salvare la preferenza o accettarli; il pannello include una scelta per gli analytics e descrive i cookie tecnici come sempre attivi. La verifica end-to-end del consenso resta distinta dalla presenza di queste opzioni UI.
 - `frontend/src/components/landing/Sections.tsx` contiene link Privacy Policy, Cookie Policy e Termini di Servizio con `href="#"`.
-- `frontend/src/routes/__root.tsx` imposta `<html lang="en">`, mentre il sito pubblico è prevalentemente in italiano.
+- `frontend/src/routes/__root.tsx` imposta già `<html lang="it">`; questa parte del requisito è presente nel codice, ma va mantenuta coerente con le lingue effettivamente offerte.
 - `frontend/src/lib/analytics.ts` usa il container `GTM-WG2JP3NB`, limita gli eventi a una allowlist di route e carica GTM soltanto dopo consenso esplicito. Queste verifiche del codice non dimostrano quali tag siano pubblicati nel container GTM né quali cookie o richieste siano effettivamente generati.
-- La PR #295 propone preferenze analytics più granulari, ma non è ancora parte di `main` e non completa da sola le informative.
+- La PR #295 sulle preferenze analytics è già stata integrata in `main`; la presenza di controlli UI non completa le informative e non dimostra che i tag del container GTM live rispettino il consenso.
 - La configurazione live di Google Analytics/GTM, i cookie reali e i flussi di dati dei provider restano `UNVERIFIED`.
 
 ## Dati necessari dal soggetto che offrirà BaseGrid
