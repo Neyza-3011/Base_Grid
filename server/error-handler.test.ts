@@ -77,7 +77,7 @@ describe("App Express Error Handler Integration", () => {
     async (rawStatus) => {
       const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       const app = createApp();
-      const response = await request(app).get("/api/v1/auth/test-trigger-invalid-status");
+      const response = await request(app).get(`/api/v1/auth/test-trigger-invalid-status?status=${rawStatus}`);
 
       expect(response.status).toBe(500);
       expect(response.body.detail).toBe("Errore interno del server.");
