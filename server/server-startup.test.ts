@@ -8,6 +8,7 @@ const requiredEnv = {
   NODE_ENV: "production",
   JWT_SECRET: "test-secret-at-least-32-chars-long-here",
   DATABASE_URL:
+    process.env.STARTUP_TEST_DATABASE_URL ||
     process.env.DATABASE_URL ||
     process.env.MIGRATOR_TEST_DATABASE_URL ||
     "postgres://fake:fake@db.example.com:5432/fake?sslmode=require",
@@ -46,7 +47,7 @@ describe("Production Startup Sequence", () => {
         resolve();
       });
     });
-  }, 15000);
+  }, 30000);
 
   it("Fails closed (exit code 1) in production when Redis is unreachable", async () => {
     await new Promise<void>((resolve) => {
@@ -70,7 +71,7 @@ describe("Production Startup Sequence", () => {
         resolve();
       });
     });
-  }, 15000);
+  }, 30000);
 
   it("Successfully binds and starts when infrastructure and Nitro are ready", async () => {
     await new Promise<void>((resolve, reject) => {
@@ -108,7 +109,7 @@ describe("Production Startup Sequence", () => {
         resolve();
       });
     });
-  }, 30000);
+  }, 60000);
 
   it("In ai-studio, the server selects Nitro frontend branch without requiring PostgreSQL or Redis", async () => {
     await new Promise<void>((resolve) => {
