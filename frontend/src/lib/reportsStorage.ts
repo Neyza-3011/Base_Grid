@@ -33,7 +33,12 @@ export function formatLocalDateISO(date: Date): string {
 }
 
 function normalizeReportHours(value: unknown, fieldLabel: string): number {
-  const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+  const parsed =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : NaN;
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > 24) {
     throw new Error(`${fieldLabel} non valide: inserisci un numero compreso tra 0 e 24.`);
   }
