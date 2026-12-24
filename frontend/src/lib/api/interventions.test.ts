@@ -299,5 +299,4 @@ describe("Frontend Interventions API Client (frontend/src/lib/api/interventions.
       message: "Errore interno del server.",
     });
   });
-
 });
