@@ -48,7 +48,7 @@ describe("Production Startup Sequence", () => {
   }, 30000);
 
   it("Fails closed (exit code 1) in production when Redis is unreachable", async () => {
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       const tsxBin = path.resolve(process.cwd(), "node_modules/.bin/tsx");
       const child = spawn(tsxBin, ["server.ts"], {
         env: {
@@ -63,13 +63,28 @@ describe("Production Startup Sequence", () => {
       });
 
       let output = "";
+      let settled = false;
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        if (error) reject(error);
+        else resolve();
+      };
+      const timeout = setTimeout(() => {
+        child.kill("SIGKILL");
+        finish(new Error(`Redis-unreachable startup did not exit within 20 seconds. Output: ${output}`));
+      }, 20000);
+
       child.stderr?.on("data", (data) => { output += data; });
       child.stdout?.on("data", (data) => { output += data; });
-
-      child.on("exit", (code) => {
-        expect(code).toBe(1);
-        expect(output).toContain("CRITICAL STARTUP ERROR");
-        resolve();
+      child.on("error", (error) => finish(error));
+      child.on("exit", (code, signal) => {
+        if (code !== 1 || !output.includes("CRITICAL STARTUP ERROR")) {
+          finish(new Error(`Expected fail-closed Redis startup (exit 1 with CRITICAL STARTUP ERROR); got code=${code}, signal=${signal}. Output: ${output}`));
+          return;
+        }
+        finish();
       });
     });
   }, 30000);
