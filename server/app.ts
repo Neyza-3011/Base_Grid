@@ -115,7 +115,14 @@ export function createApp(): Express {
 
   // Centralized safe error handler (never leaks stack traces, SQL, or internal secrets)
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err?.statusCode || err?.status || (typeof err === "number" ? err : 500);
+    const candidateStatus = err?.statusCode ?? err?.status ?? (typeof err === "number" ? err : 500);
+    const status =
+      typeof candidateStatus === "number" &&
+      Number.isInteger(candidateStatus) &&
+      candidateStatus >= 400 &&
+      candidateStatus <= 599
+        ? candidateStatus
+        : 500;
     
     // Log the error safely (never log err.message or stack trace for 5xx to prevent leakage of credentials/SQL)
     if (status >= 500) {
