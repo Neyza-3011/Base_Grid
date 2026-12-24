@@ -136,9 +136,14 @@ export function createApp(): Express {
     
     // Only return the exact error message to the client for expected HTTP errors (status < 500)
     // For 500 Internal Server Errors, always mask the underlying cause to prevent leakage.
-    const safeMessage = status < 500 
-      ? (err.message || "Richiesta non valida.") 
-      : "Errore interno del server.";
+    const safeMessage =
+      status >= 500
+        ? "Errore interno del server."
+        : err?.type === "entity.parse.failed"
+          ? "Corpo JSON non valido."
+          : err?.type === "entity.too.large"
+            ? "Payload troppo grande."
+            : err?.message || "Richiesta non valida.";
 
     res.status(status).json({ detail: safeMessage });
   });
