@@ -38,3 +38,44 @@ describe("fetchAssets limit validation", () => {
     );
   });
 });
+
+describe("fetchAssets filter validation", () => {
+  it("rejects search longer than the server's 255-character limit", async () => {
+    await expect(fetchAssets({ search: "x".repeat(256) })).rejects.toMatchObject({
+      name: "AssetsApiError",
+      status: 400,
+      message: "Il filtro di ricerca non può superare 255 caratteri.",
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(["customerId", "locationId"])(
+    "rejects an overlong %s before making a request",
+    async (filterName) => {
+      const filters = { [filterName]: "x".repeat(101) };
+      await expect(fetchAssets(filters)).rejects.toMatchObject({
+        name: "AssetsApiError",
+        status: 400,
+        message: "Gli identificativi dei filtri non possono superare 100 caratteri.",
+      });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("accepts filters at the backend's length limits", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+
+    await expect(
+      fetchAssets({
+        search: "x".repeat(255),
+        customerId: "c".repeat(100),
+        locationId: "l".repeat(100),
+      }),
+    ).resolves.toEqual([]);
+    expect(globalThis.fetch).toHaveBeenCalledOnce();
+  });
+});
