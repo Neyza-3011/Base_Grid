@@ -52,7 +52,7 @@ describe("fetchAssets filter validation", () => {
   it.each(["customerId", "locationId"])(
     "rejects an overlong %s before making a request",
     async (filterName) => {
-      const filters = { [filterName]: "x".repeat(101) };
+      const filters = { [filterName]: "x".repeat(101) } as Parameters<typeof fetchAssets>[0];
       await expect(fetchAssets(filters)).rejects.toMatchObject({
         name: "AssetsApiError",
         status: 400,
