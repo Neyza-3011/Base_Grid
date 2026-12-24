@@ -142,7 +142,9 @@ export class TeamService {
       });
       newUser = created.user;
     } catch (error: unknown) {
-      const databaseError = error as { code?: unknown; constraint?: unknown; message?: unknown };
+      const databaseError = (
+        error && typeof error === "object" ? error : {}
+      ) as { code?: unknown; constraint?: unknown; message?: unknown };
       const isDuplicateEmailMessage =
         databaseError.message === "Questa email è già registrata nel sistema.";
       const isDuplicateEmailConstraint =
