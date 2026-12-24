@@ -1,6 +1,4 @@
-export function printPdfFrame(
-  frame: Pick<HTMLIFrameElement, "contentWindow"> | null,
-): boolean {
+export function printPdfFrame(frame: Pick<HTMLIFrameElement, "contentWindow"> | null): boolean {
   const printWindow = frame?.contentWindow;
   if (!printWindow) return false;
 
