@@ -42,7 +42,6 @@ describe("customer and location search validation", () => {
   });
 });
 
-
 describe("customer API identifier encoding", () => {
   const originalFetch = globalThis.fetch;
 
@@ -54,7 +53,11 @@ describe("customer API identifier encoding", () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: async () => ({ id: "customer/with?reserved", displayName: "Cliente", isActive: true }),
+      json: async () => ({
+        id: "customer/with?reserved",
+        displayName: "Cliente",
+        isActive: true,
+      }),
     } as Response);
 
     await fetchCustomer("customer/with?reserved");
