@@ -159,6 +159,32 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
 export async function getInterventions(
   params?: GetInterventionsParams,
 ): Promise<PaginatedInterventionsResponse> {
+  const boundedFilters: Array<[string, string | undefined, number]> = [
+    ["search", params?.search, 255],
+    ["technicianId", params?.technicianId, 100],
+    ["customerId", params?.customerId, 100],
+    ["locationId", params?.locationId, 100],
+    ["assetId", params?.assetId, 100],
+    ["cursor", params?.cursor, 512],
+    ["scheduledStartFrom", params?.scheduledStartFrom, 40],
+    ["scheduledStartTo", params?.scheduledStartTo, 40],
+  ];
+  const oversizedFilter = boundedFilters.find(
+    ([, value, max]) => value !== undefined && value.length > max,
+  );
+  if (oversizedFilter) {
+    throw new InterventionsApiError(
+      `Il filtro ${oversizedFilter[0]} supera la lunghezza massima consentita.`,
+      400,
+    );
+  }
+  if (
+    params?.limit !== undefined &&
+    (!Number.isSafeInteger(params.limit) || params.limit < 1)
+  ) {
+    throw new InterventionsApiError("Parametro limit non valido: usare un intero positivo.", 400);
+  }
+
   const query = new URLSearchParams();
   if (params?.search) query.set("search", params.search);
   if (params?.status) query.set("status", params.status);
@@ -169,7 +195,7 @@ export async function getInterventions(
   if (params?.assetId) query.set("assetId", params.assetId);
   if (params?.scheduledStartFrom) query.set("scheduledStartFrom", params.scheduledStartFrom);
   if (params?.scheduledStartTo) query.set("scheduledStartTo", params.scheduledStartTo);
-  if (params?.limit) query.set("limit", String(params.limit));
+  if (params?.limit !== undefined) query.set("limit", String(Math.min(params.limit, 100)));
   if (params?.cursor) query.set("cursor", params.cursor);
 
   const qs = query.toString();
