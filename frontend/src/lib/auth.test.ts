@@ -301,4 +301,19 @@ describe("Server-Authoritative Auth Client (frontend/src/lib/auth.ts)", () => {
     expect(secondSession).toEqual(firstSession);
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    { id: "usr-1", email: "user@company.it", fullName: "User", role: "ceo", companyId: "cmp-1", companyName: "Company" },
+    { email: "user@company.it", fullName: "User", role: "admin", companyId: "cmp-1", companyName: "Company" },
+    { id: "usr-1", email: "user@company.it", fullName: "User", role: "admin", companyId: "cmp-1", companyName: "Company", emailConfirmed: "false" },
+  ])("rejects malformed server session payloads instead of treating them as authenticated", async (payload) => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => payload,
+    } as Response);
+
+    await expect(fetchServerSession(false)).resolves.toBeNull();
+  });
+
 });
