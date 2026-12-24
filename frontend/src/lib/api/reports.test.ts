@@ -761,6 +761,5 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
         status: 502,
       });
     });
-
   });
 });
