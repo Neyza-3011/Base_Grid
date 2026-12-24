@@ -62,7 +62,10 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
           <h2 id="basegrid-consent-title" className="text-sm font-semibold">
             Cookie e privacy
           </h2>
-          <p id="basegrid-consent-description" className="mt-1.5 text-xs leading-relaxed text-white/70">
+          <p
+            id="basegrid-consent-description"
+            className="mt-1.5 text-xs leading-relaxed text-white/70"
+          >
             Usiamo cookie tecnici necessari. Analytics facoltativi si attivano solo con il tuo
             consenso; puoi rifiutarli senza perdere funzionalità.
           </p>
