@@ -102,6 +102,16 @@ export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]
   if (filters?.limit !== undefined && (!Number.isSafeInteger(filters.limit) || filters.limit < 1)) {
     throw new AssetsApiError("Parametro limit non valido: usare un intero positivo.", 400);
   }
+  if (filters?.search !== undefined && filters.search.length > 255) {
+    throw new AssetsApiError("Il filtro di ricerca non può superare 255 caratteri.", 400);
+  }
+  if (
+    [filters?.customerId, filters?.locationId].some(
+      (value) => value !== undefined && value.length > 100,
+    )
+  ) {
+    throw new AssetsApiError("Gli identificativi dei filtri non possono superare 100 caratteri.", 400);
+  }
 
   const query = new URLSearchParams();
   if (filters?.search) query.append("search", filters.search);
