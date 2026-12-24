@@ -355,7 +355,10 @@ export async function fetchReportPdfBlob(reportId: string): Promise<Blob> {
       (contentType !== "" && contentType !== "application/pdf") ||
       !hasPdfSignature
     ) {
-      throw new ReportsApiError("La risposta del server non contiene un documento PDF valido.", 502);
+      throw new ReportsApiError(
+        "La risposta del server non contiene un documento PDF valido.",
+        502,
+      );
     }
     return blob;
   } catch (err: unknown) {
