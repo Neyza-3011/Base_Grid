@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { formatLocalDateISO, updateDraftReport } from "./reportsStorage";
+import { addReport, formatLocalDateISO, updateDraftReport } from "./reportsStorage";
 
 describe("formatLocalDateISO", () => {
   it("formats the local calendar date without converting through UTC", () => {
@@ -83,6 +83,47 @@ describe("updateDraftReport date and time validation", () => {
       "/api/v1/reports/rep-draft",
       expect.objectContaining({ body: expect.stringContaining('"time":"09:05"') }),
     );
+    fetchSpy.mockRestore();
+  });
+});
+
+describe("report work and travel hour validation", () => {
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, -0.1, 24.1])(
+    "rejects invalid work hours %s before creating a report",
+    async (hours) => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      await expect(addReport({ clientName: "Cliente Test", hours })).rejects.toThrow(
+        /Ore di lavoro non valide/i,
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    },
+  );
+
+  it.each([Number.NaN, Number.NEGATIVE_INFINITY, -1, 24.01])(
+    "rejects invalid travel hours %s before creating a report",
+    async (travelHours) => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      await expect(
+        addReport({ clientName: "Cliente Test", hours: 2, travelHours }),
+      ).rejects.toThrow(/Ore di viaggio non valide/i);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    },
+  );
+
+  it("rejects invalid hours while updating a draft before making an API request", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await expect(
+      updateDraftReport("rep-draft", {
+        clientName: "Cliente Test",
+        hours: -1,
+        travelHours: 2,
+        date: "2026-06-05",
+        time: "10:00",
+      }),
+    ).rejects.toThrow(/Ore di lavoro non valide/i);
+    expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
 });
