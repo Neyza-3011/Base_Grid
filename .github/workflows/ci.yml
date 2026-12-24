@@ -80,7 +80,14 @@ jobs:
           PGPASSWORD: test-password
         run: createdb --host=127.0.0.1 --port=5432 --username=postgres basegrid_startup_test
 
+      - name: Prepare isolated startup test database schema
+        env:
+          DATABASE_URL: postgres://postgres:test-password@localhost:5432/basegrid_startup_test
+        run: npm run migrate
+
       - name: Run Vitest test suite
+        env:
+          STARTUP_TEST_DATABASE_URL: postgres://postgres:test-password@localhost:5432/basegrid_startup_test
         run: npm test
 
       - name: Run build
