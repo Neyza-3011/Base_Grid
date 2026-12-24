@@ -20,26 +20,48 @@ afterEach(() => {
 });
 
 describe("team member API path encoding", () => {
-  it.each([
-    ["update", updateTeamMember, "PUT", "/api/v1/users/team/member%2Fwith%3Freserved"],
-    ["activate", activateTeamMember, "POST", "/api/v1/users/team/member%2Fwith%3Freserved/activate"],
-    ["deactivate", deactivateTeamMember, "POST", "/api/v1/users/team/member%2Fwith%3Freserved/deactivate"],
-  ])("encodes reserved characters in %s member IDs", async (_name, operation, method, url) => {
+  it("encodes reserved characters when updating a member", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => member,
     } as Response);
 
-    if (operation === updateTeamMember) {
-      await updateTeamMember(member.id, { fullName: "Test Member" });
-    } else {
-      await operation(member.id);
-    }
+    await updateTeamMember(member.id, { fullName: "Test Member" });
 
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      url,
-      expect.objectContaining({ method, credentials: "include" }),
+      "/api/v1/users/team/member%2Fwith%3Freserved",
+      expect.objectContaining({ method: "PUT", credentials: "include" }),
+    );
+  });
+
+  it("encodes reserved characters when activating a member", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => member,
+    } as Response);
+
+    await activateTeamMember(member.id);
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/v1/users/team/member%2Fwith%3Freserved/activate",
+      expect.objectContaining({ method: "POST", credentials: "include" }),
+    );
+  });
+
+  it("encodes reserved characters when deactivating a member", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => member,
+    } as Response);
+
+    await deactivateTeamMember(member.id);
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/v1/users/team/member%2Fwith%3Freserved/deactivate",
+      expect.objectContaining({ method: "POST", credentials: "include" }),
     );
   });
 });
