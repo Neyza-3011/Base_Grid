@@ -146,6 +146,10 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
     // Non-JSON response
   }
 
+  if (res.status >= 500) {
+    errorMessage = "Errore interno del server.";
+  }
+
   throw new InterventionsApiError(errorMessage, res.status);
 }
 
@@ -184,7 +188,7 @@ export async function getInterventions(
  * Fetch a single intervention by ID
  */
 export async function getInterventionById(id: string): Promise<Intervention> {
-  const res = await fetch(`/api/v1/interventions/${id}`, {
+  const res = await fetch(`/api/v1/interventions/${encodeURIComponent(id)}`, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
@@ -220,7 +224,7 @@ export async function updateIntervention(
 ): Promise<Intervention> {
   const headers = appendCsrfHeaders({ "Content-Type": "application/json" });
 
-  const res = await fetch(`/api/v1/interventions/${id}`, {
+  const res = await fetch(`/api/v1/interventions/${encodeURIComponent(id)}`, {
     method: "PUT",
     headers,
     credentials: "include",
@@ -239,7 +243,7 @@ export async function transitionInterventionStatus(
 ): Promise<Intervention> {
   const headers = appendCsrfHeaders({ "Content-Type": "application/json" });
 
-  const res = await fetch(`/api/v1/interventions/${id}/transition`, {
+  const res = await fetch(`/api/v1/interventions/${encodeURIComponent(id)}/transition`, {
     method: "POST",
     headers,
     credentials: "include",
@@ -253,7 +257,7 @@ export async function transitionInterventionStatus(
  * Fetch Job Complete Score and billing readiness checks for a single intervention
  */
 export async function getInterventionScore(id: string): Promise<JobCompleteScoreResult> {
-  const res = await fetch(`/api/v1/interventions/${id}/score`, {
+  const res = await fetch(`/api/v1/interventions/${encodeURIComponent(id)}/score`, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
