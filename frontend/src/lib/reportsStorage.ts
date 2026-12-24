@@ -32,6 +32,44 @@ export function formatLocalDateISO(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function normalizeReportDate(value: string): string {
+  let normalized = value;
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) {
+    const [day, month, year] = value.split("/");
+    normalized = year + "-" + month + "-" + day;
+  }
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalized);
+  if (!match) {
+    throw new Error("Data rapportino non valida. Usa YYYY-MM-DD oppure DD/MM/YYYY.");
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1900 || year > 2100) {
+    throw new Error("Data rapportino fuori intervallo. Usa una data tra il 1900 e il 2100.");
+  }
+
+  const parsedDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsedDate.getUTCFullYear() !== year ||
+    parsedDate.getUTCMonth() !== month - 1 ||
+    parsedDate.getUTCDate() !== day
+  ) {
+    throw new Error("Data rapportino inesistente nel calendario.");
+  }
+  return normalized;
+}
+
+function normalizeReportTime(value: string): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value);
+  if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) {
+    throw new Error("Ora rapportino non valida. Usa HH:mm nel formato 00:00–23:59.");
+  }
+  return match[1].padStart(2, "0") + ":" + match[2];
+}
+
 export interface AddReportInput {
   clientName: string;
   clientAddress?: string;
@@ -71,41 +109,15 @@ export async function addReport(input: AddReportInput): Promise<Report> {
 
   // Format date as YYYY-MM-DD for backend API. Never silently replace a
   // malformed user-supplied date with today's date in an official field report.
-  let dateYYYYMMDD = formatLocalDateISO(now);
-  if (input.date !== undefined && input.date !== "") {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(input.date)) {
-      dateYYYYMMDD = input.date;
-    } else if (/^\d{2}\/\d{2}\/\d{4}$/.test(input.date)) {
-      const [d, m, y] = input.date.split("/");
-      dateYYYYMMDD = `${y}-${m}-${d}`;
-    } else {
-      throw new Error("Data rapportino non valida. Usa YYYY-MM-DD oppure DD/MM/YYYY.");
-    }
+  const dateYYYYMMDD =
+    input.date !== undefined && input.date !== ""
+      ? normalizeReportDate(input.date)
+      : formatLocalDateISO(now);
 
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateYYYYMMDD);
-    if (!match) {
-      throw new Error("Data rapportino non valida. Usa YYYY-MM-DD oppure DD/MM/YYYY.");
-    }
-    const [, year, month, day] = match;
-    const parsedDate = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
-    if (
-      parsedDate.getUTCFullYear() !== Number(year) ||
-      parsedDate.getUTCMonth() !== Number(month) - 1 ||
-      parsedDate.getUTCDate() !== Number(day)
-    ) {
-      throw new Error("Data rapportino inesistente nel calendario.");
-    }
-  }
-
-  // Format time as HH:mm and reject malformed/out-of-range supplied values.
-  let timeHHmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  if (input.time !== undefined && input.time !== "") {
-    const match = /^(\d{1,2}):(\d{2})$/.exec(input.time);
-    if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) {
-      throw new Error("Ora rapportino non valida. Usa HH:mm nel formato 00:00–23:59.");
-    }
-    timeHHmm = `${match[1].padStart(2, "0")}:${match[2]}`;
-  }
+  const timeHHmm =
+    input.time !== undefined && input.time !== ""
+      ? normalizeReportTime(input.time)
+      : `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
   const payload: CreateReportPayload = {
     client_name: input.clientName.trim(),
@@ -138,11 +150,8 @@ export async function updateDraftReport(
   reportId: string,
   input: AddReportInput & { date: string; time: string },
 ): Promise<Report> {
-  let dateYYYYMMDD = input.date;
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(input.date)) {
-    const [day, month, year] = input.date.split("/");
-    dateYYYYMMDD = `${year}-${month}-${day}`;
-  }
+  const dateYYYYMMDD = normalizeReportDate(input.date);
+  const timeHHmm = normalizeReportTime(input.time);
   const payload: UpdateDraftReportPayload = {
     client_name: input.clientName.trim(),
     client_address: input.clientAddress?.trim() || "",
@@ -150,7 +159,7 @@ export async function updateDraftReport(
     work_hours: Number(input.hours),
     travel_hours: Number(input.travelHours ?? 0),
     date: dateYYYYMMDD,
-    time: input.time,
+    time: timeHHmm,
     notes: input.notes?.trim() || "",
     materials_status: input.materialsStatus || "unverified",
     materials_used: Array.isArray(input.materials) ? input.materials : [],
