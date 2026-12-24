@@ -81,15 +81,27 @@ describe("Production Startup Sequence", () => {
       child.stdout?.on("data", (data) => { output += data; });
 
       const checkInterval = setInterval(() => {
-        if (output.includes("Nitro frontend is ready.") || output.includes("Infrastructure (PostgreSQL and Redis) verified successfully.")) {
+        if (output.includes("Nitro frontend is ready.")) {
           clearInterval(checkInterval);
+          clearTimeout(readinessTimeout);
           child.kill("SIGKILL");
           resolve();
         }
       }, 250);
 
-      child.on("exit", (code) => {
+      const readinessTimeout = setTimeout(() => {
         clearInterval(checkInterval);
+        child.kill("SIGKILL");
+        reject(new Error(`Nitro frontend did not become ready within 20 seconds. Output: ${output}`));
+      }, 20000);
+
+      child.on("exit", () => {
+        clearInterval(checkInterval);
+        clearTimeout(readinessTimeout);
+        if (!output.includes("Nitro frontend is ready.")) {
+          reject(new Error(`Server exited before Nitro became ready. Output: ${output}`));
+          return;
+        }
         resolve();
       });
     });
