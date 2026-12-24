@@ -96,13 +96,13 @@ export function AnalyticsConsent({ pathname }: { pathname: string }) {
                 </p>
               </div>
               <input
-              id="basegrid-analytics-consent"
-              type="checkbox"
-              checked={analyticsEnabled}
-              onChange={(event) => setAnalyticsEnabled(event.currentTarget.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
-            />
-          </div>
+                id="basegrid-analytics-consent"
+                type="checkbox"
+                checked={analyticsEnabled}
+                onChange={(event) => setAnalyticsEnabled(event.currentTarget.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+              />
+            </div>
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-1.5">
