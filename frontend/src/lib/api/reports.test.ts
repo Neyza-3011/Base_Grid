@@ -735,6 +735,41 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
         }),
       );
     });
+    it("passes the AbortSignal to the PDF request", async () => {
+      const controller = new AbortController();
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        blob: async () => new Blob(["%PDF-1.4 mock content"], { type: "application/pdf" }),
+      });
+
+      await fetchReportPdfBlob("rep-abort-signal", controller.signal);
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        "/api/v1/reports/rep-abort-signal/pdf",
+        expect.objectContaining({ signal: controller.signal }),
+      );
+    });
+
+    it("preserves AbortError when a PDF request is cancelled", async () => {
+      const controller = new AbortController();
+      global.fetch = vi.fn(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener(
+              "abort",
+              () => reject(new DOMException("The operation was aborted.", "AbortError")),
+              { once: true },
+            );
+          }),
+      );
+
+      const request = fetchReportPdfBlob("rep-cancelled", controller.signal);
+      controller.abort();
+
+      await expect(request).rejects.toMatchObject({ name: "AbortError" });
+    });
+
     it("rejects a successful HTML response instead of returning it as a PDF", async () => {
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,

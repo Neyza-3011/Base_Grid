@@ -329,12 +329,13 @@ export async function deleteReport(reportId: string): Promise<boolean> {
 /**
  * Fetch the official PDF blob for a given report.
  */
-export async function fetchReportPdfBlob(reportId: string): Promise<Blob> {
+export async function fetchReportPdfBlob(reportId: string, signal?: AbortSignal): Promise<Blob> {
   try {
     const res = await fetch(`/api/v1/reports/${encodeURIComponent(reportId)}/pdf`, {
       method: "GET",
       credentials: "include",
       headers: { Accept: "application/pdf" },
+      signal,
     });
 
     if (!res.ok) {
@@ -362,7 +363,7 @@ export async function fetchReportPdfBlob(reportId: string): Promise<Blob> {
     }
     return blob;
   } catch (err: unknown) {
-    if (err instanceof ReportsApiError) {
+    if (signal?.aborted || err instanceof ReportsApiError) {
       throw err;
     }
     const message =
