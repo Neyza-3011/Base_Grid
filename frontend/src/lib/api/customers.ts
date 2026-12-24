@@ -114,7 +114,6 @@ export async function fetchCustomers(
     search = searchOrOptions;
   }
   validateCustomerSearch(search);
-  validateCustomerSearch(search);
   const query = new URLSearchParams();
   if (search) query.append("search", search);
   query.append("activeOnly", String(activeOnly));
@@ -202,6 +201,7 @@ export async function fetchLocations(
   } else {
     search = searchOrOptions;
   }
+  validateCustomerSearch(search);
   const query = new URLSearchParams();
   if (search) query.append("search", search);
   query.append("activeOnly", String(activeOnly));
