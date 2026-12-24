@@ -99,10 +99,7 @@ export interface FetchAssetsFilters {
 }
 
 export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]> {
-  if (
-    filters?.limit !== undefined &&
-    (!Number.isSafeInteger(filters.limit) || filters.limit < 1)
-  ) {
+  if (filters?.limit !== undefined && (!Number.isSafeInteger(filters.limit) || filters.limit < 1)) {
     throw new AssetsApiError("Parametro limit non valido: usare un intero positivo.", 400);
   }
 
