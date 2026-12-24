@@ -63,6 +63,12 @@ export class CustomersApiError extends Error {
   }
 }
 
+function validateCustomerSearch(search: string | undefined): void {
+  if (search !== undefined && search.length > 255) {
+    throw new CustomersApiError("Il filtro di ricerca non può superare 255 caratteri.", 400);
+  }
+}
+
 async function parseResponseOrThrow<T>(res: Response): Promise<T> {
   if (res.ok) {
     return (await res.json()) as T;
@@ -107,6 +113,8 @@ export async function fetchCustomers(
   } else {
     search = searchOrOptions;
   }
+  validateCustomerSearch(search);
+  validateCustomerSearch(search);
   const query = new URLSearchParams();
   if (search) query.append("search", search);
   query.append("activeOnly", String(activeOnly));
