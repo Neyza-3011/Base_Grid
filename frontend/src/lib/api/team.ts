@@ -65,7 +65,7 @@ export async function updateTeamMember(
   id: string,
   data: UpdateTeamMemberInput,
 ): Promise<TeamMember> {
-  const res = await fetch(`/api/v1/users/team/${id}`, {
+  const res = await fetch(`/api/v1/users/team/${encodeURIComponent(id)}`, {
     method: "PUT",
     headers: appendCsrfHeaders({
       "Content-Type": "application/json",
@@ -84,7 +84,7 @@ export async function updateTeamMember(
 }
 
 export async function activateTeamMember(id: string): Promise<TeamMember> {
-  const res = await fetch(`/api/v1/users/team/${id}/activate`, {
+  const res = await fetch(`/api/v1/users/team/${encodeURIComponent(id)}/activate`, {
     method: "POST",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
     credentials: "include",
@@ -97,7 +97,7 @@ export async function activateTeamMember(id: string): Promise<TeamMember> {
 }
 
 export async function deactivateTeamMember(id: string): Promise<TeamMember> {
-  const res = await fetch(`/api/v1/users/team/${id}/deactivate`, {
+  const res = await fetch(`/api/v1/users/team/${encodeURIComponent(id)}/deactivate`, {
     method: "POST",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
     credentials: "include",
