@@ -798,3 +798,25 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
     });
   });
 });
+
+
+describe("fetchReportPdfBlob report ID encoding", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("encodes reserved characters in the PDF endpoint report ID", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => new Blob(["%PDF-1.7 valid"], { type: "application/pdf" }),
+    });
+
+    await fetchReportPdfBlob("report/with?reserved");
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/v1/reports/report%2Fwith%3Freserved/pdf",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
+  });
+});
