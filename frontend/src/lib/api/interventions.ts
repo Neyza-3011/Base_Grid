@@ -178,10 +178,7 @@ export async function getInterventions(
       400,
     );
   }
-  if (
-    params?.limit !== undefined &&
-    (!Number.isSafeInteger(params.limit) || params.limit < 1)
-  ) {
+  if (params?.limit !== undefined && (!Number.isSafeInteger(params.limit) || params.limit < 1)) {
     throw new InterventionsApiError("Parametro limit non valido: usare un intero positivo.", 400);
   }
 
