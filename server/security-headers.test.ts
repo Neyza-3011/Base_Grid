@@ -85,6 +85,10 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
         .send({ credential: "x".repeat(1_100_000) });
 
       expect(res.status).toBe(413);
+      expect(res.headers["x-content-type-options"]).toBe("nosniff");
+      expect(res.headers["x-frame-options"]).toBe("DENY");
+      expect(res.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+      expect(res.headers["x-powered-by"]).toBeUndefined();
     });
 
     it("ensures /health responds normally and includes security headers without HSTS in development", async () => {
