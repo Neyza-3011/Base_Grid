@@ -35,7 +35,7 @@ describe("buildProfileUpdatePayload", () => {
       current_password: "CurrentSecurePassword123!",
     });
   });
-  
+
   it("omits password fields when only the current password is filled", () => {
     expect(
       buildProfileUpdatePayload({
@@ -51,5 +51,4 @@ describe("buildProfileUpdatePayload", () => {
       phone_number: "+39 333 1234567",
     });
   });
-
 });
