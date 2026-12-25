@@ -88,6 +88,25 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
   throw new AssetsApiError(errorMessage, res.status);
 }
 
+const ASSET_TYPES: readonly AssetType[] = [
+  "quadro",
+  "fotovoltaico",
+  "inverter",
+  "batteria",
+  "wallbox",
+  "climatizzazione",
+  "automazione",
+  "allarme",
+  "rete_cablaggio",
+  "altro",
+];
+const ASSET_STATUSES: readonly AssetStatus[] = [
+  "operativo",
+  "manutenzione",
+  "fuori_servizio",
+  "dismesso",
+];
+
 export interface FetchAssetsFilters {
   search?: string;
   customerId?: string;
@@ -114,6 +133,13 @@ export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]
       "Gli identificativi dei filtri non possono superare 100 caratteri.",
       400,
     );
+  }
+
+  if (filters?.assetType && !ASSET_TYPES.includes(filters.assetType as AssetType)) {
+    throw new AssetsApiError("Tipo impianto non valido.", 400);
+  }
+  if (filters?.status && !ASSET_STATUSES.includes(filters.status as AssetStatus)) {
+    throw new AssetsApiError("Stato impianto non valido.", 400);
   }
 
   const query = new URLSearchParams();
