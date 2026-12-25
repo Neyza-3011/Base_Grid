@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   fetchServerSession,
   loginUser,
   signupUser,
   logoutUser,
   refreshSession,
+  appendCsrfHeaders,
   UserSession,
 } from "./auth";
 
@@ -339,4 +340,26 @@ describe("Server-Authoritative Auth Client (frontend/src/lib/auth.ts)", () => {
       await expect(fetchServerSession(false)).resolves.toBeNull();
     },
   );
+});
+
+describe("appendCsrfHeaders HeadersInit compatibility", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { cookie: "csrf_token=csrf-test-token" });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["Headers instance", new Headers([["Accept", "application/json"]])],
+    ["header tuple array", [["Accept", "application/json"]] as HeadersInit],
+    ["plain object", { Accept: "application/json" }],
+  ])("preserves %s headers while adding the CSRF token", (_label, input) => {
+    const result = appendCsrfHeaders(input);
+    const normalized = new Headers(result);
+
+    expect(normalized.get("accept")).toBe("application/json");
+    expect(normalized.get("x-csrf-token")).toBe("csrf-test-token");
+  });
 });
