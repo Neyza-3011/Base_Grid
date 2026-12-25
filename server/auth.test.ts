@@ -147,6 +147,11 @@ describe("Production-Grade Server-Authoritative Auth Suite (server/*)", async ()
       expect(registeredUser).not.toBeNull();
       const registeredCompany = await db.findCompanyById(registeredUser!.companyId);
       expect(registeredCompany?.stripeSubscriptionStatus).toBe("Non configurato");
+      expect(registeredCompany?.trialStartedAt).toBeDefined();
+      expect(registeredCompany?.trialEndsAt).toBeDefined();
+      expect(new Date(registeredCompany!.trialEndsAt!).getTime() - new Date(registeredCompany!.trialStartedAt!).getTime()).toBe(14 * 24 * 60 * 60 * 1000);
+      expect(registeredCompany?.trialGrantKey).toMatch(/^[a-f0-9]{64}$/);
+      expect(registeredCompany?.trialGrantKey).not.toContain(registeredUser!.email);
       expect(res.body.message).toMatch(/verificare l'account prima di accedere/i);
       expect(res.body.access_token).toBeUndefined();
       expect(res.body.refreshToken).toBeUndefined();
@@ -3371,6 +3376,11 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       expect(res.body.fullName).toBe("Mario Rossi Google");
       expect(res.body.provider).toBe("google");
       expect(res.body.role).toBe("owner");
+      const googleUser = await db.findUserByEmail("google.contractor@gmail.com");
+      const googleCompany = googleUser ? await db.findCompanyById(googleUser.companyId) : null;
+      expect(googleCompany?.trialStartedAt).toBeDefined();
+      expect(googleCompany?.trialEndsAt).toBeDefined();
+      expect(new Date(googleCompany!.trialEndsAt!).getTime() - new Date(googleCompany!.trialStartedAt!).getTime()).toBe(14 * 24 * 60 * 60 * 1000);
       expect(res.body.passwordHash).toBeUndefined();
 
       // Check HttpOnly cookies
