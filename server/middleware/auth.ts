@@ -5,6 +5,7 @@ import { CompanyRecord, PlatformRole, UserRecord, UserRole } from "../types";
 import { asyncHandler } from "../async-handler";
 import { config, PLATFORM_CEO_EMAIL } from "../config";
 import { isCompanySetupComplete } from "../company-setup";
+import { isCompanyTrialReadOnly } from "../company-trial-access";
 
 // Extend Express Request interface to include authenticated user and company
 declare global {
@@ -81,6 +82,20 @@ export const authenticate = asyncHandler(async (req: Request, res: Response, nex
 
   req.user = user;
   req.company = company;
+
+  // Expired trial companies retain read access, but all state-changing API requests
+  // are denied server-side. The platform CEO remains able to administer the tenant.
+  if (
+    !isCanonicalPlatformCeo &&
+    !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase()) &&
+    isCompanyTrialReadOnly(company)
+  ) {
+    res.status(403).json({
+      code: "COMPANY_TRIAL_EXPIRED",
+      detail: "La prova gratuita è terminata. L'azienda è in sola lettura: richiedi l'attivazione di un piano per continuare a modificare i dati.",
+    });
+    return;
+  }
 
   // An incomplete tenant may only access the company-settings endpoint to finish setup.
   // Keep session introspection available so the frontend can route the owner to onboarding.
