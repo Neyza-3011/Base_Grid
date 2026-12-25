@@ -820,7 +820,6 @@ describe("fetchReportPdfBlob report ID encoding", () => {
   });
 });
 
-
 describe("fetchReportPdfBlob minimum payload validation", () => {
   it("rejects a PDF signature without enough bytes to be a valid document", async () => {
     global.fetch = vi.fn().mockResolvedValue({
