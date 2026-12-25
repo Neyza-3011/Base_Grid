@@ -106,4 +106,21 @@ describe("InterventionService Job Complete Score dependency reads", () => {
     expect(result.items[0].assetName).toBe("Asset Test");
     expect(result.items[0].jobCompleteScore?.readyForBilling).toBe(false);
   });
+
+
+  it("propagates customer read failures instead of returning incomplete enrichment", async () => {
+    (dbStore as any).getCustomersByIdsAndCompany = async () => {
+      throw new Error("customer read failed");
+    };
+
+    await expect(service.getInterventions(companyId)).rejects.toThrow("customer read failed");
+  });
+
+  it("propagates location read failures instead of returning incomplete enrichment", async () => {
+    (dbStore as any).getLocationsByIdsAndCompany = async () => {
+      throw new Error("location read failed");
+    };
+
+    await expect(service.getInterventions(companyId)).rejects.toThrow("location read failed");
+  });
 });
