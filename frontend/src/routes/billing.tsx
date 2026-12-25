@@ -32,7 +32,7 @@ function BillingPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchServerSession().then((usr) => {
+    fetchServerSession().then(async (usr) => {
       if (usr) {
         setCurrentUser(usr);
         try {
