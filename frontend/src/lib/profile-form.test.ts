@@ -35,4 +35,20 @@ describe("buildProfileUpdatePayload", () => {
       current_password: "CurrentSecurePassword123!",
     });
   });
+
+  it("omits password fields when only the current password is filled", () => {
+    expect(
+      buildProfileUpdatePayload({
+        fullName: "Mario Rossi",
+        email: "mario@example.it",
+        phone: "+39 333 1234567",
+        newPassword: "",
+        currentPassword: "CurrentSecurePassword123!",
+      }),
+    ).toEqual({
+      full_name: "Mario Rossi",
+      email: "mario@example.it",
+      phone_number: "+39 333 1234567",
+    });
+  });
 });
