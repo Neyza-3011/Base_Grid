@@ -127,3 +127,19 @@ describe("report work and travel hour validation", () => {
     fetchSpy.mockRestore();
   });
 });
+
+
+describe("addReport status validation", () => {
+  it("rejects an approved status before making an API request", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await expect(
+      addReport({
+        clientName: "Cliente Test",
+        hours: 2,
+        status: "approved" as any,
+      }),
+    ).rejects.toThrow(/Stato rapportino non valido/i);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+});
