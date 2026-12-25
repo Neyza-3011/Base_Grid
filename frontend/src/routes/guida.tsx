@@ -1,13 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  BookOpen,
-  Building2,
-  FileText,
-  Package,
-  Users,
-  Wrench,
-} from "lucide-react";
+import { AlertTriangle, BookOpen, Building2, FileText, Package, Users, Wrench } from "lucide-react";
 
 export const Route = createFileRoute("/guida")({
   head: () => ({
@@ -15,7 +7,8 @@ export const Route = createFileRoute("/guida")({
       { title: "Guida operativa · BaseGrid" },
       {
         name: "description",
-        content: "Guida pratica per configurare e usare BaseGrid nella gestione quotidiana dell'impresa.",
+        content:
+          "Guida pratica per configurare e usare BaseGrid nella gestione quotidiana dell'impresa.",
       },
     ],
   }),
