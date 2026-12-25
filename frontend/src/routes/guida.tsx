@@ -1,5 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, BookOpen, Building2, ClipboardList, FileText, Package, Users, Wrench } from "lucide-react";
+import {
+  AlertTriangle,
+  BookOpen,
+  Building2,
+  ClipboardList,
+  FileText,
+  Package,
+  Users,
+  Wrench,
+} from "lucide-react";
 
 export const Route = createFileRoute("/guida")({
   head: () => ({
@@ -23,7 +32,7 @@ const sections = [
     steps: [
       "Dopo l'accesso, usa il menu laterale per aprire Dashboard & Analytics, Archivio Rapportini, Gestione Interventi, Clienti & Cantieri, Impianti & Asset, Materiali, Collaboratori & Team e Impostazioni Aziendali quando il tuo ruolo lo consente.",
       "La barra superiore mostra la sezione corrente. Usa il pulsante Manuale per tornare a questa guida; la pagina Fatturazione & Abbonamento mostra soltanto le informazioni sui piani disponibili nell'interfaccia.",
-      "I dati e le azioni visibili dipendono dal tuo account e dai permessi assegnati. Se una sezione o un'azione non compare, non tentare di aggirare il controllo: chiedi al titolare o all'amministratore autorizzato."
+      "I dati e le azioni visibili dipendono dal tuo account e dai permessi assegnati. Se una sezione o un'azione non compare, non tentare di aggirare il controllo: chiedi al titolare o all'amministratore autorizzato.",
     ],
   },
   {
