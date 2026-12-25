@@ -76,6 +76,12 @@ export interface CompanyRecord {
   deletionScheduledAt?: string | null;
   /** Earliest time the scheduled tenant can be permanently erased. */
   purgeAfter?: string | null;
+  /** Server-assigned start of a one-time free trial; null for legacy companies. */
+  trialStartedAt?: string | null;
+  /** Exclusive trial expiry instant; null for legacy companies without a trial. */
+  trialEndsAt?: string | null;
+  /** Persistent one-time trial grant key; unique when present. */
+  trialGrantKey?: string | null;
   /** Previous active state restored when deletion is cancelled within the recovery window. */
   deletionPreviousIsActive?: boolean | null;
   createdAt: string;
