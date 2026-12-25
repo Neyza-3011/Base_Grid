@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, BookOpen, Building2, FileText, Package, Users, Wrench } from "lucide-react";
+import { AlertTriangle, BookOpen, Building2, ClipboardList, FileText, Package, Users, Wrench } from "lucide-react";
 
 export const Route = createFileRoute("/guida")({
   head: () => ({
     meta: [
-      { title: "Guida operativa · BaseGrid" },
+      { title: "Manuale operativo completo · BaseGrid" },
       {
         name: "description",
         content:
-          "Guida pratica per configurare e usare BaseGrid nella gestione quotidiana dell'impresa.",
+          "Manuale operativo unico per configurare l'azienda, usare le funzioni disponibili e conoscere i limiti attuali di BaseGrid.",
       },
     ],
   }),
@@ -17,8 +17,18 @@ export const Route = createFileRoute("/guida")({
 
 const sections = [
   {
+    id: "dashboard",
+    title: "1. Dashboard e navigazione",
+    icon: ClipboardList,
+    steps: [
+      "Dopo l'accesso, usa il menu laterale per aprire Dashboard & Analytics, Archivio Rapportini, Gestione Interventi, Clienti & Cantieri, Impianti & Asset, Materiali, Collaboratori & Team e Impostazioni Aziendali quando il tuo ruolo lo consente.",
+      "La barra superiore mostra la sezione corrente. Usa il pulsante Manuale per tornare a questa guida; la pagina Fatturazione & Abbonamento mostra soltanto le informazioni sui piani disponibili nell'interfaccia.",
+      "I dati e le azioni visibili dipendono dal tuo account e dai permessi assegnati. Se una sezione o un'azione non compare, non tentare di aggirare il controllo: chiedi al titolare o all'amministratore autorizzato."
+    ],
+  },
+  {
     id: "clienti",
-    title: "1. Clienti e sedi",
+    title: "2. Clienti e sedi",
     icon: Building2,
     steps: [
       "Apri Dashboard e scegli “Clienti & Cantieri” dal menu laterale.",
@@ -28,7 +38,7 @@ const sections = [
   },
   {
     id: "impianti",
-    title: "2. Impianti e asset",
+    title: "3. Impianti e asset",
     icon: Wrench,
     steps: [
       "Apri “Impianti & Asset” e registra l'apparecchiatura presso la sede pertinente.",
@@ -38,7 +48,7 @@ const sections = [
   },
   {
     id: "interventi",
-    title: "3. Interventi",
+    title: "4. Interventi",
     icon: Wrench,
     steps: [
       "Apri “Gestione Interventi” e crea o seleziona l'intervento da gestire.",
@@ -49,7 +59,7 @@ const sections = [
   },
   {
     id: "rapportini",
-    title: "4. Rapportini e PDF",
+    title: "5. Rapportini e PDF",
     icon: FileText,
     steps: [
       "Apri “Archivio Rapportini” o crea un rapportino partendo dall'intervento.",
@@ -60,7 +70,7 @@ const sections = [
   },
   {
     id: "materiali",
-    title: "5. Materiali",
+    title: "6. Materiali",
     icon: Package,
     steps: [
       "Apri “Materiali” per registrare o consultare i materiali utilizzati secondo le funzioni mostrate nell'interfaccia.",
@@ -70,7 +80,7 @@ const sections = [
   },
   {
     id: "team",
-    title: "6. Collaboratori e permessi",
+    title: "7. Collaboratori e permessi",
     icon: Users,
     steps: [
       "Apri “Collaboratori & Team” per gestire gli utenti aziendali consentiti dal tuo ruolo.",
@@ -80,13 +90,24 @@ const sections = [
   },
   {
     id: "impostazioni",
-    title: "7. Profilo e impostazioni aziendali",
+    title: "8. Profilo e impostazioni aziendali",
     icon: Building2,
     steps: [
       "“Profilo Utente” riguarda il tuo account personale; “Impostazioni Aziendali” riguarda i dati condivisi dell'impresa.",
       "Controlla ragione sociale, indirizzo, partita IVA se applicabile, email e telefono aziendali, area servita, servizi offerti, lingua, fuso orario e tariffa oraria predefinita.",
       "Le note predefinite possono comparire nei rapportini. Il logo è facoltativo: controlla l'anteprima del PDF dopo averlo salvato.",
       "La partita IVA e le informazioni aziendali non attivano da sole integrazioni fiscali o contabili.",
+    ],
+  },
+  {
+    id: "problemi",
+    title: "9. Errori, salvataggi e controlli",
+    icon: AlertTriangle,
+    steps: [
+      "Se una richiesta mostra un errore, leggi il messaggio e verifica la connessione. Non presumere che un'operazione sia stata salvata se non compare una conferma o il dato aggiornato.",
+      "Prima di ripetere una creazione o un invio dopo un timeout, controlla l'elenco per evitare duplicati. Se non sai se il server abbia completato l'operazione, chiedi all'amministratore di verificare il record.",
+      "Prima di condividere un rapportino PDF, controlla cliente, sede, intervento, tecnico, ore, materiali, note e firma. La generazione del PDF non certifica la correttezza dei dati.",
+      "In caso di accesso negato, account sospeso o permesso mancante, contatta il titolare o l'amministratore. Non condividere password, cookie, token o documenti contenenti dati di clienti nei canali di supporto."
     ],
   },
 ];
@@ -104,17 +125,15 @@ function OperationalGuide() {
         <header className="mt-8 rounded-2xl border border-emerald-300/20 bg-emerald-300/5 p-6 sm:p-8">
           <div className="flex items-center gap-3 text-emerald-200">
             <BookOpen className="h-7 w-7" aria-hidden="true" />
-            <p className="text-xs font-semibold uppercase tracking-[0.18em]">Manuale operativo</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em]">Unica guida di prodotto</p>
           </div>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-            Usa BaseGrid, passo dopo passo
+            Manuale operativo completo di BaseGrid
           </h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-white/70 sm:text-base">
-            Il percorso consigliato è: configura l'azienda, crea clienti e sedi, registra gli
-            impianti, pianifica gli interventi, compila i rapportini e verifica i PDF. I nomi delle
-            sezioni qui sotto corrispondono alle aree disponibili nell'interfaccia.
+            Questo è il riferimento unico per imparare a usare le sezioni attualmente presenti, seguire il flusso operativo e capire cosa non è ancora disponibile. Le istruzioni non attribuiscono al prodotto funzioni che non risultano implementate e verificate.
           </p>
-          <nav aria-label="Indice della guida" className="mt-6 flex flex-wrap gap-2">
+          <nav aria-label="Indice del manuale operativo" className="mt-6 flex flex-wrap gap-2">
             {sections.map((section) => (
               <a
                 key={section.id}
@@ -173,7 +192,7 @@ function OperationalGuide() {
           <ul className="mt-4 list-disc space-y-3 pl-5 text-sm leading-7 text-white/75">
             <li>
               <strong>Abbonamenti e prova gratuita:</strong> il checkout online non è configurato.
-              Questa guida non attiva pagamenti, piani o una prova di sette giorni; non inserire
+              Nessuna prova gratuita o attivazione commerciale deve essere considerata attiva senza una conferma esplicita mostrata dal sistema; non inserire
               dati di pagamento aspettandoti un'attivazione automatica.
             </li>
             <li>
@@ -196,8 +215,7 @@ function OperationalGuide() {
         </section>
 
         <footer className="py-8 text-center text-xs leading-6 text-white/40">
-          BaseGrid · Guida pratica aggiornata in base alle aree presenti nell'interfaccia. Le
-          funzioni possono cambiare con i rilasci.
+          BaseGrid · Manuale operativo unico. Aggiornare queste istruzioni insieme alle modifiche delle funzionalità; le sezioni non presenti nell’interfaccia non devono essere considerate disponibili.
         </footer>
       </div>
     </main>
