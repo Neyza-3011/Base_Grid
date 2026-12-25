@@ -28,12 +28,12 @@ describe("asset filter enum validation", () => {
   });
 
   it("allows valid enum filters and omits empty UI selections", async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue({ ok: true, status: 200, json: async () => [] } as Response);
-    await expect(fetchAssets({ assetType: "quadro", status: "operativo" })).resolves.toEqual(
-      [],
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+    await expect(fetchAssets({ assetType: "quadro", status: "operativo" })).resolves.toEqual([]);
     expect(globalThis.fetch).toHaveBeenCalledWith(
       "/api/v1/assets?assetType=quadro&status=operativo",
       expect.any(Object),
