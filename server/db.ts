@@ -256,7 +256,7 @@ export class DatabaseStore implements IDatabaseAdapter {
       serviceCategories: [],
       locale: "it-IT",
       timeZone: "Europe/Rome",
-      stripeSubscriptionStatus: "Attivo (Piano Base)",
+      stripeSubscriptionStatus: "Non configurato",
       maxUsers: 5,
       featurePdfExport: true,
       createdAt: now,
