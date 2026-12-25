@@ -89,10 +89,23 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
 }
 
 const ASSET_TYPES: readonly AssetType[] = [
-  "quadro", "fotovoltaico", "inverter", "batteria", "wallbox",
-  "climatizzazione", "automazione", "allarme", "rete_cablaggio", "altro",
+  "quadro",
+  "fotovoltaico",
+  "inverter",
+  "batteria",
+  "wallbox",
+  "climatizzazione",
+  "automazione",
+  "allarme",
+  "rete_cablaggio",
+  "altro",
 ];
-const ASSET_STATUSES: readonly AssetStatus[] = ["operativo", "manutenzione", "fuori_servizio", "dismesso"];
+const ASSET_STATUSES: readonly AssetStatus[] = [
+  "operativo",
+  "manutenzione",
+  "fuori_servizio",
+  "dismesso",
+];
 
 export interface FetchAssetsFilters {
   search?: string;
