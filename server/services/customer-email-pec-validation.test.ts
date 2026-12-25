@@ -83,3 +83,31 @@ describe("CustomerService email and PEC validation", () => {
     expect(updated.pec).toBeUndefined();
   });
 });
+
+  
+describe("CustomerService email and PEC runtime type validation", () => {
+  it("rejects non-string email and PEC values without mutating an existing customer", async () => {
+    const db = new DatabaseStore();
+    const service = new CustomerService(db);
+    const customer = await service.createCustomer("company-email-runtime-type", {
+      displayName: "Cliente Test",
+      email: "cliente@example.it",
+      pec: "cliente@pec.example.it",
+    });
+
+    await expect(
+      service.updateCustomer("company-email-runtime-type", customer.id, {
+        email: 123,
+      } as any),
+    ).rejects.toBeInstanceOf(BadRequestError);
+    await expect(
+      service.updateCustomer("company-email-runtime-type", customer.id, {
+        pec: 123,
+      } as any),
+    ).rejects.toBeInstanceOf(BadRequestError);
+
+    const unchanged = await service.getCustomerById("company-email-runtime-type", customer.id);
+    expect(unchanged.email).toBe("cliente@example.it");
+    expect(unchanged.pec).toBe("cliente@pec.example.it");
+  });
+});
