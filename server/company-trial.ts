@@ -1,11 +1,12 @@
 import { createHash } from "crypto";
-import type { CompanyRecord } from "./types";
 
 export const COMPANY_TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
 
-type CompanyTrialFields = Required<
-  Pick<CompanyRecord, "trialStartedAt" | "trialEndsAt" | "trialGrantKey">
->;
+type CompanyTrialFields = {
+  trialStartedAt: string;
+  trialEndsAt: string;
+  trialGrantKey: string;
+};
 
 /**
  * Creates the initial trial grant for a self-service signup.
