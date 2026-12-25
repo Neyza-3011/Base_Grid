@@ -30,14 +30,20 @@ export interface InviteResponse {
   inviteToken: string;
 }
 
+async function readErrorMessage(response: Response, fallback: string): Promise<string> {
+  const body: unknown = await response.json().catch(() => null);
+  if (typeof body !== "object" || body === null) return fallback;
+  const detail = (body as { detail?: unknown }).detail;
+  return typeof detail === "string" && detail.trim() ? detail : fallback;
+}
+
 export async function fetchTeamMembers(): Promise<TeamMember[]> {
   const res = await fetch("/api/v1/users/team", {
     headers: appendCsrfHeaders({ Accept: "application/json" }),
     credentials: "include",
   });
   if (!res.ok) {
-    const errorData = await res.json().catch(() => ({ detail: "Impossibile caricare il team." }));
-    throw new Error(errorData.detail || "Impossibile caricare il team.");
+    throw new Error(await readErrorMessage(res, "Impossibile caricare il team."));
   }
   return res.json();
 }
@@ -53,10 +59,7 @@ export async function createTeamMember(data: CreateTeamMemberInput): Promise<Inv
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    const errorData = await res
-      .json()
-      .catch(() => ({ detail: "Impossibile creare il membro del team." }));
-    throw new Error(errorData.detail || "Impossibile creare il membro del team.");
+    throw new Error(await readErrorMessage(res, "Impossibile creare il membro del team."));
   }
   return res.json();
 }
@@ -75,10 +78,7 @@ export async function updateTeamMember(
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    const errorData = await res
-      .json()
-      .catch(() => ({ detail: "Impossibile aggiornare il membro del team." }));
-    throw new Error(errorData.detail || "Impossibile aggiornare il membro del team.");
+    throw new Error(await readErrorMessage(res, "Impossibile aggiornare il membro del team."));
   }
   return res.json();
 }
@@ -90,8 +90,7 @@ export async function activateTeamMember(id: string): Promise<TeamMember> {
     credentials: "include",
   });
   if (!res.ok) {
-    const errorData = await res.json().catch(() => ({ detail: "Impossibile attivare il membro." }));
-    throw new Error(errorData.detail || "Impossibile attivare il membro.");
+    throw new Error(await readErrorMessage(res, "Impossibile attivare il membro."));
   }
   return res.json();
 }
@@ -103,10 +102,7 @@ export async function deactivateTeamMember(id: string): Promise<TeamMember> {
     credentials: "include",
   });
   if (!res.ok) {
-    const errorData = await res
-      .json()
-      .catch(() => ({ detail: "Impossibile disattivare il membro." }));
-    throw new Error(errorData.detail || "Impossibile disattivare il membro.");
+    throw new Error(await readErrorMessage(res, "Impossibile disattivare il membro."));
   }
   return res.json();
 }
@@ -125,8 +121,7 @@ export async function fetchInviteInfo(token: string): Promise<InviteInfo> {
     headers: { Accept: "application/json" },
   });
   if (!res.ok) {
-    const errorData = await res.json().catch(() => ({ detail: "Invito non valido o scaduto." }));
-    throw new Error(errorData.detail || "Invito non valido o scaduto.");
+    throw new Error(await readErrorMessage(res, "Invito non valido o scaduto."));
   }
   return res.json();
 }
@@ -144,8 +139,7 @@ export async function acceptInvite(
     body: JSON.stringify({ token, password }),
   });
   if (!res.ok) {
-    const errorData = await res.json().catch(() => ({ detail: "Impossibile accettare l'invito." }));
-    throw new Error(errorData.detail || "Impossibile accettare l'invito.");
+    throw new Error(await readErrorMessage(res, "Impossibile accettare l'invito."));
   }
   return res.json();
 }
