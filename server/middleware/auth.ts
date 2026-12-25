@@ -105,11 +105,12 @@ export const authenticate = asyncHandler(async (req: Request, res: Response, nex
   if (!setupComplete && !isCanonicalPlatformCeo) {
     const isSessionEndpoint = requestPath === "/api/v1/auth/session";
     const isCompanySettingsEndpoint = requestPath === "/api/v1/company/settings";
+    const isCompanyTrialEndpoint = requestPath === "/api/v1/company/trial";
     if (isCompanySettingsEndpoint && user.role !== "owner") {
       res.status(403).json({ detail: "La configurazione iniziale deve essere completata dal titolare dell'azienda." });
       return;
     }
-    if (!isSessionEndpoint && !isCompanySettingsEndpoint) {
+    if (!isSessionEndpoint && !isCompanySettingsEndpoint && !isCompanyTrialEndpoint) {
       res.status(403).json({
         code: "COMPANY_SETUP_REQUIRED",
         detail: "Completa la configurazione iniziale dell'azienda prima di utilizzare questa funzione.",
