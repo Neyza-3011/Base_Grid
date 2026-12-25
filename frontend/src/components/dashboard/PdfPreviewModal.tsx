@@ -3,12 +3,14 @@ import { toast } from "sonner";
 import { X, Printer, Download, FileText, ExternalLink } from "lucide-react";
 import { fetchReportPdfBlob } from "../../lib/api/reports";
 import { trapDialogTab } from "./pdfPreviewAccessibility";
+import { printPdfFrame } from "./pdfPreviewActions";
 
 export function PdfPreviewModal({ reportId, onClose }: { reportId: string; onClose: () => void }) {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const pdfFrameRef = useRef<HTMLIFrameElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
 
   const onCloseRef = useRef(onClose);
@@ -88,23 +90,12 @@ export function PdfPreviewModal({ reportId, onClose }: { reportId: string; onClo
 
   const handleOpenNewTab = () => {
     if (!pdfUrl) return;
-    window.open(pdfUrl, "_blank");
+    window.open(pdfUrl, "_blank", "noopener,noreferrer");
   };
 
   const handlePrint = () => {
     if (!pdfUrl) return;
-    const iframe = document.createElement("iframe");
-    iframe.style.display = "none";
-    iframe.src = pdfUrl;
-    document.body.appendChild(iframe);
-    iframe.onload = () => {
-      iframe.contentWindow?.print();
-      setTimeout(() => {
-        if (document.body.contains(iframe)) {
-          document.body.removeChild(iframe);
-        }
-      }, 1000);
-    };
+    printPdfFrame(pdfFrameRef.current);
   };
 
   return (
@@ -191,6 +182,7 @@ export function PdfPreviewModal({ reportId, onClose }: { reportId: string; onClo
           ) : pdfUrl ? (
             <div className="flex min-h-0 w-full flex-1 flex-col">
               <iframe
+                ref={pdfFrameRef}
                 src={`${pdfUrl}#toolbar=0`}
                 className="h-full min-h-0 w-full flex-1 border-none"
                 title="Anteprima PDF del rapportino"
