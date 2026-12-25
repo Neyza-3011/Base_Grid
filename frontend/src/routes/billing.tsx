@@ -11,7 +11,6 @@ type TrialStatus = {
   daysRemaining: number | null;
 };
 
-
 export const Route = createFileRoute("/billing")({
   head: () => ({
     meta: [
@@ -38,7 +37,7 @@ function BillingPage() {
         try {
           const response = await fetch("/api/v1/company/trial", { credentials: "include" });
           if (response.ok) {
-            setTrialStatus(await response.json() as TrialStatus);
+            setTrialStatus((await response.json()) as TrialStatus);
           } else {
             toast.error("Impossibile caricare lo stato della prova gratuita.");
           }
@@ -101,23 +100,44 @@ function BillingPage() {
           className="my-6 rounded-2xl border border-white/10 bg-white/[0.04] p-5"
           aria-live="polite"
         >
-          <h3 id="trial-status-title" className="text-sm font-semibold">Stato della prova gratuita</h3>
+          <h3 id="trial-status-title" className="text-sm font-semibold">
+            Stato della prova gratuita
+          </h3>
           {trialStatusLoading ? (
             <p className="mt-2 text-sm text-white/60">Caricamento stato aziendale…</p>
           ) : trialStatus?.status === "active_trial" ? (
             <div className="mt-2">
-              <p className="text-sm text-emerald-300">Prova gratuita attiva: {trialStatus.daysRemaining} {trialStatus.daysRemaining === 1 ? "giorno rimanente" : "giorni rimanenti"}.</p>
-              <p className="mt-1 text-xs text-white/60">Scadenza: {trialStatus.trialEndsAt ? new Date(trialStatus.trialEndsAt).toLocaleString("it-IT") : "non disponibile"}. Non è richiesta una carta e non viene effettuato alcun addebito automatico.</p>
+              <p className="text-sm text-emerald-300">
+                Prova gratuita attiva: {trialStatus.daysRemaining}{" "}
+                {trialStatus.daysRemaining === 1 ? "giorno rimanente" : "giorni rimanenti"}.
+              </p>
+              <p className="mt-1 text-xs text-white/60">
+                Scadenza:{" "}
+                {trialStatus.trialEndsAt
+                  ? new Date(trialStatus.trialEndsAt).toLocaleString("it-IT")
+                  : "non disponibile"}
+                . Non è richiesta una carta e non viene effettuato alcun addebito automatico.
+              </p>
             </div>
           ) : trialStatus?.status === "expired" ? (
             <div className="mt-2">
-              <p className="text-sm font-medium text-amber-300">Prova terminata. L'azienda è in sola lettura.</p>
-              <p className="mt-1 text-xs text-white/60">Per riattivare le modifiche è necessario attivare un piano. Il checkout online non è configurato: contatta il supporto BaseGrid per la procedura manuale.</p>
+              <p className="text-sm font-medium text-amber-300">
+                Prova terminata. L&apos;azienda è in sola lettura.
+              </p>
+              <p className="mt-1 text-xs text-white/60">
+                Per riattivare le modifiche è necessario attivare un piano. Il checkout online non è
+                configurato: contatta il supporto BaseGrid per la procedura manuale.
+              </p>
             </div>
           ) : trialStatus?.status === "active_plan" ? (
-            <p className="mt-2 text-sm text-emerald-300">Piano attivo. La prova gratuita non limita l'azienda.</p>
+            <p className="mt-2 text-sm text-emerald-300">
+              Piano attivo. La prova gratuita non limita l&apos;azienda.
+            </p>
           ) : (
-            <p className="mt-2 text-sm text-white/60">Nessuna prova gratuita disponibile per questa azienda. Le aziende esistenti non ricevono una prova retroattiva.</p>
+            <p className="mt-2 text-sm text-white/60">
+              Nessuna prova gratuita disponibile per questa azienda. Le aziende esistenti non
+              ricevono una prova retroattiva.
+            </p>
           )}
         </section>
 
