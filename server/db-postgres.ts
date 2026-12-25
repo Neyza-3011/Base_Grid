@@ -1,5 +1,6 @@
 import { Pool, PoolClient } from "pg";
 import { randomUUID } from "crypto";
+import { createCompanyTrial } from "./company-trial";
 import { config } from "./config";
 import {
   AuthTokenRecord,
@@ -924,14 +925,15 @@ export class PostgresAdapter implements IDatabaseAdapter {
           reportFooterNotes: "Grazie per aver scelto i nostri servizi professionali.",
           stripeSubscriptionStatus: "Non configurato",
           maxUsers: 5,
+          ...createCompanyTrial(now, normalized),
           featurePdfExport: true,
           createdAt: now,
           updatedAt: now,
         };
 
         await client.query(
-          `INSERT INTO companies (id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "createdAt", "updatedAt") 
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          `INSERT INTO companies (id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "trialStartedAt", "trialEndsAt", "trialGrantKey", "createdAt", "updatedAt") 
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
           [
             newCompany.id,
             newCompany.name,
@@ -942,6 +944,9 @@ export class PostgresAdapter implements IDatabaseAdapter {
             newCompany.stripeSubscriptionStatus,
             newCompany.maxUsers,
             newCompany.featurePdfExport,
+            newCompany.trialStartedAt,
+            newCompany.trialEndsAt,
+            newCompany.trialGrantKey,
             newCompany.createdAt,
             newCompany.updatedAt,
           ],
@@ -1033,14 +1038,15 @@ export class PostgresAdapter implements IDatabaseAdapter {
           reportFooterNotes: "Servizi di manutenzione e installazione.",
           stripeSubscriptionStatus: "Non configurato",
           maxUsers: 5,
+          ...createCompanyTrial(now, normalized),
           featurePdfExport: true,
           createdAt: now,
           updatedAt: now,
         };
 
         await client.query(
-          `INSERT INTO companies (id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "createdAt", "updatedAt") 
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          `INSERT INTO companies (id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "trialStartedAt", "trialEndsAt", "trialGrantKey", "createdAt", "updatedAt") 
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
           [
             newCompany.id,
             newCompany.name,
@@ -1051,6 +1057,9 @@ export class PostgresAdapter implements IDatabaseAdapter {
             newCompany.stripeSubscriptionStatus,
             newCompany.maxUsers,
             newCompany.featurePdfExport,
+            newCompany.trialStartedAt,
+            newCompany.trialEndsAt,
+            newCompany.trialGrantKey,
             newCompany.createdAt,
             newCompany.updatedAt,
           ],
