@@ -50,4 +50,20 @@ describe("signature image dimension validation", () => {
     expect(validateSignatureBase64("data:image/png;base64," + invalidPng).valid).toBe(false);
     expect(validateSignatureBase64("data:image/jpeg;base64," + invalidJpeg).valid).toBe(false);
   });
+  
+  it("rejects JPEG segments whose declared length exceeds the available bytes", () => {
+    const malformedJpeg = Buffer.from([
+      0xff, 0xd8,       // SOI
+      0xff, 0xe0,       // APP0 marker
+      0x00, 0x20,       // Claims 32 bytes but the buffer ends immediately
+      0x01,
+    ]);
+    const result = validateSignatureBase64(
+      "data:image/jpeg;base64," + malformedJpeg.toString("base64"),
+    );
+
+    expect(result.valid).toBe(false);
+    expect(result.status).toBe(400);
+  });
+
 });
