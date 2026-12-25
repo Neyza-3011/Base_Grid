@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { createCompanyTrial } from "./company-trial";
 import {
   AuthTokenRecord,
   AuthTokenType,
@@ -258,6 +259,7 @@ export class DatabaseStore implements IDatabaseAdapter {
       timeZone: "Europe/Rome",
       stripeSubscriptionStatus: "Non configurato",
       maxUsers: 5,
+      ...createCompanyTrial(now, normalized),
       featurePdfExport: true,
       createdAt: now,
       updatedAt: now,
@@ -320,6 +322,7 @@ export class DatabaseStore implements IDatabaseAdapter {
       timeZone: "Europe/Rome",
       stripeSubscriptionStatus: "Non configurato",
       maxUsers: 5,
+      ...createCompanyTrial(now, normalized),
       featurePdfExport: true,
       createdAt: now,
       updatedAt: now,
