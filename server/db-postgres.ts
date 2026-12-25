@@ -906,7 +906,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
           address: "",
           defaultHourlyRate: 45,
           reportFooterNotes: "Grazie per aver scelto i nostri servizi professionali.",
-          stripeSubscriptionStatus: "Attivo (Piano Base)",
+          stripeSubscriptionStatus: "Non configurato",
           maxUsers: 5,
           featurePdfExport: true,
           createdAt: now,
