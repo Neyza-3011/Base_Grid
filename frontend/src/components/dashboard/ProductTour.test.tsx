@@ -20,7 +20,6 @@ describe("ProductTour", () => {
     expect(html).toContain(" di ");
   });
 
-
   it("defines actionable materials, profile and honest billing guidance across the tour steps", () => {
     const titles = TOUR_STEPS.map((step) => step.title);
     const billingStep = TOUR_STEPS.find((step) => step.title === "Consulta piani e abbonamento");
@@ -28,7 +27,9 @@ describe("ProductTour", () => {
     expect(titles).toContain("Registra materiali e consumi");
     expect(titles).toContain("Controlla profilo e impostazioni personali");
     expect(billingStep?.description).toContain("checkout online non è configurato");
-    expect(billingStep?.description).toContain("non puoi avviare pagamenti né attivare un abbonamento");
+    expect(billingStep?.description).toContain(
+      "non puoi avviare pagamenti né attivare un abbonamento",
+    );
     expect(billingStep?.actions.join(" ")).toContain("Non considerare un piano attivo");
   });
 
