@@ -406,10 +406,15 @@ export function getCsrfToken(): string | null {
 
 export function appendCsrfHeaders(headers: HeadersInit = {}): HeadersInit {
   const csrf = getCsrfToken();
-  if (csrf) {
-    return { ...headers, "X-CSRF-Token": csrf };
+  if (!csrf) return headers;
+
+  if (headers instanceof Headers || Array.isArray(headers)) {
+    const mergedHeaders = new Headers(headers);
+    mergedHeaders.set("X-CSRF-Token", csrf);
+    return mergedHeaders;
   }
-  return headers;
+
+  return { ...headers, "X-CSRF-Token": csrf };
 }
 
 export const googleAuthConfigured = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim());
