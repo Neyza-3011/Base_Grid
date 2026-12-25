@@ -442,6 +442,14 @@ function Dashboard() {
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Guida</span>
             </button>
+            <Link
+              to="/guida"
+              aria-label="Apri il manuale operativo completo"
+              title="Manuale operativo completo"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-white/10 px-2.5 text-xs font-medium text-white/70 transition hover:bg-white/10 hover:text-white sm:px-3"
+            >
+              Manuale
+            </Link>
             <button
               aria-label="Notifiche"
               onClick={() => toast.info("Nessuna nuova notifica.")}
