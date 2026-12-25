@@ -134,13 +134,17 @@ function OperationalGuide() {
         <header className="mt-8 rounded-2xl border border-emerald-300/20 bg-emerald-300/5 p-6 sm:p-8">
           <div className="flex items-center gap-3 text-emerald-200">
             <BookOpen className="h-7 w-7" aria-hidden="true" />
-            <p className="text-xs font-semibold uppercase tracking-[0.18em]">Unica guida di prodotto</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em]">
+              Unica guida di prodotto
+            </p>
           </div>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
             Manuale operativo completo di BaseGrid
           </h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-white/70 sm:text-base">
-            Questo è il riferimento unico per imparare a usare le sezioni attualmente presenti, seguire il flusso operativo e capire cosa non è ancora disponibile. Le istruzioni non attribuiscono al prodotto funzioni che non risultano implementate e verificate.
+            Questo è il riferimento unico per imparare a usare le sezioni attualmente presenti,
+            seguire il flusso operativo e capire cosa non è ancora disponibile. Le istruzioni non
+            attribuiscono al prodotto funzioni che non risultano implementate e verificate.
           </p>
           <nav aria-label="Indice del manuale operativo" className="mt-6 flex flex-wrap gap-2">
             {sections.map((section) => (
@@ -201,8 +205,9 @@ function OperationalGuide() {
           <ul className="mt-4 list-disc space-y-3 pl-5 text-sm leading-7 text-white/75">
             <li>
               <strong>Abbonamenti e prova gratuita:</strong> il checkout online non è configurato.
-              Nessuna prova gratuita o attivazione commerciale deve essere considerata attiva senza una conferma esplicita mostrata dal sistema; non inserire
-              dati di pagamento aspettandoti un'attivazione automatica.
+              Nessuna prova gratuita o attivazione commerciale deve essere considerata attiva senza
+              una conferma esplicita mostrata dal sistema; non inserire dati di pagamento
+              aspettandoti un'attivazione automatica.
             </li>
             <li>
               <strong>Fatturazione fiscale e contabilità:</strong> non considerare BaseGrid
@@ -224,7 +229,9 @@ function OperationalGuide() {
         </section>
 
         <footer className="py-8 text-center text-xs leading-6 text-white/40">
-          BaseGrid · Manuale operativo unico. Aggiornare queste istruzioni insieme alle modifiche delle funzionalità; le sezioni non presenti nell’interfaccia non devono essere considerate disponibili.
+          BaseGrid · Manuale operativo unico. Aggiornare queste istruzioni insieme alle modifiche
+          delle funzionalità; le sezioni non presenti nell’interfaccia non devono essere considerate
+          disponibili.
         </footer>
       </div>
     </main>
