@@ -171,3 +171,19 @@ describe("P0.4.4-F — Async Error Propagation & asyncHandler helper", () => {
     });
   });
 });
+
+
+describe("asyncHandler synchronous exceptions", () => {
+  it("forwards a synchronous throw to Express next(error)", () => {
+    const expectedError = new Error("Synchronous handler failure");
+    const next = vi.fn();
+    const wrapped = asyncHandler(() => {
+      throw expectedError;
+    });
+
+    wrapped({} as never, {} as never, next);
+
+    expect(next).toHaveBeenCalledOnce();
+    expect(next).toHaveBeenCalledWith(expectedError);
+  });
+});
