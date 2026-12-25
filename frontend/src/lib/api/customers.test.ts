@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchCustomers, fetchLocations } from "./customers";
+import { fetchCustomer, fetchCustomers, fetchLocations } from "./customers";
 
 describe("customer and location search validation", () => {
   const originalFetch = globalThis.fetch;
