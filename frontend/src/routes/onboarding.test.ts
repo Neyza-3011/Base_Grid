@@ -154,7 +154,6 @@ describe("loadCompanySettings", () => {
     await expect(loadCompanySettings(fetcher)).rejects.toThrow("Failed to fetch");
   });
 
-
   it("rejects service categories containing non-string runtime values", async () => {
     const fetcher = vi.fn().mockResolvedValue({
       ok: true,
