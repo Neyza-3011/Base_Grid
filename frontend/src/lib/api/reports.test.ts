@@ -819,3 +819,19 @@ describe("fetchReportPdfBlob report ID encoding", () => {
     );
   });
 });
+
+describe("fetchReportPdfBlob minimum payload validation", () => {
+  it("rejects a PDF signature without enough bytes to be a valid document", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => new Blob(["%PDF-"], { type: "application/pdf" }),
+    } as Response);
+
+    await expect(fetchReportPdfBlob("rep-short-pdf")).rejects.toMatchObject({
+      name: "ReportsApiError",
+      status: 502,
+      message: "La risposta del server non contiene un documento PDF valido.",
+    });
+  });
+});
