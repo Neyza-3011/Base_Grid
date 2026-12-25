@@ -1,11 +1,26 @@
 import { Router } from "express";
 import { authenticate, requireRole } from "../middleware/auth";
+import { buildCompanyTrialStatus } from "../company-trial-status";
 import { companyService } from "../services";
 import { asyncHandler } from "../async-handler";
 import { BadRequestError, UnauthorizedError } from "../errors";
 import { isCompanySetupComplete } from "../company-setup";
 
 export const companyRouter = Router();
+
+/**
+ * GET /api/v1/company/trial
+ * Returns the server-authoritative trial/plan status for the authenticated tenant.
+ */
+companyRouter.get(
+  "/trial",
+  authenticate,
+  asyncHandler(async (req: any, res: any): Promise<void> => {
+    const company = await companyService.getCompanySettings(req.user.companyId, false);
+    const trial = buildCompanyTrialStatus(company);
+    res.status(200).json(trial);
+  }),
+);
 
 /**
  * GET /api/v1/company/settings
