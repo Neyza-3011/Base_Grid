@@ -143,6 +143,10 @@ describe("Production-Grade Server-Authoritative Auth Suite (server/*)", async ()
 
       expect(res.status).toBe(201);
       expect(res.body.emailVerificationRequired).toBe(true);
+      const registeredUser = await db.findUserByEmail("nuovo.cliente@azienda.it");
+      expect(registeredUser).not.toBeNull();
+      const registeredCompany = await db.findCompanyById(registeredUser!.companyId);
+      expect(registeredCompany?.stripeSubscriptionStatus).toBe("Non configurato");
       expect(res.body.message).toMatch(/verificare l'account prima di accedere/i);
       expect(res.body.access_token).toBeUndefined();
       expect(res.body.refreshToken).toBeUndefined();
