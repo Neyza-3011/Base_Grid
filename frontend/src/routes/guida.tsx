@@ -1,5 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BookOpen, Building2, FileText, Package, Users, Wrench, AlertTriangle } from "lucide-react";
+import {
+  AlertTriangle,
+  BookOpen,
+  Building2,
+  FileText,
+  Package,
+  Users,
+  Wrench,
+} from "lucide-react";
 
 export const Route = createFileRoute("/guida")({
   head: () => ({
@@ -109,9 +117,9 @@ function OperationalGuide() {
             Usa BaseGrid, passo dopo passo
           </h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-white/70 sm:text-base">
-            Il percorso consigliato è: configura l'azienda, crea clienti e sedi, registra gli impianti,
-            pianifica gli interventi, compila i rapportini e verifica i PDF. I nomi delle sezioni qui
-            sotto corrispondono alle aree disponibili nell'interfaccia.
+            Il percorso consigliato è: configura l'azienda, crea clienti e sedi, registra gli
+            impianti, pianifica gli interventi, compila i rapportini e verifica i PDF. I nomi delle
+            sezioni qui sotto corrispondono alle aree disponibili nell'interfaccia.
           </p>
           <nav aria-label="Indice della guida" className="mt-6 flex flex-wrap gap-2">
             {sections.map((section) => (
@@ -123,7 +131,10 @@ function OperationalGuide() {
                 {section.title.replace(/^\d+\. /, "")}
               </a>
             ))}
-            <a href="#limiti" className="rounded-full border border-amber-300/20 px-3 py-2 text-xs text-amber-200">
+            <a
+              href="#limiti"
+              className="rounded-full border border-amber-300/20 px-3 py-2 text-xs text-amber-200"
+            >
               Limiti attuali
             </a>
           </nav>
@@ -143,9 +154,14 @@ function OperationalGuide() {
                   <h2 className="text-xl font-semibold">{section.title}</h2>
                 </div>
                 <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-7 text-white/70">
-                  {section.steps.map((step) => <li key={step}>{step}</li>)}
+                  {section.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
                 </ol>
-                <a href="/dashboard" className="mt-5 inline-flex min-h-10 items-center text-sm font-medium text-emerald-200 hover:text-emerald-100">
+                <a
+                  href="/dashboard"
+                  className="mt-5 inline-flex min-h-10 items-center text-sm font-medium text-emerald-200 hover:text-emerald-100"
+                >
                   Apri BaseGrid →
                 </a>
               </section>
@@ -153,21 +169,42 @@ function OperationalGuide() {
           })}
         </div>
 
-        <section id="limiti" className="mt-6 scroll-mt-6 rounded-2xl border border-amber-300/20 bg-amber-300/5 p-5 sm:p-7">
+        <section
+          id="limiti"
+          className="mt-6 scroll-mt-6 rounded-2xl border border-amber-300/20 bg-amber-300/5 p-5 sm:p-7"
+        >
           <div className="flex items-center gap-3">
             <AlertTriangle className="h-5 w-5 text-amber-200" aria-hidden="true" />
             <h2 className="text-xl font-semibold">Limiti da conoscere</h2>
           </div>
           <ul className="mt-4 list-disc space-y-3 pl-5 text-sm leading-7 text-white/75">
-            <li><strong>Abbonamenti e prova gratuita:</strong> il checkout online non è configurato. Questa guida non attiva pagamenti, piani o una prova di sette giorni; non inserire dati di pagamento aspettandoti un'attivazione automatica.</li>
-            <li><strong>Fatturazione fiscale e contabilità:</strong> non considerare BaseGrid un'integrazione fiscale o contabile; i dati aziendali e i rapportini non equivalgono a fatture elettroniche.</li>
-            <li><strong>Funzioni non presenti nel menu attuale:</strong> non sono esposte come aree operative dedicate le sezioni autonome di preventivi/commesse, calendario e manutenzioni. Non basare processi aziendali su queste funzioni finché non sono disponibili e verificate nell'app.</li>
-            <li><strong>Controllo dei dati:</strong> la guida descrive i flussi visibili, ma non sostituisce la verifica dei dati inseriti, delle autorizzazioni e dei documenti prima di condividerli.</li>
+            <li>
+              <strong>Abbonamenti e prova gratuita:</strong> il checkout online non è configurato.
+              Questa guida non attiva pagamenti, piani o una prova di sette giorni; non inserire
+              dati di pagamento aspettandoti un'attivazione automatica.
+            </li>
+            <li>
+              <strong>Fatturazione fiscale e contabilità:</strong> non considerare BaseGrid
+              un'integrazione fiscale o contabile; i dati aziendali e i rapportini non equivalgono a
+              fatture elettroniche.
+            </li>
+            <li>
+              <strong>Funzioni non presenti nel menu attuale:</strong> non sono esposte come aree
+              operative dedicate le sezioni autonome di preventivi/commesse, calendario e
+              manutenzioni. Non basare processi aziendali su queste funzioni finché non sono
+              disponibili e verificate nell'app.
+            </li>
+            <li>
+              <strong>Controllo dei dati:</strong> la guida descrive i flussi visibili, ma non
+              sostituisce la verifica dei dati inseriti, delle autorizzazioni e dei documenti prima
+              di condividerli.
+            </li>
           </ul>
         </section>
 
         <footer className="py-8 text-center text-xs leading-6 text-white/40">
-          BaseGrid · Guida pratica aggiornata in base alle aree presenti nell'interfaccia. Le funzioni possono cambiare con i rilasci.
+          BaseGrid · Guida pratica aggiornata in base alle aree presenti nell'interfaccia. Le
+          funzioni possono cambiare con i rilasci.
         </footer>
       </div>
     </main>
