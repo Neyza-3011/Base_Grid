@@ -183,6 +183,15 @@ function mapReportRow(row: any): ReportRecord {
     throw new Error("Invalid persisted report status");
   }
 
+  const mapPersistedHours = (value: unknown, field: string): number => {
+    if (value === null || value === undefined) return 0;
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      throw new Error(`Invalid persisted report ${field}`);
+    }
+    return parsed;
+  };
+
   return {
     id: row.id,
     companyId: row.companyId,
@@ -191,8 +200,8 @@ function mapReportRow(row: any): ReportRecord {
     interventionId: row.interventionId || undefined,
     date: row.date || "",
     time: row.time || "",
-    workHours: Number(row.workHours) || 0,
-    travelHours: Number(row.travelHours) || 0,
+    workHours: mapPersistedHours(row.workHours, "workHours"),
+    travelHours: mapPersistedHours(row.travelHours, "travelHours"),
     status: reportStatus,
     client: client || { name: "" },
     technician: technician || { fullName: "" },

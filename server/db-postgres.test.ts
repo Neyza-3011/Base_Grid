@@ -622,6 +622,32 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
     expect(reports[0].materialsUsed[0].description).toBe("Pipe");
   });
 
+  it.each([
+    ["workHours", "not-a-number"],
+    ["travelHours", "-1"],
+  ])("rejects invalid persisted report %s instead of silently converting it to zero", async (field, value) => {
+    mockPool.query.mockResolvedValueOnce({
+      rows: [{
+        id: "rep-invalid-hours",
+        companyId: "comp-123",
+        date: "2026-11-08",
+        time: "10:00",
+        workHours: field === "workHours" ? value : "1",
+        travelHours: field === "travelHours" ? value : "0",
+        status: "submitted",
+        client: { name: "Client A" },
+        technician: { fullName: "Tech A" },
+        materialsUsed: [],
+        createdAt: new Date("2026-11-08T10:00:00Z"),
+      }],
+    });
+
+    const adapter = new PostgresAdapter(mockPool);
+    await expect(adapter.getReportsByCompany("comp-123", 50)).rejects.toThrow(
+      `Invalid persisted report ${field}`,
+    );
+  });
+
   it("rejects missing persisted report status instead of defaulting it to submitted", async () => {
     mockPool.query.mockResolvedValueOnce({
       rows: [{
