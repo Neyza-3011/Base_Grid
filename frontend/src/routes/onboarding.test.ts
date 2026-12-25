@@ -153,4 +153,19 @@ describe("loadCompanySettings", () => {
 
     await expect(loadCompanySettings(fetcher)).rejects.toThrow("Failed to fetch");
   });
+
+
+  it("rejects service categories containing non-string runtime values", async () => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        service_categories: ["installazione", 42],
+        setup_complete: false,
+      }),
+    } as unknown as Response);
+
+    await expect(loadCompanySettings(fetcher)).rejects.toThrow(
+      "Le categorie di servizio ricevute non sono valide.",
+    );
+  });
 });
