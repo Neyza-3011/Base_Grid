@@ -17,6 +17,9 @@ describe("ProductTour", () => {
     expect(html).toContain("Apri dashboard");
     expect(html).toContain("Controlla gli interventi da gestire");
     expect(html).toContain("Passaggio");
+    expect(html).toContain("Registra materiali e consumi");
+    expect(html).toContain("Consulta piani e abbonamento");
+    expect(html).toContain("checkout online non è configurato");
     expect(html).toContain(" di ");
   });
 
