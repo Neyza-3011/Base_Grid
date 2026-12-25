@@ -10,33 +10,29 @@ afterEach(() => {
 
 describe("team API malformed error bodies", () => {
   it("uses the endpoint fallback when an error body is JSON null", async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue({ ok: false, status: 500, json: async () => null } as Response);
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => null,
+    } as Response);
     await expect(fetchTeamMembers()).rejects.toThrow("Impossibile caricare il team.");
   });
 
   it("uses the endpoint fallback when an error body is a primitive", async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue({
-        ok: false,
-        status: 400,
-        json: async () => "bad request",
-      } as Response);
-    await expect(fetchInviteInfo("invite-token")).rejects.toThrow(
-      "Invito non valido o scaduto.",
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => "bad request",
+    } as Response);
+    await expect(fetchInviteInfo("invite-token")).rejects.toThrow("Invito non valido o scaduto.");
   });
 
   it("preserves a non-empty string detail from an object response", async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue({
-        ok: false,
-        status: 403,
-        json: async () => ({ detail: "Accesso negato" }),
-      } as Response);
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({ detail: "Accesso negato" }),
+    } as Response);
     await expect(fetchTeamMembers()).rejects.toThrow("Accesso negato");
   });
 });
