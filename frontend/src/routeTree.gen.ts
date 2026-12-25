@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as GuidaRouteImport } from './routes/guida'
 import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
 import { Route as BillingRouteImport } from './routes/billing'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -22,6 +23,11 @@ import { Route as AdminSuperDashboardRouteImport } from './routes/admin/super-da
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidaRoute = GuidaRouteImport.update({
+  id: '/guida',
+  path: '/guida',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AcceptInviteRoute = AcceptInviteRouteImport.update({
@@ -66,6 +72,7 @@ const AdminSuperDashboardRoute = AdminSuperDashboardRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/guida': typeof GuidaRoute
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
   '/billing': typeof BillingRoute
@@ -77,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/admin/super-dashboard': typeof AdminSuperDashboardRoute
 }
 export interface FileRoutesByTo {
+  '/guida': typeof GuidaRoute
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
   '/billing': typeof BillingRoute
@@ -88,6 +96,7 @@ export interface FileRoutesByTo {
   '/admin/super-dashboard': typeof AdminSuperDashboardRoute
 }
 export interface FileRoutesById {
+  '/guida': typeof GuidaRoute
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
@@ -102,6 +111,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/guida'
     | '/'
     | '/accept-invite'
     | '/billing'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/admin/super-dashboard'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/guida'
     | '/'
     | '/accept-invite'
     | '/billing'
@@ -123,6 +134,7 @@ export interface FileRouteTypes {
     | '/wizard'
     | '/admin/super-dashboard'
   id:
+    | '/guida'
     | '__root__'
     | '/'
     | '/accept-invite'
@@ -136,6 +148,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  GuidaRoute: typeof GuidaRoute
   IndexRoute: typeof IndexRoute
   AcceptInviteRoute: typeof AcceptInviteRoute
   BillingRoute: typeof BillingRoute
@@ -149,6 +162,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/guida': {
+      id: '/guida'
+      path: '/guida'
+      fullPath: '/guida'
+      preLoaderRoute: typeof GuidaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -216,6 +236,7 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  GuidaRoute: GuidaRoute,
   IndexRoute: IndexRoute,
   AcceptInviteRoute: AcceptInviteRoute,
   BillingRoute: BillingRoute,
