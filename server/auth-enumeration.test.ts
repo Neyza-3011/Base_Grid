@@ -104,4 +104,22 @@ describe("Password reset account enumeration protection", () => {
     expect(knownAccount.body).toEqual(unknownAccount.body);
   });
 
+  it("returns the same response when verification email delivery throws", async () => {
+    const user = await createKnownAccount(false);
+    vi.spyOn(emailService, "sendVerificationEmail").mockRejectedValue(
+      new Error("provider unavailable"),
+    );
+
+    const knownAccount = await request(app)
+      .post("/api/v1/auth/resend-verification")
+      .send({ email: user.email });
+    const unknownAccount = await request(app)
+      .post("/api/v1/auth/resend-verification")
+      .send({ email: "not-registered@example.com" });
+
+    expect(knownAccount.status).toBe(200);
+    expect(unknownAccount.status).toBe(200);
+    expect(knownAccount.body).toEqual(unknownAccount.body);
+  });
+
 });
