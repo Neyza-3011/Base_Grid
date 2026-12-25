@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchCustomers, fetchLocations } from "./customers";
+import { fetchCustomer, fetchCustomers, fetchLocations } from "./customers";
 
 describe("customer and location search validation", () => {
   const originalFetch = globalThis.fetch;
@@ -39,5 +39,32 @@ describe("customer and location search validation", () => {
 
     await expect(fetchCustomers("x".repeat(255))).resolves.toEqual([]);
     expect(globalThis.fetch).toHaveBeenCalledOnce();
+  });
+});
+
+describe("customer API identifier encoding", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("encodes reserved characters in a customer ID path segment", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: "customer/with?reserved",
+        displayName: "Cliente",
+        isActive: true,
+      }),
+    } as Response);
+
+    await fetchCustomer("customer/with?reserved");
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/v1/customers/customer%2Fwith%3Freserved",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
   });
 });
