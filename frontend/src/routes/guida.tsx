@@ -116,7 +116,7 @@ const sections = [
       "Se una richiesta mostra un errore, leggi il messaggio e verifica la connessione. Non presumere che un'operazione sia stata salvata se non compare una conferma o il dato aggiornato.",
       "Prima di ripetere una creazione o un invio dopo un timeout, controlla l'elenco per evitare duplicati. Se non sai se il server abbia completato l'operazione, chiedi all'amministratore di verificare il record.",
       "Prima di condividere un rapportino PDF, controlla cliente, sede, intervento, tecnico, ore, materiali, note e firma. La generazione del PDF non certifica la correttezza dei dati.",
-      "In caso di accesso negato, account sospeso o permesso mancante, contatta il titolare o l'amministratore. Non condividere password, cookie, token o documenti contenenti dati di clienti nei canali di supporto."
+      "In caso di accesso negato, account sospeso o permesso mancante, contatta il titolare o l'amministratore. Non condividere password, cookie, token o documenti contenenti dati di clienti nei canali di supporto.",
     ],
   },
 ];
