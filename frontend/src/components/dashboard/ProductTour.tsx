@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 
-const TOUR_STEPS = [
+export const TOUR_STEPS = [
   {
     title: "Organizza la giornata",
     description:
