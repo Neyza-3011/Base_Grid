@@ -1122,4 +1122,33 @@ describe("ReportsService Domain Logic & Tenant Boundaries", () => {
       await expect(reportsService.deleteReport("comp-1", "")).rejects.toThrow(ValidationError);
     });
   });
+    it("rejects non-finite work and travel hours in draft updates before persistence", async () => {
+      mockReports.set("draft-non-finite-hours", {
+        id: "draft-non-finite-hours",
+        companyId: "comp-tenant-a",
+        date: "2026-09-26",
+        time: "10:00",
+        workHours: 2,
+        travelHours: 0.5,
+        status: "draft",
+        client: { name: "Cliente" },
+        technician: { fullName: "Mario Rossi" },
+        materialsUsed: [],
+        notes: "",
+        createdAt: "2026-09-26T10:00:00.000Z",
+      });
+
+      await expect(reportsService.updateDraftReport(
+        "comp-tenant-a",
+        "draft-non-finite-hours",
+        { ...validDraftUpdate, work_hours: Number.POSITIVE_INFINITY } as any,
+      )).rejects.toThrow("Ore di lavoro non valide");
+      await expect(reportsService.updateDraftReport(
+        "comp-tenant-a",
+        "draft-non-finite-hours",
+        { ...validDraftUpdate, travel_hours: Number.NaN } as any,
+      )).rejects.toThrow("Ore di viaggio non valide");
+      expect(mockDb.updateDraftReport).not.toHaveBeenCalled();
+    });
+
 });
