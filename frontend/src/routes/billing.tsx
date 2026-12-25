@@ -4,6 +4,14 @@ import { Check, Zap, ArrowLeft, Building2 } from "lucide-react";
 import { fetchServerSession, UserSession } from "@/lib/auth";
 import { toast } from "sonner";
 
+type TrialStatus = {
+  status: "active_trial" | "expired" | "active_plan" | "legacy";
+  trialStartedAt: string | null;
+  trialEndsAt: string | null;
+  daysRemaining: number | null;
+};
+
+
 export const Route = createFileRoute("/billing")({
   head: () => ({
     meta: [
@@ -19,15 +27,30 @@ export const Route = createFileRoute("/billing")({
 
 function BillingPage() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
+  const [trialStatus, setTrialStatus] = useState<TrialStatus | null>(null);
+  const [trialStatusLoading, setTrialStatusLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
     fetchServerSession().then((usr) => {
       if (usr) {
         setCurrentUser(usr);
+        try {
+          const response = await fetch("/api/v1/company/trial", { credentials: "include" });
+          if (response.ok) {
+            setTrialStatus(await response.json() as TrialStatus);
+          } else {
+            toast.error("Impossibile caricare lo stato della prova gratuita.");
+          }
+        } catch {
+          toast.error("Errore di rete durante il caricamento dello stato della prova.");
+        } finally {
+          setTrialStatusLoading(false);
+        }
       } else {
         toast.error("Sessione non valida o scaduta. Effettua l'accesso.");
         navigate({ to: "/" });
+        setTrialStatusLoading(false);
       }
     });
   }, [navigate]);
@@ -72,6 +95,31 @@ function BillingPage() {
             pagamenti né attivare un piano.
           </p>
         </div>
+
+        <section
+          aria-labelledby="trial-status-title"
+          className="my-6 rounded-2xl border border-white/10 bg-white/[0.04] p-5"
+          aria-live="polite"
+        >
+          <h3 id="trial-status-title" className="text-sm font-semibold">Stato della prova gratuita</h3>
+          {trialStatusLoading ? (
+            <p className="mt-2 text-sm text-white/60">Caricamento stato aziendale…</p>
+          ) : trialStatus?.status === "active_trial" ? (
+            <div className="mt-2">
+              <p className="text-sm text-emerald-300">Prova gratuita attiva: {trialStatus.daysRemaining} {trialStatus.daysRemaining === 1 ? "giorno rimanente" : "giorni rimanenti"}.</p>
+              <p className="mt-1 text-xs text-white/60">Scadenza: {trialStatus.trialEndsAt ? new Date(trialStatus.trialEndsAt).toLocaleString("it-IT") : "non disponibile"}. Non è richiesta una carta e non viene effettuato alcun addebito automatico.</p>
+            </div>
+          ) : trialStatus?.status === "expired" ? (
+            <div className="mt-2">
+              <p className="text-sm font-medium text-amber-300">Prova terminata. L'azienda è in sola lettura.</p>
+              <p className="mt-1 text-xs text-white/60">Per riattivare le modifiche è necessario attivare un piano. Il checkout online non è configurato: contatta il supporto BaseGrid per la procedura manuale.</p>
+            </div>
+          ) : trialStatus?.status === "active_plan" ? (
+            <p className="mt-2 text-sm text-emerald-300">Piano attivo. La prova gratuita non limita l'azienda.</p>
+          ) : (
+            <p className="mt-2 text-sm text-white/60">Nessuna prova gratuita disponibile per questa azienda. Le aziende esistenti non ricevono una prova retroattiva.</p>
+          )}
+        </section>
 
         {/* Pricing Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-8">
