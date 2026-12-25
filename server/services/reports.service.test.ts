@@ -1141,12 +1141,12 @@ describe("ReportsService Domain Logic & Tenant Boundaries", () => {
       await expect(reportsService.updateDraftReport(
         "comp-tenant-a",
         "draft-non-finite-hours",
-        { ...validDraftUpdate, work_hours: Number.POSITIVE_INFINITY } as any,
+        { work_hours: Number.POSITIVE_INFINITY, date: "2026-09-26", time: "10:00" },
       )).rejects.toThrow("Ore di lavoro non valide");
       await expect(reportsService.updateDraftReport(
         "comp-tenant-a",
         "draft-non-finite-hours",
-        { ...validDraftUpdate, travel_hours: Number.NaN } as any,
+        { work_hours: 2, travel_hours: Number.NaN, date: "2026-09-26", time: "10:00" },
       )).rejects.toThrow("Ore di viaggio non valide");
       expect(mockDb.updateDraftReport).not.toHaveBeenCalled();
     });
