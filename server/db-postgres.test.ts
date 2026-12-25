@@ -1275,7 +1275,7 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
         maxUsers: "10",
         featurePdfExport: true,
         trialStartedAt: new Date("2026-12-25T10:00:00Z"),
-        trialEndsAt: new Date("2026-01-08T10:00:00Z"),
+        trialEndsAt: new Date("2027-01-08T10:00:00Z"),
         trialGrantKey: "a".repeat(64),
         createdAt: new Date("2026-01-01T00:00:00Z"),
         updatedAt: new Date("2026-01-02T00:00:00Z"),
@@ -1290,7 +1290,7 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
       const company = await adapter.findCompanyById("comp-456");
       expect(mockPool.query.mock.calls[1][0]).toContain('"trialStartedAt"');
       expect(company?.trialStartedAt).toBe("2026-12-25T10:00:00.000Z");
-      expect(company?.trialEndsAt).toBe("2026-01-08T10:00:00.000Z");
+      expect(company?.trialEndsAt).toBe("2027-01-08T10:00:00.000Z");
       expect(company?.trialGrantKey).toBe("a".repeat(64));
 
       expect(user?.authVersion).toBe(5);
