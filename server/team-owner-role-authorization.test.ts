@@ -66,4 +66,13 @@ describe("Team owner-role authorization", () => {
     const unchanged = await db.getUserByIdAndCompany("usr-rossi-tech", "comp-rossi-001");
     expect(unchanged?.role).toBe("technician");
   });
+  it("prevents a tenant admin from promoting a member to superadmin", async () => {
+    const response = await adminRequest("/api/v1/users/team/usr-rossi-tech", "PUT", {
+      role: "superadmin",
+    });
+    expect(response.status).toBe(403);
+    const unchanged = await db.getUserByIdAndCompany("usr-rossi-tech", "comp-rossi-001");
+    expect(unchanged?.role).toBe("technician");
+  });
+
 });
