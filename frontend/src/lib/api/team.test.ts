@@ -65,3 +65,28 @@ describe("team member API path encoding", () => {
     );
   });
 });
+
+describe("team invitation token encoding", () => {
+  it("encodes reserved characters in the invite token query value", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        valid: true,
+        email: "member@example.test",
+        fullName: "Test Member",
+        role: "technician",
+        companyName: "Test Company",
+        expiresAt: "2026-12-25T10:00:00.000Z",
+      }),
+    } as Response);
+
+    const { fetchInviteInfo } = await import("./team");
+    await fetchInviteInfo("token/with?reserved&value");
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/v1/auth/invite?token=token%2Fwith%3Freserved%26value",
+      expect.objectContaining({ headers: { Accept: "application/json" } }),
+    );
+  });
+});
