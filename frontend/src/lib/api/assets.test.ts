@@ -89,3 +89,33 @@ describe("fetchAssets filter validation", () => {
     expect(globalThis.fetch).toHaveBeenCalledOnce();
   });
 });
+
+describe("fetchAssets query encoding", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("encodes reserved filter characters and preserves false boolean filters", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+
+    await expect(
+      fetchAssets({
+        search: "panel & inverter",
+        customerId: "cust/one",
+        activeOnly: false,
+        limit: 10,
+      }),
+    ).resolves.toEqual([]);
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/v1/assets?search=panel+%26+inverter&customerId=cust%2Fone&activeOnly=false&limit=10",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
+  });
+});
