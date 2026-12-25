@@ -124,6 +124,13 @@ function mapCompanyRow(row: any): CompanyRecord {
     purgeAfter: row.purgeAfter
       ? (row.purgeAfter instanceof Date ? row.purgeAfter.toISOString() : String(row.purgeAfter))
       : null,
+    trialStartedAt: row.trialStartedAt
+      ? (row.trialStartedAt instanceof Date ? row.trialStartedAt.toISOString() : String(row.trialStartedAt))
+      : null,
+    trialEndsAt: row.trialEndsAt
+      ? (row.trialEndsAt instanceof Date ? row.trialEndsAt.toISOString() : String(row.trialEndsAt))
+      : null,
+    trialGrantKey: typeof row.trialGrantKey === "string" && row.trialGrantKey ? row.trialGrantKey : null,
     deletionPreviousIsActive: row.deletionPreviousIsActive === null || row.deletionPreviousIsActive === undefined
       ? null
       : Boolean(row.deletionPreviousIsActive),
