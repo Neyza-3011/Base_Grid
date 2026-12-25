@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 
-const TOUR_STEPS = [
+export const TOUR_STEPS = [
   {
     title: "Organizza la giornata",
     description:
@@ -83,6 +83,42 @@ const TOUR_STEPS = [
     view: "team",
     viewLabel: "team",
     icon: Users,
+  },
+  {
+    title: "Registra materiali e consumi",
+    description:
+      "La sezione Materiali raccoglie i materiali disponibili e permette di collegarli ai rapportini quando il flusso lo prevede. Verifica sempre quantità e registrazioni prima di chiudere un lavoro.",
+    actions: [
+      "Apri Materiali dal menu laterale per consultare il catalogo disponibile.",
+      "Durante la compilazione di un rapportino, controlla i materiali effettivamente utilizzati.",
+    ],
+    view: "materials",
+    viewLabel: "materiali",
+    icon: Wrench,
+  },
+  {
+    title: "Controlla profilo e impostazioni personali",
+    description:
+      "Dal menu del profilo puoi consultare le impostazioni personali. Le impostazioni aziendali sono separate e riservate ai ruoli autorizzati.",
+    actions: [
+      "Apri il menu con il tuo avatar e seleziona Profilo per verificare i tuoi dati.",
+      "Se devi aggiornare i dati dell'impresa o il modello dei rapportini, usa Impostazioni Aziendali se il tuo ruolo lo consente.",
+    ],
+    view: "profile",
+    viewLabel: "profilo",
+    icon: Users,
+  },
+  {
+    title: "Consulta piani e abbonamento",
+    description:
+      "La pagina Fatturazione & Abbonamento mostra i piani indicativi. Al momento il checkout online non è configurato: non puoi avviare pagamenti né attivare un abbonamento da questa pagina.",
+    actions: [
+      "Apri Fatturazione & Abbonamento dal menu laterale per consultare i piani.",
+      "Non considerare un piano attivo finché BaseGrid non conferma esplicitamente l'attivazione.",
+    ],
+    view: "dashboard",
+    viewLabel: "dashboard",
+    icon: FileText,
   },
   {
     title: "Completa il profilo aziendale",
