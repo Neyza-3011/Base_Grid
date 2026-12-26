@@ -80,6 +80,9 @@ describe("Company trial status HTTP contract", () => {
     expect(typeof trial.body.trialEndsAt).toBe("string");
     expect(new Date(trial.body.trialEndsAt).getTime() - new Date(trial.body.trialStartedAt).getTime()).toBe(14 * 24 * 60 * 60 * 1000);
 
+    // The seeded company has a paid-plan status; make it explicitly unpaid to
+    // verify the legacy contract for a tenant with no persisted trial dates.
+    await db.updateCompany("comp-rossi-001", { stripeSubscriptionStatus: "inactive" });
     const legacy = await apiRequest("/api/v1/company/trial", {
       accessToken: await tokenFor("admin@rossi.it"),
     });
