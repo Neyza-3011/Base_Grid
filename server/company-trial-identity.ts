@@ -11,9 +11,10 @@ export function createCompanyVatTrialGrantKey(vatNumber: string): string {
   }
 
   const normalizedVat = vatNumber.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (!/^(IT)?[0-9]{11}$/.test(normalizedVat)) {
+  const vatDigits = normalizedVat.startsWith("IT") ? normalizedVat.slice(2) : normalizedVat;
+  if (!/^[0-9]{11}$/.test(vatDigits)) {
     throw new ValidationError("Inserisci una Partita IVA italiana valida di 11 cifre.");
   }
 
-  return "vat:" + createHash("sha256").update("basegrid:trial:vat:" + normalizedVat).digest("hex");
+  return "vat:" + createHash("sha256").update("basegrid:trial:vat:" + vatDigits).digest("hex");
 }
