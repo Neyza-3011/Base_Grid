@@ -37,5 +37,10 @@ describe("company trial status summary", () => {
 
   it("does not report malformed persisted dates as an active trial", () => {
     expect(buildCompanyTrialStatus({ ...company, trialEndsAt: "invalid" }, Date.now()).status).toBe("expired");
+    expect(buildCompanyTrialStatus({ ...company, trialStartedAt: "invalid" }, Date.now()).status).toBe("expired");
+  });
+
+  it("does not treat arbitrary active-looking subscription labels as a paid plan", () => {
+    expect(buildCompanyTrialStatus({ ...company, stripeSubscriptionStatus: "Attivo (Piano inesistente)" }, Date.parse(company.trialEndsAt)).status).toBe("expired");
   });
 });
