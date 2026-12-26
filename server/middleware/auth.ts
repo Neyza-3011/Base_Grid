@@ -5,6 +5,7 @@ import { CompanyRecord, PlatformRole, UserRecord, UserRole } from "../types";
 import { asyncHandler } from "../async-handler";
 import { config, PLATFORM_CEO_EMAIL } from "../config";
 import { isCompanySetupComplete } from "../company-setup";
+import { isCompanyTrialReadOnly } from "../company-trial-access";
 
 // Extend Express Request interface to include authenticated user and company
 declare global {
@@ -82,6 +83,20 @@ export const authenticate = asyncHandler(async (req: Request, res: Response, nex
   req.user = user;
   req.company = company;
 
+  // Expired trial companies retain read access, but all state-changing API requests
+  // are denied server-side. The platform CEO remains able to administer the tenant.
+  if (
+    !isCanonicalPlatformCeo &&
+    !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase()) &&
+    isCompanyTrialReadOnly(company)
+  ) {
+    res.status(403).json({
+      code: "COMPANY_TRIAL_EXPIRED",
+      detail: "La prova gratuita è terminata. L'azienda è in sola lettura: richiedi l'attivazione di un piano per continuare a modificare i dati.",
+    });
+    return;
+  }
+
   // An incomplete tenant may only access the company-settings endpoint to finish setup.
   // Keep session introspection available so the frontend can route the owner to onboarding.
   // The company identity and completion state are derived exclusively from persisted server data.
@@ -90,11 +105,12 @@ export const authenticate = asyncHandler(async (req: Request, res: Response, nex
   if (!setupComplete && !isCanonicalPlatformCeo) {
     const isSessionEndpoint = requestPath === "/api/v1/auth/session";
     const isCompanySettingsEndpoint = requestPath === "/api/v1/company/settings";
+    const isCompanyTrialEndpoint = requestPath === "/api/v1/company/trial";
     if (isCompanySettingsEndpoint && user.role !== "owner") {
       res.status(403).json({ detail: "La configurazione iniziale deve essere completata dal titolare dell'azienda." });
       return;
     }
-    if (!isSessionEndpoint && !isCompanySettingsEndpoint) {
+    if (!isSessionEndpoint && !isCompanySettingsEndpoint && !isCompanyTrialEndpoint) {
       res.status(403).json({
         code: "COMPANY_SETUP_REQUIRED",
         detail: "Completa la configurazione iniziale dell'azienda prima di utilizzare questa funzione.",
