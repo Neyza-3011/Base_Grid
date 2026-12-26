@@ -62,6 +62,37 @@ async function apiRequest(
   return { status: response.status, body };
 }
 
+describe("Company trial status HTTP contract", () => {
+  it("returns the authenticated tenant's persisted trial and leaves legacy tenants unchanged", async () => {
+    const email = `trial-status-${Date.now()}@example.test`;
+    const registration = await apiRequest("/api/v1/auth/register", {
+      method: "POST",
+      body: { email, password: "SecurePassword123!", full_name: "Trial Owner", company_name: "Trial Tenant" },
+    });
+    expect(registration.status).toBe(201);
+
+    const trial = await apiRequest("/api/v1/company/trial?companyId=comp-rossi-001", {
+      accessToken: await tokenFor(email),
+    });
+    expect(trial.status).toBe(200);
+    expect(trial.body.status).toBe("active_trial");
+    expect(typeof trial.body.trialStartedAt).toBe("string");
+    expect(typeof trial.body.trialEndsAt).toBe("string");
+    expect(new Date(trial.body.trialEndsAt).getTime() - new Date(trial.body.trialStartedAt).getTime()).toBe(14 * 24 * 60 * 60 * 1000);
+
+    // The seeded company has a paid-plan status; make it explicitly unpaid to
+    // verify the legacy contract for a tenant with no persisted trial dates.
+    await db.updateCompany("comp-rossi-001", { stripeSubscriptionStatus: "inactive" });
+    const legacy = await apiRequest("/api/v1/company/trial", {
+      accessToken: await tokenFor("admin@rossi.it"),
+    });
+    expect(legacy.status).toBe(200);
+    expect(legacy.body.status).toBe("legacy");
+    expect(legacy.body.trialStartedAt).toBeNull();
+    expect(legacy.body.trialEndsAt).toBeNull();
+  });
+});
+
 describe("Company settings HTTP authorization and tenant boundary", () => {
   it("requires authentication for company settings reads and writes", async () => {
     const read = await apiRequest("/api/v1/company/settings");
