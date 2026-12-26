@@ -9,7 +9,12 @@ describe("company trial write access", () => {
   });
 
   it("keeps an unpaid trial read-only while the 14-day window is active", () => {
-    const company = { trialStartedAt: "2026-12-11T12:00:00.000Z", trialEndsAt: expiry, stripeSubscriptionStatus: "Non configurato" };
+    const now = Date.now();
+    const company = {
+      trialStartedAt: new Date(now - 1000).toISOString(),
+      trialEndsAt: new Date(now + 14 * 24 * 60 * 60 * 1000).toISOString(),
+      stripeSubscriptionStatus: "Non configurato",
+    };
     expect(isCompanyTrialReadOnly(company)).toBe(true);
   });
 
