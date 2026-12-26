@@ -412,6 +412,14 @@ export class DatabaseStore implements IDatabaseAdapter {
     const company = this.companies.get(id);
     if (!company) return null;
 
+    if (updates.trialGrantKey) {
+      for (const other of this.companies.values()) {
+        if (other.id !== id && other.trialGrantKey === updates.trialGrantKey) {
+          throw new ConflictError("Trial grant identity already exists");
+        }
+      }
+    }
+
     const updated: CompanyRecord = {
       ...company,
       ...updates,
