@@ -255,7 +255,12 @@ export class CompanyService {
       }
     }
 
-    if (isTrialCompany && isCompanySetupComplete(nextCompany)) {
+    // Claim the one-time VAT identity only on the transition that completes
+    // onboarding. Existing fully configured tenants must remain able to edit
+    // ordinary company settings without being forced to retroactively add VAT.
+    const setupWasComplete = isCompanySetupComplete(currentCompany);
+    const setupWillBeComplete = isCompanySetupComplete(nextCompany);
+    if (isTrialCompany && !setupWasComplete && setupWillBeComplete) {
       if (!nextVat) {
         throw new ValidationError("Inserisci la Partita IVA aziendale per completare la configurazione e usare la prova gratuita.");
       }
