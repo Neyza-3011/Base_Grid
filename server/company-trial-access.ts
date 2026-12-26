@@ -19,5 +19,7 @@ export function isCompanyTrialReadOnly(company: Pick<CompanyRecord, "trialStarte
   const subscription = String(company.stripeSubscriptionStatus || "").trim().toLowerCase();
   if (ACTIVE_PAID_STATUSES.has(subscription)) return false;
 
-  return now >= expiry;
+  // An unpaid trial is read-only throughout its 14-day window, not only after expiry.
+  // Keep the parsed dates above as an integrity check and fail closed for malformed state.
+  return true;
 }
