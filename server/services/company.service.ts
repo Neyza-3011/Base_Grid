@@ -1,6 +1,8 @@
 import { IDatabaseAdapter } from "../db";
 import { CompanyRecord, CreateAdminAuditEventInput, UpdateCompanyInput } from "../types";
-import { NotFoundError, ValidationError } from "../errors";
+import { ConflictError, NotFoundError, ValidationError } from "../errors";
+import { createCompanyVatTrialGrantKey } from "../company-trial-identity";
+import { isCompanySetupComplete } from "../company-setup";
 import { PDFDocument } from "pdf-lib";
 import { hasSafeImageDimensions } from "../validation";
 import {
@@ -235,9 +237,49 @@ export class CompanyService {
       updates.featurePdfExport = input.featurePdfExport;
     }
 
-    const updated = audit
-      ? await this.db.updateCompanyWithAudit(companyId, updates, audit)
-      : await this.db.updateCompany(companyId, updates);
+    const currentCompany = await this.db.findCompanyById(companyId);
+    if (!currentCompany) {
+      throw new NotFoundError("Company not found");
+    }
+
+    // Once a trial has claimed a VAT identity, it cannot be removed or changed.
+    // The persistent unique index arbitrates concurrent claims across PostgreSQL workers.
+    const currentGrantKey = currentCompany.trialGrantKey || "";
+    const isTrialCompany = Boolean(currentCompany.trialStartedAt || currentCompany.trialEndsAt);
+    const nextCompany = { ...currentCompany, ...updates };
+    const nextVat = String(nextCompany.vatNumber || "").trim();
+
+    if (isTrialCompany && currentGrantKey.startsWith("vat:")) {
+      if (!nextVat || createCompanyVatTrialGrantKey(nextVat) !== currentGrantKey) {
+        throw new ValidationError("La Partita IVA associata alla prova gratuita non può essere rimossa o modificata.");
+      }
+    }
+
+    // Claim the one-time VAT identity only on the transition that completes
+    // onboarding. Existing fully configured tenants must remain able to edit
+    // ordinary company settings without being forced to retroactively add VAT.
+    const setupWasComplete = isCompanySetupComplete(currentCompany);
+    const setupWillBeComplete = isCompanySetupComplete(nextCompany);
+    if (isTrialCompany && !setupWasComplete && setupWillBeComplete) {
+      if (!nextVat) {
+        throw new ValidationError("Inserisci la Partita IVA aziendale per completare la configurazione e usare la prova gratuita.");
+      }
+      if (!currentGrantKey.startsWith("vat:")) {
+        updates.trialGrantKey = createCompanyVatTrialGrantKey(nextVat);
+      }
+    }
+
+    let updated: CompanyRecord | null;
+    try {
+      updated = audit
+        ? await this.db.updateCompanyWithAudit(companyId, updates, audit)
+        : await this.db.updateCompany(companyId, updates);
+    } catch (error) {
+      if (updates.trialGrantKey && error && typeof error === "object" && "code" in error && error.code === "23505") {
+        throw new ConflictError("Questa Partita IVA risulta già associata a una prova gratuita BaseGrid.");
+      }
+      throw error;
+    }
     if (!updated) {
       throw new NotFoundError("Company not found or update failed");
     }

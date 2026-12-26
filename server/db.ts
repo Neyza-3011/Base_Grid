@@ -412,6 +412,14 @@ export class DatabaseStore implements IDatabaseAdapter {
     const company = this.companies.get(id);
     if (!company) return null;
 
+    if (updates.trialGrantKey) {
+      for (const other of this.companies.values()) {
+        if (other.id !== id && other.trialGrantKey === updates.trialGrantKey) {
+          throw new ConflictError("Trial grant identity already exists");
+        }
+      }
+    }
+
     const updated: CompanyRecord = {
       ...company,
       ...updates,
@@ -430,6 +438,7 @@ export class DatabaseStore implements IDatabaseAdapter {
     const editableFields = [
       "name",
       "vatNumber",
+      "trialGrantKey",
       "address",
       "defaultHourlyRate",
       "reportFooterNotes",
@@ -443,6 +452,14 @@ export class DatabaseStore implements IDatabaseAdapter {
       Object.keys(updates).some((key) => !editableFields.includes(key as typeof editableFields[number]))
     ) {
       throw new Error("ADMIN_AUDIT_INVALID_INPUT");
+    }
+
+    if (updates.trialGrantKey) {
+      for (const other of this.companies.values()) {
+        if (other.id !== id && other.trialGrantKey === updates.trialGrantKey) {
+          throw new ConflictError("Trial grant identity already exists");
+        }
+      }
     }
 
     const current = this.companies.get(id);

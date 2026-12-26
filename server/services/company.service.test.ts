@@ -45,6 +45,34 @@ describe("CompanyService Domain Logic & Role Enforcement", () => {
     companyService = new CompanyService(mockDb);
   });
 
+  it("claims a trial grant by VAT once setup completes and prevents changing that identity", async () => {
+    sampleCompany = {
+      ...sampleCompany,
+      address: "",
+      stripeSubscriptionStatus: "Non configurato",
+      trialStartedAt: "2026-12-12T10:00:00.000Z",
+      trialEndsAt: "2026-12-26T10:00:00.000Z",
+      trialGrantKey: "a".repeat(64),
+      contactEmail: "office@example.test",
+      contactPhone: "+39 061234567",
+      serviceArea: "Roma e provincia",
+      serviceCategories: ["installazione"],
+      locale: "it-IT",
+      timeZone: "Europe/Rome",
+    };
+
+    const claimed = await companyService.updateCompanySettings(
+      "comp-001",
+      { address: "Via Roma 10, Milano", vatNumber: "IT 123.456.78901" },
+      "owner",
+    );
+    expect(claimed.trialGrantKey).toMatch(/^vat:[a-f0-9]{64}$/);
+
+    await expect(
+      companyService.updateCompanySettings("comp-001", { vatNumber: "10987654321" }, "owner"),
+    ).rejects.toThrow(/non può essere rimossa o modificata/i);
+  });
+
   it("retrieves company settings by ID", async () => {
     const res = await companyService.getCompanySettings("comp-001");
     expect(res.id).toBe("comp-001");
