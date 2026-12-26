@@ -1254,6 +1254,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
       ["featurePdfExport", '"featurePdfExport"'],
       ["isActive", '"isActive"'],
       ["logoDataUrl", '"logoDataUrl"'],
+      ["trialGrantKey", '"trialGrantKey"'],
     ];
     const setClauses: string[] = [];
     const params: unknown[] = [];
