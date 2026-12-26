@@ -1,6 +1,7 @@
 import { Pool, PoolClient } from "pg";
 import { randomUUID } from "crypto";
 import { createCompanyTrial } from "./company-trial";
+import { createCompanyVatTrialGrantKey, assertCompanyTrialVatIdentityImmutable } from "./company-trial-identity";
 import { config } from "./config";
 import {
   AuthTokenRecord,
@@ -1267,11 +1268,30 @@ export class PostgresAdapter implements IDatabaseAdapter {
     }
 
     params.push(new Date().toISOString());
-    setClauses.push(`"updatedAt" = $${params.length}`);
+    setClauses.push(`"updatedAt" = ${params.length}`);
     params.push(id);
+    const whereClauses = [`id = ${params.length}`];
+
+    // Compare-and-set the VAT claim in PostgreSQL so concurrent onboarding
+    // requests cannot overwrite a VAT identity claimed by another request.
+    if (updates.trialGrantKey !== undefined) {
+      params.push(updates.trialGrantKey);
+      whereClauses.push(`(COALESCE("trialGrantKey", '') NOT LIKE 'vat:%' OR "trialGrantKey" = ${params.length})`);
+    }
+    if (updates.vatNumber !== undefined) {
+      let expectedVatGrantKey: string | null = null;
+      try {
+        expectedVatGrantKey = createCompanyVatTrialGrantKey(String(updates.vatNumber));
+      } catch {
+        // Invalid values are rejected by the service; this predicate still prevents
+        // a direct adapter caller from changing or removing an already-claimed VAT.
+      }
+      params.push(expectedVatGrantKey);
+      whereClauses.push(`(COALESCE("trialGrantKey", '') NOT LIKE 'vat:%' OR "trialGrantKey" = ${params.length})`);
+    }
 
     const res = await this.pool.query(
-      `UPDATE companies SET ${setClauses.join(", ")} WHERE id = $${params.length} RETURNING *`,
+      `UPDATE companies SET ${setClauses.join(", ")} WHERE ${whereClauses.join(" AND ")} RETURNING *`,
       params,
     );
     return res.rows[0] ? mapCompanyRow(res.rows[0]) : null;
@@ -1316,6 +1336,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
       );
       if (!currentResult.rows[0]) return null;
       const current = mapCompanyRow(currentResult.rows[0]);
+      assertCompanyTrialVatIdentityImmutable(current, updates);
       const changedFields = editableFields.filter(({ key }) =>
         updates[key] !== undefined && updates[key] !== current[key],
       );
