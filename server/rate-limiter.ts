@@ -16,6 +16,16 @@ export interface RateLimiterConfig {
 export class RateLimiter {
   private redisClient: Redis | null = null;
   private localFallback = new Map<string, { count: number; expiresAt: number }>();
+  private localFallbackOperations = 0;
+
+  /** Remove expired development/test counters periodically to bound stale-key memory growth. */
+  private pruneExpiredLocalFallback(now: number): void {
+    this.localFallbackOperations += 1;
+    if (this.localFallbackOperations % 100 !== 0) return;
+    for (const [key, entry] of this.localFallback) {
+      if (entry.expiresAt <= now) this.localFallback.delete(key);
+    }
+  }
 
   constructor(customRedisClient?: Redis | null) {
     if (customRedisClient !== undefined) {
@@ -116,6 +126,7 @@ export class RateLimiter {
 
         // Memory fallback exclusively for development and testing
         const now = Date.now();
+        this.pruneExpiredLocalFallback(now);
         let entry = this.localFallback.get(key);
         if (!entry || entry.expiresAt <= now) {
           entry = { count: 0, expiresAt: now + duration * 1000 };
