@@ -1290,6 +1290,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
     const editableFields = [
       { key: "name", column: "name" },
       { key: "vatNumber", column: '"vatNumber"' },
+      { key: "trialGrantKey", column: '"trialGrantKey"' },
       { key: "address", column: "address" },
       { key: "defaultHourlyRate", column: '"defaultHourlyRate"' },
       { key: "reportFooterNotes", column: '"reportFooterNotes"' },
