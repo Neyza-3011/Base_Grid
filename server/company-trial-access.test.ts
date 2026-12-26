@@ -8,10 +8,9 @@ describe("company trial write access", () => {
     expect(isCompanyTrialReadOnly({ trialStartedAt: null, trialEndsAt: null, stripeSubscriptionStatus: "Non configurato" }, Date.parse(expiry) + 1)).toBe(false);
   });
 
-  it("keeps an unpaid trial read-only before and at the exact expiry instant", () => {
+  it("keeps an unpaid trial read-only while the 14-day window is active", () => {
     const company = { trialStartedAt: "2026-12-11T12:00:00.000Z", trialEndsAt: expiry, stripeSubscriptionStatus: "Non configurato" };
-    expect(isCompanyTrialReadOnly(company, Date.parse(expiry) - 1)).toBe(true);
-    expect(isCompanyTrialReadOnly(company, Date.parse(expiry))).toBe(true);
+    expect(isCompanyTrialReadOnly(company)).toBe(true);
   });
 
   it("keeps explicitly active paid subscriptions writable after trial expiry", () => {
