@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import { createCompanyTrial } from "./company-trial";
+import { assertCompanyTrialVatIdentityImmutable } from "./company-trial-identity";
 import {
   AuthTokenRecord,
   AuthTokenType,
@@ -412,6 +413,8 @@ export class DatabaseStore implements IDatabaseAdapter {
     const company = this.companies.get(id);
     if (!company) return null;
 
+    assertCompanyTrialVatIdentityImmutable(company, updates);
+
     if (updates.trialGrantKey) {
       for (const other of this.companies.values()) {
         if (other.id !== id && other.trialGrantKey === updates.trialGrantKey) {
@@ -464,6 +467,7 @@ export class DatabaseStore implements IDatabaseAdapter {
 
     const current = this.companies.get(id);
     if (!current) return null;
+    assertCompanyTrialVatIdentityImmutable(current, updates);
     const changedFields = editableFields.filter(
       (key) => updates[key] !== undefined && updates[key] !== current[key],
     );
