@@ -1274,11 +1274,11 @@ export class PostgresAdapter implements IDatabaseAdapter {
 
     // Compare-and-set the VAT claim in PostgreSQL so concurrent onboarding
     // requests cannot overwrite a VAT identity claimed by another request.
-    if (updates.trialGrantKey !== undefined) {
+    if (Object.prototype.hasOwnProperty.call(updates, "trialGrantKey")) {
       params.push(updates.trialGrantKey);
       whereClauses.push(`(COALESCE("trialGrantKey", '') NOT LIKE 'vat:%' OR "trialGrantKey" = ${params.length})`);
     }
-    if (updates.vatNumber !== undefined) {
+    if (Object.prototype.hasOwnProperty.call(updates, "vatNumber")) {
       let expectedVatGrantKey: string | null = null;
       try {
         expectedVatGrantKey = createCompanyVatTrialGrantKey(String(updates.vatNumber));
