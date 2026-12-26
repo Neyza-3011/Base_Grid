@@ -456,6 +456,15 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
     expect(result.user.fullName).toBe("New Admin");
     expect(result.user.role).toBe("admin");
     expect(result.company.name).toBe("Elettro Tech Srl");
+    expect(result.company.trialStartedAt).toBeDefined();
+    expect(result.company.trialEndsAt).toBeDefined();
+    expect(new Date(result.company.trialEndsAt!).getTime() - new Date(result.company.trialStartedAt!).getTime()).toBe(14 * 24 * 60 * 60 * 1000);
+    expect(result.company.trialGrantKey).toMatch(/^[a-f0-9]{64}$/);
+    const companyInsert = mockClient.query.mock.calls.find(([sql]) => sql.includes("INSERT INTO companies"));
+    expect(companyInsert?.[0]).toContain('"trialStartedAt"');
+    expect(companyInsert?.[0]).toContain('"trialEndsAt"');
+    expect(companyInsert?.[0]).toContain('"trialGrantKey"');
+    expect(companyInsert?.[1]).toContain(result.company.trialGrantKey);
   });
 
   it("updateUser patches only supplied fields and returns the current database row", async () => {
@@ -1357,6 +1366,10 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
 
       expect(result.company.stripeSubscriptionStatus).toBe("Non configurato");
       expect(result.company.featurePdfExport).toBe(true);
+      expect(result.company.trialStartedAt).toBeDefined();
+      expect(result.company.trialEndsAt).toBeDefined();
+      expect(new Date(result.company.trialEndsAt!).getTime() - new Date(result.company.trialStartedAt!).getTime()).toBe(14 * 24 * 60 * 60 * 1000);
+      expect(result.company.trialGrantKey).toMatch(/^[a-f0-9]{64}$/);
       const companyInsert = mockClient.query.mock.calls.find(([sql]) => sql.includes("INSERT INTO companies"));
       expect(companyInsert?.[1]).toContain("Non configurato");
     });
