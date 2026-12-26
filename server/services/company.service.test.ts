@@ -48,6 +48,7 @@ describe("CompanyService Domain Logic & Role Enforcement", () => {
   it("claims a trial grant by VAT once setup completes and prevents changing that identity", async () => {
     sampleCompany = {
       ...sampleCompany,
+      address: "",
       stripeSubscriptionStatus: "Non configurato",
       trialStartedAt: "2026-12-12T10:00:00.000Z",
       trialEndsAt: "2026-12-26T10:00:00.000Z",
@@ -62,7 +63,7 @@ describe("CompanyService Domain Logic & Role Enforcement", () => {
 
     const claimed = await companyService.updateCompanySettings(
       "comp-001",
-      { vatNumber: "IT 123.456.78901" },
+      { address: "Via Roma 10, Milano", vatNumber: "IT 123.456.78901" },
       "owner",
     );
     expect(claimed.trialGrantKey).toMatch(/^vat:[a-f0-9]{64}$/);
