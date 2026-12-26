@@ -5,7 +5,7 @@ describe("company trial write access", () => {
   const expiry = "2026-12-25T12:00:00.000Z";
 
   it("does not retroactively restrict legacy companies without trial dates", () => {
-    expect(isCompanyTrialReadOnly({ trialEndsAt: null, stripeSubscriptionStatus: "Non configurato" }, Date.parse(expiry) + 1)).toBe(false);
+    expect(isCompanyTrialReadOnly({ trialStartedAt: null, trialEndsAt: null, stripeSubscriptionStatus: "Non configurato" }, Date.parse(expiry) + 1)).toBe(false);
   });
 
   it("allows writes before expiry and switches to read-only at the exact expiry instant", () => {
@@ -15,8 +15,8 @@ describe("company trial write access", () => {
   });
 
   it("keeps explicitly active paid subscriptions writable after trial expiry", () => {
-    expect(isCompanyTrialReadOnly({ trialEndsAt: expiry, stripeSubscriptionStatus: "active" }, Date.parse(expiry) + 1)).toBe(false);
-    expect(isCompanyTrialReadOnly({ trialEndsAt: expiry, stripeSubscriptionStatus: "Attivo (Piano Base)" }, Date.parse(expiry) + 1)).toBe(false);
+    expect(isCompanyTrialReadOnly({ trialStartedAt: "2026-12-11T12:00:00.000Z", trialEndsAt: expiry, stripeSubscriptionStatus: "active" }, Date.parse(expiry) + 1)).toBe(false);
+    expect(isCompanyTrialReadOnly({ trialStartedAt: "2026-12-11T12:00:00.000Z", trialEndsAt: expiry, stripeSubscriptionStatus: "Attivo (Piano Base)" }, Date.parse(expiry) + 1)).toBe(false);
   });
 
   it("fails closed on malformed or partial persisted trial timestamps", () => {
