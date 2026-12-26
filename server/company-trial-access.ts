@@ -6,7 +6,7 @@ const ACTIVE_PAID_STATUSES = new Set(["active", "paid", "attivo", "attivo (piano
  * Legacy companies without a trial end date are deliberately unaffected.
  * Invalid persisted trial dates fail closed for writes.
  */
-export function isCompanyTrialReadOnly(company: Pick<CompanyRecord, "trialStartedAt" | "trialEndsAt" | "stripeSubscriptionStatus">, now = Date.now()): boolean {
+export function isCompanyTrialReadOnly(company: Pick<CompanyRecord, "trialStartedAt" | "trialEndsAt" | "stripeSubscriptionStatus">): boolean {
   // Legacy companies have neither trial timestamp and remain unaffected.
   if (!company.trialStartedAt && !company.trialEndsAt) return false;
   // Partial or malformed persisted trial state fails closed for writes.
