@@ -366,6 +366,23 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
     expect(params).toEqual(["Changed Company", expect.any(String), "comp-456"]);
   });
 
+  it("uses compare-and-set predicates for one-time trial VAT claims", async () => {
+    const grantKey = `vat:${"a".repeat(64)}`;
+    const adapter = new PostgresAdapter(mockPool);
+
+    const result = await adapter.updateCompany("comp-456", {
+      vatNumber: "IT12345678901",
+      trialGrantKey: grantKey,
+    });
+
+    expect(result).toBeNull();
+    const [sql, params] = mockPool.query.mock.calls[0];
+    expect(sql).toContain(`WHERE id = $4 AND (COALESCE("trialGrantKey", '') NOT LIKE 'vat:%' OR "trialGrantKey" = $5)`);
+    expect(sql).toContain(`(COALESCE("trialGrantKey", '') NOT LIKE 'vat:%' OR "trialGrantKey" = $6)`);
+    expect(params[4]).toBe(grantKey);
+    expect(params[5]).toMatch(/^vat:[a-f0-9]{64}$/);
+  });
+
   it("writes a company profile audit event in the same PostgreSQL transaction", async () => {
     const current = { id: "comp-456", name: "Original", vatNumber: "IT123", address: "Address", defaultHourlyRate: "60", reportFooterNotes: "Notes", stripeSubscriptionStatus: "Active", maxUsers: "10", featurePdfExport: true, isActive: true, logoDataUrl: null, createdAt: new Date("2026-01-01T00:00:00Z"), updatedAt: new Date("2026-01-02T00:00:00Z") };
     const updated = { ...current, name: "Changed Company", updatedAt: new Date("2026-01-03T00:00:00Z") };
