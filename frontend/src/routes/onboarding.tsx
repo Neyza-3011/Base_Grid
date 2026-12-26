@@ -246,6 +246,10 @@ function CompanyOnboarding() {
       toast.error("Inserisci l'indirizzo della sede principale (massimo 255 caratteri).");
       return;
     }
+    if (!/^(IT)?[0-9]{11}$/i.test(form.vat_number.trim().replace(/[^A-Z0-9]/gi, ""))) {
+      toast.error("Inserisci una Partita IVA italiana valida di 11 cifre.");
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) {
       toast.error("Inserisci un indirizzo email aziendale valido.");
       return;
@@ -453,7 +457,7 @@ function CompanyOnboarding() {
             </div>
             <div>
               <label htmlFor="company-vat" className="mb-2 block text-sm font-medium">
-                Partita IVA (facoltativa)
+                Partita IVA *
               </label>
               <input
                 id="company-vat"
