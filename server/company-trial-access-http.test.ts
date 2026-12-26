@@ -10,12 +10,14 @@ let baseUrl: string;
 let originalRuntimeMode: string | undefined;
 let originalJwtSecret: string | undefined;
 let originalNodeEnv: string;
+let originalEmailVerification: boolean;
 const TEST_JWT_SECRET = "test-cryptographic-jwt-secret-key-must-be-32-chars-long-secure!";
 
 beforeEach(async () => {
   originalRuntimeMode = process.env.BASEGRID_RUNTIME_MODE;
   originalJwtSecret = process.env.JWT_SECRET;
   originalNodeEnv = config.NODE_ENV;
+  originalEmailVerification = config.EMAIL_VERIFICATION_ENABLED;
   process.env.BASEGRID_RUNTIME_MODE = "test";
   process.env.JWT_SECRET = TEST_JWT_SECRET;
   config.EMAIL_VERIFICATION_ENABLED = false;
@@ -37,6 +39,7 @@ afterEach(async () => {
   if (originalJwtSecret === undefined) delete process.env.JWT_SECRET;
   else process.env.JWT_SECRET = originalJwtSecret;
   config.NODE_ENV = originalNodeEnv;
+  config.EMAIL_VERIFICATION_ENABLED = originalEmailVerification;
 });
 
 async function requestApi(
