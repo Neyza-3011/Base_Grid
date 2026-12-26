@@ -2312,6 +2312,7 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
         serviceCategories: ["installazione", "manutenzione"],
         locale: "it-IT",
         timeZone: "Europe/Rome",
+        stripeSubscriptionStatus: "active",
       });
       tokenAdminA = generateTokens(adminA).accessToken;
 
@@ -2341,6 +2342,7 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
         serviceCategories: ["installazione", "manutenzione"],
         locale: "it-IT",
         timeZone: "Europe/Rome",
+        stripeSubscriptionStatus: "active",
       });
       tokenAdminB = generateTokens(adminB).accessToken;
 
