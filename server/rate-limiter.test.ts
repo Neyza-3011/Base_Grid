@@ -11,12 +11,30 @@ describe("Rate Limiter Middleware", () => {
   beforeEach(() => {
     config.NODE_ENV = "test";
     (rateLimiter as any).localFallback.clear();
+    (rateLimiter as any).localFallbackOperations = 0;
   });
 
   afterEach(() => {
     config.NODE_ENV = originalEnv;
     (rateLimiter as any).redisClient = originalRedis;
     (rateLimiter as any).localFallback.clear();
+    (rateLimiter as any).localFallbackOperations = 0;
+  });
+
+  it("prunes expired local fallback counters periodically", async () => {
+    const app = express();
+    app.set("trust proxy", 1);
+    const staleKey = "ratelimit:stale-test-key";
+    (rateLimiter as any).localFallback.set(staleKey, { count: 3, expiresAt: Date.now() - 1 });
+    // The cleanup is intentionally amortized to every 100 fallback operations.
+    (rateLimiter as any).localFallbackOperations = 99;
+    app.get("/", rateLimiter.middleware({ points: 2, duration: 60 }, () => "active-test-key"), (_req, res) => {
+      res.status(200).send("OK");
+    });
+
+    const response = await request(app).get("/").set("X-Test-RateLimit", "enable");
+    expect(response.status).toBe(200);
+    expect((rateLimiter as any).localFallback.has(staleKey)).toBe(false);
   });
 
   it("should allow requests under the limit", async () => {
