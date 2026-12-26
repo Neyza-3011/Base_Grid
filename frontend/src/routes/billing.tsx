@@ -118,6 +118,12 @@ function BillingPage() {
                   : "non disponibile"}
                 . Non è richiesta una carta e non viene effettuato alcun addebito automatico.
               </p>
+              <p className="mt-2 text-xs text-amber-200">
+                Dopo aver completato la configurazione iniziale, l&apos;azienda è in sola lettura
+                durante la prova: puoi consultare i dati, ma non creare o modificare dati operativi.
+                Per usare BaseGrid operativamente è necessario attivare un piano; il checkout online
+                non è configurato.
+              </p>
             </div>
           ) : trialStatus?.status === "expired" ? (
             <div className="mt-2">

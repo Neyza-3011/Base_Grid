@@ -83,16 +83,38 @@ export const authenticate = asyncHandler(async (req: Request, res: Response, nex
   req.user = user;
   req.company = company;
 
-  // Expired trial companies retain read access, but all state-changing API requests
-  // are denied server-side. The platform CEO remains able to administer the tenant.
+  // The owner may complete required onboarding during an active trial; once setup is
+  // complete, unpaid trial tenants are read-only for every state-changing API request.
+  // This exception is server-derived and cannot be requested by a client flag.
+  const requestPath = `${req.baseUrl}${req.path}`;
+  const setupComplete = isCompanySetupComplete(company);
+  const trialStartedAtMs = company.trialStartedAt ? Date.parse(company.trialStartedAt) : Number.NaN;
+  const trialEndsAtMs = company.trialEndsAt ? Date.parse(company.trialEndsAt) : Number.NaN;
+  const isWithinTrialWindow =
+    Number.isFinite(trialStartedAtMs) &&
+    Number.isFinite(trialEndsAtMs) &&
+    trialStartedAtMs <= Date.now() &&
+    trialEndsAtMs > Date.now() &&
+    trialEndsAtMs > trialStartedAtMs;
+  const isSetupCompletionWrite =
+    !setupComplete &&
+    isWithinTrialWindow &&
+    requestPath === "/api/v1/company/settings" &&
+    req.method.toUpperCase() === "PUT" &&
+    user.role === "owner";
+
   if (
     !isCanonicalPlatformCeo &&
+    !isSetupCompletionWrite &&
     !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase()) &&
     isCompanyTrialReadOnly(company)
   ) {
+    const isExpired = !Number.isFinite(trialEndsAtMs) || Date.now() >= trialEndsAtMs;
     res.status(403).json({
-      code: "COMPANY_TRIAL_EXPIRED",
-      detail: "La prova gratuita è terminata. L'azienda è in sola lettura: richiedi l'attivazione di un piano per continuare a modificare i dati.",
+      code: isExpired ? "COMPANY_TRIAL_EXPIRED" : "COMPANY_TRIAL_READ_ONLY",
+      detail: isExpired
+        ? "La prova gratuita è terminata. L'azienda è in sola lettura: attiva un piano per continuare a modificare i dati."
+        : "Durante la prova gratuita l'azienda è in sola lettura. Attiva un piano per creare o modificare dati operativi.",
     });
     return;
   }
@@ -100,8 +122,6 @@ export const authenticate = asyncHandler(async (req: Request, res: Response, nex
   // An incomplete tenant may only access the company-settings endpoint to finish setup.
   // Keep session introspection available so the frontend can route the owner to onboarding.
   // The company identity and completion state are derived exclusively from persisted server data.
-  const requestPath = `${req.baseUrl}${req.path}`;
-  const setupComplete = isCompanySetupComplete(company);
   if (!setupComplete && !isCanonicalPlatformCeo) {
     const isSessionEndpoint = requestPath === "/api/v1/auth/session";
     const isCompanySettingsEndpoint = requestPath === "/api/v1/company/settings";

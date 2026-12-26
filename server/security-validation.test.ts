@@ -103,6 +103,7 @@ describe("P0.4.4-E - API Input Validation & Server-Owned Fields Hardening", () =
       serviceCategories: ["installazione", "manutenzione"],
       locale: "it-IT",
       timeZone: "Europe/Rome",
+      stripeSubscriptionStatus: "active",
     });
 
     // 2. Setup a test technician in the same company
