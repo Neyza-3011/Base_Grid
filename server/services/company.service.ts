@@ -281,7 +281,14 @@ export class CompanyService {
       throw error;
     }
     if (!updated) {
-      throw new NotFoundError("Company not found or update failed");
+      const stillExists = await this.db.findCompanyById(companyId);
+      if (!stillExists) {
+        throw new NotFoundError("Company not found");
+      }
+      if (updates.trialGrantKey?.startsWith("vat:")) {
+        throw new ConflictError("Questa Partita IVA risulta già associata a una prova gratuita BaseGrid.");
+      }
+      throw new NotFoundError("Company update failed");
     }
 
     return updated;
