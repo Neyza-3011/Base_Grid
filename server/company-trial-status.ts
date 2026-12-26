@@ -9,7 +9,7 @@ export type CompanyTrialStatus =
 /** Builds a safe, server-authoritative summary for the billing screen. */
 export function buildCompanyTrialStatus(company: Pick<CompanyRecord, "trialStartedAt" | "trialEndsAt" | "stripeSubscriptionStatus">, now = Date.now()): CompanyTrialStatus {
   const subscription = String(company.stripeSubscriptionStatus || "").trim().toLowerCase();
-  const paid = subscription === "active" || subscription === "paid" || subscription === "attivo" || subscription.startsWith("attivo (");
+  const paid = subscription === "active" || subscription === "paid" || subscription === "attivo" || subscription === "attivo (piano base)" || subscription === "attivo (piano team pro)";
   if (paid) {
     return {
       status: "active_plan",
