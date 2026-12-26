@@ -22,6 +22,7 @@ describe("Rate Limiter Middleware", () => {
   });
 
   it("prunes expired local fallback counters periodically", async () => {
+    (rateLimiter as any).redisClient = null;
     const app = express();
     app.set("trust proxy", 1);
     const staleKey = "ratelimit:stale-test-key";
