@@ -1,0 +1,84 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import http from "http";
+import { createApp } from "./app";
+import { db } from "./db";
+import { generateTokens } from "./security";
+import { config } from "./config";
+
+let server: http.Server;
+let baseUrl: string;
+const TEST_JWT_SECRET = "test-cryptographic-jwt-secret-key-must-be-32-chars-long-secure!";
+
+beforeEach(async () => {
+  process.env.BASEGRID_RUNTIME_MODE = "test";
+  process.env.JWT_SECRET = TEST_JWT_SECRET;
+  config.EMAIL_VERIFICATION_ENABLED = false;
+  db.seedInitialData();
+  await new Promise<void>((resolve) => {
+    server = http.createServer(createApp());
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address() as { port: number };
+      baseUrl = `http://127.0.0.1:${address.port}`;
+      resolve();
+    });
+  });
+});
+
+afterEach(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+});
+
+async function requestApi(
+  path: string,
+  options: { method?: string; accessToken?: string; body?: unknown } = {},
+) {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (options.accessToken) headers.cookie = `access_token=${options.accessToken}`;
+  if (options.method && options.method !== "GET") {
+    headers.cookie = [headers.cookie, "csrf_token=test-csrf-token"].filter(Boolean).join("; ");
+    headers["x-csrf-token"] = "test-csrf-token";
+  }
+  const response = await fetch(`${baseUrl}${path}`, {
+    method: options.method ?? "GET",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+describe("Expired company trial write guard", () => {
+  it("denies writes without mutating persisted company data while preserving trial status reads", async () => {
+    const email = `expired-trial-${Date.now()}@example.test`;
+    const registration = await requestApi("/api/v1/auth/register", {
+      method: "POST",
+      body: { email, password: "SecurePassword123!", full_name: "Trial Owner", company_name: "Trial Company" },
+    });
+    expect(registration.status).toBe(201);
+
+    const user = await db.findUserByEmail(email);
+    expect(user).toBeTruthy();
+    const before = await db.findCompanyById(user!.companyId);
+    expect(before).toBeTruthy();
+    await db.updateCompany(user!.companyId, {
+      trialStartedAt: "2026-01-01T00:00:00.000Z",
+      trialEndsAt: "2026-01-15T00:00:00.000Z",
+    });
+
+    const accessToken = generateTokens(user!).accessToken;
+    const status = await requestApi("/api/v1/company/trial", { accessToken });
+    expect(status.status).toBe(200);
+    expect(status.body.status).toBe("expired");
+
+    const mutation = await requestApi("/api/v1/company/settings", {
+      method: "PUT",
+      accessToken,
+      body: { name: "Must not persist" },
+    });
+    expect(mutation.status).toBe(403);
+    expect(mutation.body.code).toBe("COMPANY_TRIAL_EXPIRED");
+
+    const after = await db.findCompanyById(user!.companyId);
+    expect(after?.name).toBe(before?.name);
+    expect(after?.updatedAt).not.toBeUndefined();
+  });
+});
