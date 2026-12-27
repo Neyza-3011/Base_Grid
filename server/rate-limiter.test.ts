@@ -341,4 +341,31 @@ describe("Rate Limiter Middleware", () => {
     const result = await testLimiter.ping();
     expect(result).toBe(false);
   });
+  it("fails closed in production when Redis returns a malformed rate-limit result", async () => {
+    const app = express();
+    app.set("trust proxy", 1);
+    const limiter = rateLimiter.middleware({ points: 2, duration: 60, failClosed: true });
+    app.get("/", limiter, (_req, res) => { res.status(200).send("OK"); });
+
+    const originalMode = process.env.BASEGRID_RUNTIME_MODE;
+    const originalEnv = config.NODE_ENV;
+    const originalRedis = (rateLimiter as any).redisClient;
+    const mockRedis = { status: "ready", eval: vi.fn(async () => null) };
+    process.env.BASEGRID_RUNTIME_MODE = "production";
+    config.NODE_ENV = "production";
+    (rateLimiter as any).redisClient = mockRedis;
+
+    try {
+      const response = await request(app).get("/").set("X-Test-RateLimit", "enable");
+      expect(mockRedis.eval).toHaveBeenCalledOnce();
+      expect(response.status).toBe(503);
+      expect(response.body.detail).toContain("Servizio temporaneamente non disponibile");
+      expect((rateLimiter as any).localFallback.size).toBe(0);
+    } finally {
+      if (originalMode === undefined) delete process.env.BASEGRID_RUNTIME_MODE;
+      else process.env.BASEGRID_RUNTIME_MODE = originalMode;
+      config.NODE_ENV = originalEnv;
+      (rateLimiter as any).redisClient = originalRedis;
+    }
+  });
 });
