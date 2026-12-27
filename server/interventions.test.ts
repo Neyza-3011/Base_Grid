@@ -1701,6 +1701,27 @@ describe("Interventions Backend Module (P1.4)", () => {
       expect(res.data.notes).toContain("Filtro installato e circuito igienizzato");
     });
 
+    it("rejects an invalid direct transition and preserves persisted intervention state", async () => {
+      const intervention = await db.createIntervention(companyA, {
+        customerId: customerA.id,
+        locationId: locationA.id,
+        description: "Invalid direct transition regression",
+        status: "nuovo",
+        technicianId: techA.user.id,
+        createdBy: adminA.user.id,
+        updatedBy: adminA.user.id,
+      });
+      const before = await db.getInterventionByIdAndCompany(intervention.id, companyA);
+
+      const response = await apiRequest(`/api/v1/interventions/${intervention.id}/transition`, {
+        method: "POST", cookies: adminA.cookies, headers: adminA.headers,
+        body: { targetStatus: "completato" },
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.data.detail || response.data.error).toMatch(/transizione di stato non consentita/i);
+      expect(await db.getInterventionByIdAndCompany(intervention.id, companyA)).toEqual(before);
+    });
     it("prevents technician from executing administrative transitions (verificato, pronto_per_fatturazione, fatturato) with 403", async () => {
       const intervention = await db.createIntervention(companyA, {
         customerId: customerA.id,
