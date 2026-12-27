@@ -70,4 +70,41 @@ describe("in-memory adapter trial VAT claim integrity", () => {
     expect(persisted?.trialGrantKey).toBe(winner?.grantKey);
   });
 
+
+  it("allows only one company to claim the same VAT grant key in the in-memory adapter", async () => {
+    const store = Object.create(DatabaseStore.prototype) as any;
+    store.companies = new Map([
+      ["comp-vat-global-a", {
+        id: "comp-vat-global-a",
+        name: "Company A",
+        vatNumber: "",
+        trialGrantKey: "legacy-unclaimed-a",
+        updatedAt: "2026-12-27T00:00:00.000Z",
+      }],
+      ["comp-vat-global-b", {
+        id: "comp-vat-global-b",
+        name: "Company B",
+        vatNumber: "",
+        trialGrantKey: "legacy-unclaimed-b",
+        updatedAt: "2026-12-27T00:00:00.000Z",
+      }],
+    ]);
+
+    const vatNumber = "IT12345678901";
+    const grantKey = createCompanyVatTrialGrantKey(vatNumber);
+    const outcomes = await Promise.allSettled([
+      store.updateCompany("comp-vat-global-a", { vatNumber, trialGrantKey: grantKey }),
+      store.updateCompany("comp-vat-global-b", { vatNumber, trialGrantKey: grantKey }),
+    ]);
+
+    expect(outcomes.filter((outcome) => outcome.status === "fulfilled")).toHaveLength(1);
+    expect(outcomes.filter((outcome) => outcome.status === "rejected")).toHaveLength(1);
+    expect((outcomes.find((outcome) => outcome.status === "rejected") as PromiseRejectedResult).reason)
+      .toBeInstanceOf(ConflictError);
+
+    const claimed = [...store.companies.values()].filter((company: any) => company.trialGrantKey === grantKey);
+    expect(claimed).toHaveLength(1);
+    expect(claimed[0].vatNumber).toBe(vatNumber);
+  });
+
 });
