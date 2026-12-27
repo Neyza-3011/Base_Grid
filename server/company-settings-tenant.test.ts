@@ -124,4 +124,18 @@ describe("company settings tenant and role boundaries", () => {
     expect(response.status).toBe(403);
     expect(await db.findCompanyById(companyA)).toEqual(beforeA);
   });
+  
+  it("rejects subscription-status-only settings instead of implying payment activation", async () => {
+    const auth = await createAuth("admin");
+    const before = await db.findCompanyById(companyA);
+
+    const response = await putCompanySettings(auth, { stripe_subscription_status: "active" });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      detail: "Nessun campo aziendale modificabile ricevuto.",
+    });
+    expect(await db.findCompanyById(companyA)).toEqual(before);
+  });
+
 });
