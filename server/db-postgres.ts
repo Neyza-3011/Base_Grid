@@ -1268,15 +1268,15 @@ export class PostgresAdapter implements IDatabaseAdapter {
     }
 
     params.push(new Date().toISOString());
-    setClauses.push(`"updatedAt" = ${params.length}`);
+    setClauses.push(`"updatedAt" = $${params.length}`);
     params.push(id);
-    const whereClauses = [`id = ${params.length}`];
+    const whereClauses = [`id = $${params.length}`];
 
     // Compare-and-set the VAT claim in PostgreSQL so concurrent onboarding
     // requests cannot overwrite a VAT identity claimed by another request.
     if (Object.prototype.hasOwnProperty.call(updates, "trialGrantKey")) {
       params.push(updates.trialGrantKey);
-      whereClauses.push(`(COALESCE("trialGrantKey", '') NOT LIKE 'vat:%' OR "trialGrantKey" = ${params.length})`);
+      whereClauses.push(`(COALESCE("trialGrantKey", '') NOT LIKE 'vat:%' OR "trialGrantKey" = $${params.length})`);
     }
     if (Object.prototype.hasOwnProperty.call(updates, "vatNumber")) {
       let expectedVatGrantKey: string | null = null;
@@ -1287,7 +1287,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
         // a direct adapter caller from changing or removing an already-claimed VAT.
       }
       params.push(expectedVatGrantKey);
-      whereClauses.push(`(COALESCE("trialGrantKey", '') NOT LIKE 'vat:%' OR "trialGrantKey" = ${params.length})`);
+      whereClauses.push(`(COALESCE("trialGrantKey", '') NOT LIKE 'vat:%' OR "trialGrantKey" = $${params.length})`);
     }
 
     const res = await this.pool.query(
