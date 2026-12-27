@@ -212,3 +212,17 @@ describe("Redis token registration failure handling", () => {
     expect(client.eval).toHaveBeenCalledOnce();
   });
 });
+
+describe("Redis token revocation failure handling", () => {
+  it("surfaces Redis revocation failure instead of reporting successful revocation", async () => {
+    const redisError = new Error("redis connection dropped during revoke");
+    const client = { status: "ready", eval: vi.fn().mockRejectedValue(redisError) };
+    const adapter = new RedisTokenStorageAdapter(client as any);
+
+    await expect(adapter.revokeToken({
+      tokenHash: "revoke-failure-token-hash",
+      nowIso: new Date().toISOString(),
+    })).rejects.toThrow(/Redis error while revoking token: redis connection dropped during revoke/i);
+    expect(client.eval).toHaveBeenCalledOnce();
+  });
+});
