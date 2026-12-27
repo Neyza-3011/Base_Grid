@@ -180,4 +180,23 @@ describe("company settings tenant and role boundaries", () => {
   });
 
 
+
+  it("rejects company-settings writes when the CSRF header does not match the cookie and preserves data", async () => {
+    const auth = await createAuth("admin");
+    const before = await db.findCompanyById(companyA);
+
+    const response = await fetch(`${baseUrl}/api/v1/company/settings`, {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        cookie: auth.cookies,
+        "x-csrf-token": "deliberately-mismatched-csrf-token",
+      },
+      body: JSON.stringify({ name: "Mismatched CSRF Must Not Persist" }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.findCompanyById(companyA)).toEqual(before);
+  });
+
 });
