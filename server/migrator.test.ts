@@ -537,3 +537,22 @@ describe("PostgreSQL Versioned Migration Runner (server/migrator.ts)", () => {
     });
   });
 });
+
+describe("Trial persistence migration contract", () => {
+  it("keeps the unique trial grant key index and valid trial window constraint", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const migration = fs.readFileSync(
+      path.resolve(__dirname, "migrations", "019_company_trial_persistence.sql"),
+      "utf8",
+    );
+
+    expect(migration).toContain(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_companies_trial_grant_key_unique',
+    );
+    expect(migration).toContain('ON companies ("trialGrantKey")');
+    expect(migration).toContain('WHERE "trialGrantKey" IS NOT NULL');
+    expect(migration).toContain("companies_trial_window_valid");
+    expect(migration).toContain('"trialEndsAt" > "trialStartedAt"');
+  });
+});
