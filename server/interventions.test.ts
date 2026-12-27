@@ -2238,4 +2238,29 @@ describe("Interventions Backend Module (P1.4)", () => {
   });
 
 
+
+  it("rejects intervention transitions when the CSRF header mismatches the cookie and preserves state", async () => {
+    const created = await db.createIntervention(companyA, {
+      customerId: customerA.id,
+      locationId: locationA.id,
+      description: "CSRF mismatch transition must not persist",
+      status: "in_lavorazione",
+      createdBy: adminA.user.id,
+      updatedBy: adminA.user.id,
+    });
+    const before = await db.getInterventionByIdAndCompany(created.id, companyA);
+    expect(before).not.toBeNull();
+
+    const response = await apiRequest(`/api/v1/interventions/${created.id}/transition`, {
+      method: "POST",
+      cookies: adminA.cookies,
+      headers: { ...adminA.headers, "x-csrf-token": "deliberately-mismatched-csrf-token" },
+      body: { targetStatus: "completato", actualHours: 1.5 },
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.data.detail).toMatch(/CSRF/i);
+    expect(await db.getInterventionByIdAndCompany(created.id, companyA)).toEqual(before);
+  });
+
 });
