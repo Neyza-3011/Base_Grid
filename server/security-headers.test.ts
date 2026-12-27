@@ -171,6 +171,9 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
       expect(res.status).toBe(404);
       expect(res.headers["x-content-type-options"]).toBe("nosniff");
       expect(res.headers["x-frame-options"]).toBe("DENY");
+      expect(res.headers["cache-control"]).toBe("no-store");
+      expect(res.headers["pragma"]).toBe("no-cache");
+      expect(res.headers["expires"]).toBe("0");
     });
   });
 });
