@@ -262,4 +262,16 @@ describe("P0.4.4-H1 — Production Readiness & Liveness (/health vs /ready)", ()
     expect(JSON.stringify(response.body)).not.toMatch(/stack|node_modules|SyntaxError|entity\.too\.large/i);
   });
 
+
+  it("rejects malformed JSON with a safe 400 response without exposing parser internals", async () => {
+    const response = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Content-Type", "application/json")
+      .send('{"email":');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ detail: "Corpo JSON non valido." });
+    expect(JSON.stringify(response.body)).not.toMatch(/stack|node_modules|SyntaxError|entity\.parse\.failed/i);
+  });
+
 });
