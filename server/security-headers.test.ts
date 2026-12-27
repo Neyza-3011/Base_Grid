@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "./app";
 import { createSecurityHeadersMiddleware } from "./middleware/security-headers";
 import express from "express";
+import { config } from "./config";
 
 // Mock assertValidJwtSecret and getJwtSecret so createApp can initialize cleanly in tests
 vi.mock("./security", async (importOriginal) => {
@@ -24,6 +25,31 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
     else process.env.BASEGRID_RUNTIME_MODE = originalRuntimeMode;
   });
 
+  it("does not reflect an untrusted Origin in production CORS responses", async () => {
+    const originalOrigins = config.CORS_ORIGINS;
+    const originalMode = process.env.BASEGRID_RUNTIME_MODE;
+    const originalNodeEnv = process.env.NODE_ENV;
+    config.CORS_ORIGINS = ["https://app.example.test"];
+    process.env.BASEGRID_RUNTIME_MODE = "production";
+    process.env.NODE_ENV = "production";
+    try {
+      const app = createApp();
+      const allowed = await request(app).get("/health").set("Origin", "https://app.example.test");
+      expect(allowed.headers["access-control-allow-origin"]).toBe("https://app.example.test");
+      expect(allowed.headers["access-control-allow-credentials"]).toBe("true");
+
+      const denied = await request(app).get("/health").set("Origin", "https://attacker.example");
+      expect(denied.headers["access-control-allow-origin"]).toBeUndefined();
+      // Credentials alone do not authorize a browser origin; allow-origin must be absent.
+      expect(denied.headers["access-control-allow-credentials"]).toBe("true");
+    } finally {
+      config.CORS_ORIGINS = originalOrigins;
+      if (originalMode === undefined) delete process.env.BASEGRID_RUNTIME_MODE;
+      else process.env.BASEGRID_RUNTIME_MODE = originalMode;
+      if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = originalNodeEnv;
+    }
+  });
   describe("Unit: Security Headers Middleware", () => {
 
     it.each(["/health", "/ready"])(
