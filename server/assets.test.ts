@@ -924,4 +924,40 @@ describe("P1.3 Assets / Site Equipment Suite", () => {
   });
 
 
+
+  it("rejects asset creation using another tenant's customer/location without persisting an asset", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const customerB = await db.createCustomer(companyB, {
+      displayName: "Tenant B Private Customer",
+    });
+    const locationB = await db.createLocation(companyB, customerB.id, {
+      name: "Tenant B Private Location",
+      address: "Via Tenant B 2",
+      city: "Roma",
+    });
+    const before = await apiRequest("/api/v1/assets?activeOnly=false", {
+      cookies: auth.cookies,
+    });
+    expect(before.status).toBe(200);
+
+    const response = await apiRequest("/api/v1/assets", {
+      method: "POST",
+      cookies: auth.cookies,
+      headers: auth.headers,
+      body: {
+        customerId: customerB.id,
+        locationId: locationB.id,
+        assetType: "quadro",
+        name: "Cross-Tenant Asset Must Not Persist",
+      },
+    });
+
+    expect([400, 404]).toContain(response.status);
+    const after = await apiRequest("/api/v1/assets?activeOnly=false", {
+      cookies: auth.cookies,
+    });
+    expect(after.status).toBe(200);
+    expect(after.data).toEqual(before.data);
+  });
+
 });
