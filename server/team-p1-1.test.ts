@@ -4,7 +4,7 @@ import { createApp } from "./app";
 import { db } from "./db";
 import { tokenStore } from "./token-store";
 import { TeamService } from "./services/team.service";
-import { generateSecureToken, hashPassword, hashToken } from "./security";
+import { generateSecureToken, generateTokens, hashPassword, hashToken } from "./security";
 
 let server: http.Server;
 let baseUrl: string;
@@ -727,5 +727,36 @@ describe("P0-ROLE — concurrent last-admin protection", () => {
       (member) => member.isActive && (member.role === "owner" || member.role === "admin"),
     );
     expect(activeAdmins).toHaveLength(1);
+  });
+});
+
+describe("CSRF protection for team invitation API", () => {
+  it("rejects an invitation without CSRF and creates neither a user nor an invite", async () => {
+    const admin = await db.findUserByEmail("admin@rossi.it");
+    expect(admin).toBeTruthy();
+    if (!admin) throw new Error("Missing seeded tenant admin");
+
+    const email = `csrf-invite-${Date.now()}@example.test`;
+    const accessToken = generateTokens(admin).accessToken;
+    const invitesBefore = await db.getPendingInvitesByCompany(admin.companyId);
+
+    const response = await fetch(`${baseUrl}/api/v1/users/team`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: `access_token=${accessToken}`,
+      },
+      body: JSON.stringify({
+        email,
+        fullName: "CSRF Invitation",
+        role: "technician",
+      }),
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(403);
+    expect(body.detail).toMatch(/CSRF/i);
+    expect(await db.findUserByEmail(email)).toBeNull();
+    expect(await db.getPendingInvitesByCompany(admin.companyId)).toEqual(invitesBefore);
   });
 });
