@@ -2181,5 +2181,15 @@ describe("Interventions Backend Module (P1.4)", () => {
     expect(await db.getInterventionByIdAndCompany(intervention.id, companyA)).toEqual(before);
   });
 
+  
+  it("rejects an oversized cursor before listing interventions", async () => {
+    const response = await apiRequest(`/api/v1/interventions?cursor=${"x".repeat(513)}`, {
+      cookies: adminA.cookies,
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.data.detail).toContain("cursor");
+  });
+
 });
 
