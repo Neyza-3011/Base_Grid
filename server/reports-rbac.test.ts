@@ -791,4 +791,23 @@ describe("Reports RBAC & Multi-Tenant Authorization (server/routes/reports.ts)",
     expect(await db.getReportById(companyA, reportId)).toEqual(before);
   });
 
+
+  it("rejects draft report updates without CSRF and preserves persisted state", async () => {
+    const admin = await createTestUserAndLogin(companyA, "admin");
+    const report = await db.createReport(companyA, draftRecord);
+    const before = await db.getReportById(companyA, report.id);
+    expect(before).not.toBeNull();
+
+    const response = await apiRequest(`/api/v1/reports/${report.id}`, {
+      method: "PATCH",
+      cookies: admin.cookies,
+      body: { notes: "CSRF attack must not persist" },
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.data.detail).toMatch(/CSRF/i);
+    expect(await db.getReportById(companyA, report.id)).toEqual(before);
+  });
+
+
 });
