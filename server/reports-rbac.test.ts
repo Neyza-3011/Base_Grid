@@ -819,4 +819,30 @@ describe("Reports RBAC & Multi-Tenant Authorization (server/routes/reports.ts)",
   });
 
 
+
+  it("does not cache or return PDF bytes when export is disabled for the tenant", async () => {
+    const tech = await createTestUserAndLogin(companyA, "technician");
+    const report = await db.createReport(companyA, {
+      client: { name: "PDF Feature Gate", address: "Via Test 1", city: "Roma" },
+      workHours: 1,
+      travelHours: 0,
+      status: "submitted",
+      signatureBase64: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC",
+    });
+    (db as any).companies.get(companyA).featurePdfExport = false;
+
+    const response = await apiRequest(`/api/v1/reports/${report.id}/pdf`, {
+      cookies: tech.cookies,
+      headers: tech.headers,
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
+    expect(response.headers.get("expires")).toBe("0");
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(JSON.stringify(response.data)).not.toContain("%PDF-");
+    expect(JSON.stringify(response.data)).not.toContain(report.signatureBase64);
+  });
+
 });
