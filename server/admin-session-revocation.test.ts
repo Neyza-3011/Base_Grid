@@ -62,6 +62,23 @@ async function request(
 }
 
 describe("Platform user lifecycle access-token revocation", () => {
+  it("rejects platform user activation without CSRF and preserves inactive state", async () => {
+    const ceo = await db.findUserByEmail("jack.cardinali15@gmail.com");
+    const technician = await db.findUserByEmail("tech@rossi.it");
+    expect(ceo).toBeTruthy();
+    expect(technician).toBeTruthy();
+    if (!ceo || !technician) throw new Error("Missing seeded platform CEO or technician");
+    await db.updateUser(technician.id, { isActive: false });
+    const before = await db.findUserById(technician.id);
+    const ceoToken = generateTokens(ceo).accessToken;
+
+    const response = await fetch(`${baseUrl}/api/v1/admin/tenants/comp-rossi-001/users/${technician.id}/activate`, {
+      method: "POST", headers: { cookie: `access_token=${ceoToken}` },
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.findUserById(technician.id)).toEqual(before);
+  });
   it("does not revive an access token issued before deactivate/reactivate", async () => {
     const ceo = await db.findUserByEmail("jack.cardinali15@gmail.com");
     const technician = await db.findUserByEmail("tech@rossi.it");
