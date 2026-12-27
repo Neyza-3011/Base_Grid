@@ -32,6 +32,10 @@
 - [ ] Verified cancellation/failed-payment behavior and a support/reconciliation procedure.
 - [ ] Explicit authorization before configuring external Stripe products, keys, webhooks, live mode or production billing.
 
+## Relationship to the legal publication gate
+
+This technical gate complements `docs/operations/p0-10-legal-publication-readiness.md`; it does not replace legal review, privacy/cookie validation, contractual terms, or confirmation of the provider configuration. Overall commercial readiness remains blocked until both the technical billing gate and the legal publication gate have evidence on the release candidate.
+
 ## Current release decision
 
 Keep this gate `BLOCKED`. Do not claim that BaseGrid accepts online payments, automatically activates subscriptions, or has verified Stripe webhook processing. The current billing UI is informational. This document does not configure Stripe, modify secrets, create products/prices, register webhooks or initiate payments.
