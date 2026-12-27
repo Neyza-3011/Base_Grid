@@ -759,4 +759,26 @@ describe("CSRF protection for team invitation API", () => {
     expect(await db.findUserByEmail(email)).toBeNull();
     expect(await db.getPendingInvitesByCompany(admin.companyId)).toEqual(invitesBefore);
   });
+
+  it("rejects team-role changes without CSRF and leaves role and authVersion unchanged", async () => {
+    const admin = await db.findUserByEmail("admin@rossi.it");
+    const target = await db.findUserByEmail("tech@rossi.it");
+    expect(admin).toBeTruthy();
+    expect(target).toBeTruthy();
+    if (!admin || !target) throw new Error("Missing seeded team test users");
+
+    const before = await db.findUserById(target.id);
+    const accessToken = generateTokens(admin).accessToken;
+    const response = await apiRequest(`/api/v1/users/team/${target.id}`, {
+      method: "PUT",
+      cookies: { access_token: accessToken },
+      body: { role: "admin" },
+    });
+
+    expect(response.status).toBe(403);
+    const after = await db.findUserById(target.id);
+    expect(after?.role).toBe(before?.role);
+    expect(after?.authVersion ?? 0).toBe(before?.authVersion ?? 0);
+  });
+
 });
