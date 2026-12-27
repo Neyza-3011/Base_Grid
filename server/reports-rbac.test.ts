@@ -769,6 +769,19 @@ describe("Reports RBAC & Multi-Tenant Authorization (server/routes/reports.ts)",
 
   });
 
+  it("rejects report creation without CSRF and leaves persisted reports unchanged", async () => {
+    const admin = await createTestUserAndLogin(companyA, "admin");
+    const before = await db.getReportsByCompany(companyA);
+
+    const response = await apiRequest("/api/v1/reports", {
+      method: "POST", cookies: admin.cookies,
+      body: { ...validReportPayload, client_name: "CSRF Must Not Persist Report" },
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.getReportsByCompany(companyA)).toEqual(before);
+  });
+
   it("rejects report deletion without CSRF and preserves the report", async () => {
     const admin = await createTestUserAndLogin(companyA, "admin");
     const createResponse = await apiRequest("/api/v1/reports", {
