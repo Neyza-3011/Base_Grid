@@ -198,4 +198,35 @@ describe("P0-ROLE — tenant isolation and ordinary technician permissions", () 
 
     expect(response.status).toBe(403);
   });
+
+  it("returns not found when a company admin reads another tenant's team member by ID", async () => {
+    const email = `tenant-b-read-${Date.now()}@example.test`;
+    const registration = await apiRequest("/api/v1/auth/register", {
+      method: "POST",
+      body: {
+        email,
+        password: "SecurePassword123!",
+        full_name: "Tenant B Private Owner",
+        company_name: "Tenant B Private Company",
+      },
+    });
+    expect(registration.status).toBe(201);
+
+    const tenantBUser = await db.findUserByEmail(email);
+    expect(tenantBUser).not.toBeNull();
+    if (!tenantBUser) throw new Error("Expected registered Tenant B user");
+
+    const tenantAAccessToken = await accessTokenFor("admin@rossi.it");
+    const response = await apiRequest(`/api/v1/users/team/${tenantBUser.id}`, {
+      accessToken: tenantAAccessToken,
+    });
+
+    expect(response.status).toBe(404);
+    expect(response.body).not.toHaveProperty("email");
+    expect(response.body).not.toHaveProperty("passwordHash");
+    expect(response.body).not.toHaveProperty("salt");
+    expect(response.body).not.toHaveProperty("authVersion");
+  });
+
+
 });
