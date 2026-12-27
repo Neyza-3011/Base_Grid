@@ -168,6 +168,22 @@ describe("Expired company trial write guard", () => {
       stripeSubscriptionStatus: "Non configurato",
     });
     const accessToken = generateTokens(user).accessToken;
+    const onboarding = await requestApi("/api/v1/company/settings", {
+      method: "PUT",
+      accessToken,
+      body: {
+        vat_number: "IT12345678901",
+        address: "Via Roma 10",
+        contact_email: email,
+        contact_phone: "+39061234567",
+        service_area: "Roma e provincia",
+        service_categories: ["installazione"],
+        locale: "it-IT",
+        time_zone: "Europe/Rome",
+      },
+    });
+    expect(onboarding.status).toBe(200);
+
     const before = await requestApi("/api/v1/customers", { accessToken });
     expect(before.status).toBe(200);
 
