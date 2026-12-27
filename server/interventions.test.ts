@@ -2153,5 +2153,33 @@ describe("Interventions Backend Module (P1.4)", () => {
   });
 
 
+
+  it("rejects an intervention update without a valid CSRF header and preserves persisted state", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const customer = await db.createCustomer(companyA, { displayName: "CSRF Intervention Customer" });
+    const location = await db.createLocation(companyA, customer.id, {
+      name: "CSRF Intervention Location",
+      address: "Via Test 1",
+      city: "Roma",
+    });
+    const intervention = await db.createIntervention(companyA, {
+      customerId: customer.id,
+      locationId: location.id,
+      description: "Original intervention description",
+      status: "nuovo",
+    } as any);
+    const before = await db.getInterventionByIdAndCompany(intervention.id, companyA);
+
+    const response = await apiRequest(`/api/v1/interventions/${intervention.id}`, {
+      method: "PUT",
+      cookies: auth.cookies,
+      body: { description: "CSRF Attack Must Not Persist" },
+      // Deliberately omit the X-CSRF-Token header.
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.getInterventionByIdAndCompany(intervention.id, companyA)).toEqual(before);
+  });
+
 });
 
