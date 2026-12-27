@@ -155,4 +155,29 @@ describe("company settings tenant and role boundaries", () => {
     expect(await db.findCompanyById(companyA)).toEqual(before);
   });
 
+
+  it("blocks company-settings writes for an active unpaid trial without mutating persisted data", async () => {
+    const auth = await createAuth("admin");
+    const current = await db.findCompanyById(companyA);
+    if (!current) throw new Error("Missing test tenant company A");
+
+    const trialStartedAt = new Date(Date.now() - 60_000).toISOString();
+    const trialEndsAt = new Date(Date.now() + 13 * 24 * 60 * 60 * 1000).toISOString();
+    (db as any).companies.set(companyA, {
+      ...current,
+      trialStartedAt,
+      trialEndsAt,
+      stripeSubscriptionStatus: "trialing",
+    });
+    const before = await db.findCompanyById(companyA);
+
+    const response = await putCompanySettings(auth, { name: "Trial Write Must Be Blocked" });
+    const body = await response.json();
+
+    expect(response.status).toBe(403);
+    expect(body).toMatchObject({ code: "COMPANY_TRIAL_READ_ONLY" });
+    expect(await db.findCompanyById(companyA)).toEqual(before);
+  });
+
+
 });
