@@ -50,6 +50,24 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
       else process.env.NODE_ENV = originalNodeEnv;
     }
   });
+  it("varies production CORS responses by Origin to prevent cache cross-contamination", async () => {
+    const originalOrigins = config.CORS_ORIGINS;
+    const originalMode = process.env.BASEGRID_RUNTIME_MODE;
+    const originalNodeEnv = process.env.NODE_ENV;
+    config.CORS_ORIGINS = ["https://app.example.test"];
+    process.env.BASEGRID_RUNTIME_MODE = "production";
+    process.env.NODE_ENV = "production";
+    try {
+      const response = await request(createApp()).get("/health").set("Origin", "https://app.example.test");
+      expect(response.headers.vary?.toLowerCase().split(/,\s*/)).toContain("origin");
+    } finally {
+      config.CORS_ORIGINS = originalOrigins;
+      if (originalMode === undefined) delete process.env.BASEGRID_RUNTIME_MODE;
+      else process.env.BASEGRID_RUNTIME_MODE = originalMode;
+      if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = originalNodeEnv;
+    }
+  });
   describe("Unit: Security Headers Middleware", () => {
 
     it.each(["/health", "/ready"])(
