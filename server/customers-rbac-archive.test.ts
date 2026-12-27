@@ -844,4 +844,21 @@ describe("Customers & Locations Server-Side RBAC, Archive/Reactivate & Tenant Is
 
 
   });
+
+  it("rejects a customer update without a valid CSRF header and preserves persisted state", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const customer = await db.createCustomer(companyA, { displayName: "CSRF Protected Customer" });
+    const before = await db.getCustomerByIdAndCompany(customer.id, companyA);
+
+    const response = await apiRequest(`/api/v1/customers/${customer.id}`, {
+      method: "PUT",
+      body: { displayName: "CSRF Attack Must Not Persist" },
+      cookies: auth.cookies,
+      // Deliberately omit the X-CSRF-Token header.
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.getCustomerByIdAndCompany(customer.id, companyA)).toEqual(before);
+  });
+
 });
