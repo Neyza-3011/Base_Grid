@@ -38,4 +38,36 @@ describe("in-memory adapter trial VAT claim integrity", () => {
     expect(persisted?.trialGrantKey).toBe(firstGrantKey);
     expect(persisted?.vatNumber).toBe("IT12345678901");
   });
+
+  it("allows exactly one winner when two VAT claims race for the same in-memory company", async () => {
+    const store = Object.create(DatabaseStore.prototype) as any;
+    store.companies = new Map([
+      ["comp-atomic-vat-race", {
+        id: "comp-atomic-vat-race",
+        name: "Trial Company",
+        vatNumber: "",
+        trialGrantKey: "legacy-unclaimed-key",
+        updatedAt: "2026-12-27T00:00:00.000Z",
+      }],
+    ]);
+
+    const claims = [
+      { vatNumber: "IT12345678901", grantKey: createCompanyVatTrialGrantKey("IT12345678901") },
+      { vatNumber: "10987654321", grantKey: createCompanyVatTrialGrantKey("10987654321") },
+    ];
+    const results = await Promise.allSettled(
+      claims.map(({ vatNumber, grantKey }) =>
+        store.updateCompany("comp-atomic-vat-race", { vatNumber, trialGrantKey: grantKey }),
+      ),
+    );
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
+    const persisted = await store.findCompanyById("comp-atomic-vat-race");
+    const winner = claims.find((claim) => claim.grantKey === persisted?.trialGrantKey);
+    expect(winner).toBeDefined();
+    expect(persisted?.vatNumber).toBe(winner?.vatNumber);
+    expect(persisted?.trialGrantKey).toBe(winner?.grantKey);
+  });
+
 });
