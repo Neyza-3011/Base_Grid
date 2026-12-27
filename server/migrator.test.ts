@@ -516,6 +516,18 @@ describe("PostgreSQL Versioned Migration Runner (server/migrator.ts)", () => {
       expect(executedQueries.some((query) => query.sql === "COMMIT")).toBe(true);
     });
 
+  it("releases the migration client when acquiring the advisory lock throws", async () => {
+    const lockError = new Error("database connection lost while acquiring migration lock");
+    mockClient.query.mockRejectedValueOnce(lockError);
+    const migrations: MigrationFile[] = [
+      { version: "001", name: "001_never-run.sql", sql: "CREATE TABLE must_not_run (id int);", checksum: "never-run-hash" },
+    ];
+
+    await expect(runMigrations(mockPool, { migrations })).rejects.toBe(lockError);
+    expect(mockClient.release).toHaveBeenCalledOnce();
+    expect(executedQueries.some((query) => query.sql.includes("CREATE TABLE must_not_run"))).toBe(false);
+  });
+
   describe("Runtime DDL Separation (Single Schema Evolution Authority)", () => {
     it("guarantees PostgresAdapter.initDatabase() contains zero schema evolution DDL statements", async () => {
       const adapter = new PostgresAdapter(mockPool);
