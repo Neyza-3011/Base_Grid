@@ -197,7 +197,7 @@ describe("Refresh-token expiry boundary", () => {
 describe("Redis token registration failure handling", () => {
   it("fails closed and surfaces a storage-unavailable error when Redis rejects token registration", async () => {
     const redisError = new Error("redis connection dropped");
-    const client = { status: "ready", exists: vi.fn().mockRejectedValue(redisError), hmset: vi.fn() };
+    const client = { status: "ready", eval: vi.fn().mockRejectedValue(redisError) };
     const adapter = new RedisTokenStorageAdapter(client as any);
 
     await expect(adapter.registerToken({
@@ -209,21 +209,21 @@ describe("Redis token registration failure handling", () => {
       createdAt: new Date().toISOString(),
       ttlSeconds: 60,
     })).rejects.toThrow(/Redis error while registering token: redis connection dropped/i);
-    expect(client.exists).toHaveBeenCalledOnce();
-    expect(client.hmset).not.toHaveBeenCalled();
+    expect(client.eval).toHaveBeenCalledOnce();
   });
 });
 
 describe("Redis token revocation failure handling", () => {
   it("surfaces Redis revocation failure instead of reporting successful revocation", async () => {
     const redisError = new Error("redis connection dropped during revoke");
-    const client = { status: "ready", eval: vi.fn().mockRejectedValue(redisError) };
+    const client = { status: "ready", exists: vi.fn().mockRejectedValue(redisError), hmset: vi.fn() };
     const adapter = new RedisTokenStorageAdapter(client as any);
 
     await expect(adapter.revokeToken({
       tokenHash: "revoke-failure-token-hash",
       nowIso: new Date().toISOString(),
     })).rejects.toThrow(/Redis error while revoking token: redis connection dropped during revoke/i);
-    expect(client.eval).toHaveBeenCalledOnce();
+    expect(client.exists).toHaveBeenCalledOnce();
+    expect(client.hmset).not.toHaveBeenCalled();
   });
 });
