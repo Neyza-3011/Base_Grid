@@ -125,6 +125,23 @@ describe("company settings tenant and role boundaries", () => {
     expect(await db.findCompanyById(companyA)).toEqual(beforeA);
   });
   
+  it("rejects an admin company-settings mutation without CSRF and preserves persisted data", async () => {
+    const auth = await createAuth("admin");
+    const before = await db.findCompanyById(companyA);
+
+    const response = await fetch(`${baseUrl}/api/v1/company/settings`, {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        cookie: auth.cookies,
+      },
+      body: JSON.stringify({ name: "CSRF Attempt Must Not Persist" }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.findCompanyById(companyA)).toEqual(before);
+  });
+
   it("rejects subscription-status-only settings instead of implying payment activation", async () => {
     const auth = await createAuth("admin");
     const before = await db.findCompanyById(companyA);
