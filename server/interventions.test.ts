@@ -2213,5 +2213,29 @@ describe("Interventions Backend Module (P1.4)", () => {
     expect(response.data.detail).toContain("cursor");
   });
 
-});
 
+  it("rejects intervention creation without CSRF and preserves the tenant intervention list", async () => {
+    const before = await apiRequest("/api/v1/interventions", { cookies: adminA.cookies });
+    expect(before.status).toBe(200);
+
+    const response = await apiRequest("/api/v1/interventions", {
+      method: "POST",
+      cookies: adminA.cookies,
+      body: {
+        customerId: customerA.id,
+        locationId: locationA.id,
+        description: "CSRF creation must not persist",
+      },
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.data.detail).toMatch(/CSRF/i);
+
+    const after = await apiRequest("/api/v1/interventions", { cookies: adminA.cookies });
+    expect(after.status).toBe(200);
+    expect(after.data.items).toEqual(before.data.items);
+    expect(after.data.totalCount).toBe(before.data.totalCount);
+  });
+
+
+});
