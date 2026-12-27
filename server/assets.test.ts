@@ -894,4 +894,34 @@ describe("P1.3 Assets / Site Equipment Suite", () => {
   });
 
   });
+
+  it("rejects asset creation without CSRF and leaves the tenant asset list unchanged", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const customer = await db.createCustomer(companyA, { displayName: "CSRF Create Customer" });
+    const location = await db.createLocation(companyA, customer.id, {
+      name: "CSRF Create Location",
+      address: "Via Test 1",
+      city: "Roma",
+    });
+    const before = await apiRequest("/api/v1/assets", { cookies: auth.cookies });
+    expect(before.status).toBe(200);
+
+    const response = await apiRequest("/api/v1/assets", {
+      method: "POST",
+      cookies: auth.cookies,
+      body: {
+        customerId: customer.id,
+        locationId: location.id,
+        assetType: "quadro",
+        name: "CSRF Create Must Not Persist",
+      },
+    });
+
+    expect(response.status).toBe(403);
+    const after = await apiRequest("/api/v1/assets", { cookies: auth.cookies });
+    expect(after.status).toBe(200);
+    expect(after.data).toEqual(before.data);
+  });
+
+
 });
