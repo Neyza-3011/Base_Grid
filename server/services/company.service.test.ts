@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { CompanyService } from "./company.service";
 import { IDatabaseAdapter } from "../db";
-import { NotFoundError, ValidationError } from "../errors";
+import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { CompanyRecord } from "../types";
 
 describe("CompanyService Domain Logic & Role Enforcement", () => {
@@ -71,6 +71,33 @@ describe("CompanyService Domain Logic & Role Enforcement", () => {
     await expect(
       companyService.updateCompanySettings("comp-001", { vatNumber: "10987654321" }, "owner"),
     ).rejects.toThrow(/non può essere rimossa o modificata/i);
+  });
+
+  it("returns a conflict when a concurrent VAT claim loses the atomic persistence race", async () => {
+    const now = Date.now();
+    sampleCompany = {
+      ...sampleCompany,
+      address: "",
+      stripeSubscriptionStatus: "Non configurato",
+      trialStartedAt: new Date(now - 1000).toISOString(),
+      trialEndsAt: new Date(now + 14 * 24 * 60 * 60 * 1000).toISOString(),
+      trialGrantKey: "a".repeat(64),
+      contactEmail: "office@example.test",
+      contactPhone: "+39 061234567",
+      serviceArea: "Roma e provincia",
+      serviceCategories: ["installazione"],
+      locale: "it-IT",
+      timeZone: "Europe/Rome",
+    };
+    vi.mocked(mockDb.updateCompany).mockResolvedValue(null);
+
+    await expect(
+      companyService.updateCompanySettings(
+        "comp-001",
+        { address: "Via Roma 10, Milano", vatNumber: "IT 123.456.78901" },
+        "owner",
+      ),
+    ).rejects.toThrow(ConflictError);
   });
 
   it("retrieves company settings by ID", async () => {

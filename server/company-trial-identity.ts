@@ -1,4 +1,5 @@
-import { ValidationError } from "./errors";
+import { ConflictError, ValidationError } from "./errors";
+import type { CompanyRecord } from "./types";
 import { createHash } from "crypto";
 
 /**
@@ -17,4 +18,35 @@ export function createCompanyVatTrialGrantKey(vatNumber: string): string {
   }
 
   return "vat:" + createHash("sha256").update("basegrid:trial:vat:" + vatDigits).digest("hex");
+}
+/**
+ * Enforces the one-time VAT claim at the persistence boundary as well as in the
+ * service layer. This prevents concurrent onboarding requests from replacing a
+ * VAT identity after another request has already claimed it.
+ */
+export function assertCompanyTrialVatIdentityImmutable(
+  current: Pick<CompanyRecord, "trialGrantKey">,
+  updates: Pick<Partial<CompanyRecord>, "trialGrantKey" | "vatNumber">,
+): void {
+  const currentGrantKey = current.trialGrantKey || "";
+  if (!currentGrantKey.startsWith("vat:")) return;
+
+  const conflict = () =>
+    new ConflictError("La Partita IVA associata alla prova gratuita non può essere rimossa o modificata.");
+
+  if (updates.trialGrantKey !== undefined && updates.trialGrantKey !== currentGrantKey) {
+    throw conflict();
+  }
+
+  if (updates.vatNumber !== undefined) {
+    let proposedGrantKey: string;
+    try {
+      proposedGrantKey = createCompanyVatTrialGrantKey(String(updates.vatNumber));
+    } catch {
+      throw conflict();
+    }
+    if (proposedGrantKey !== currentGrantKey) {
+      throw conflict();
+    }
+  }
 }
