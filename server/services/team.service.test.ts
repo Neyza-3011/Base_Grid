@@ -35,6 +35,19 @@ describe("TeamService invite duplicate email conflicts", () => {
     expect(db.createTeamMemberWithInvite).toHaveBeenCalledOnce();
   });
 
+  it("propagates user-lookup database failures and never attempts invitation creation", async () => {
+    const databaseError = new Error("user lookup connection lost");
+    const db = makeDb(new Error("invitation creation must not run"));
+    db.findUserByEmail.mockRejectedValue(databaseError);
+    const service = new TeamService(db as any);
+
+    await expect(
+      service.inviteTeamMember("company-1", "Company 1", "owner-1", {
+        email: "new.member@example.test", fullName: "New Member", role: "technician",
+      }),
+    ).rejects.toBe(databaseError);
+    expect(db.createTeamMemberWithInvite).not.toHaveBeenCalled();
+  });
   it("propagates unrelated persistence errors without misclassifying them as duplicate email", async () => {
     const databaseError = new Error("Database unavailable");
     const db = makeDb(databaseError);
