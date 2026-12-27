@@ -837,5 +837,31 @@ describe("P1.3 Assets / Site Equipment Suite", () => {
       expect(response.status).toBe(400);
     });
 
+  
+  it("rejects an asset update without a valid CSRF header and preserves persisted state", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const customer = await db.createCustomer(companyA, { displayName: "CSRF Asset Customer" });
+    const location = await db.createLocation(companyA, customer.id, {
+      name: "CSRF Asset Location",
+      address: "Via Test 1",
+      city: "Roma",
+    });
+    const asset = await db.createAsset(companyA, customer.id, location.id, {
+      name: "Original asset name",
+      assetType: "quadro",
+    });
+    const before = await db.getAssetByIdAndCompany(asset.id, companyA);
+
+    const response = await apiRequest(`/api/v1/assets/${asset.id}`, {
+      method: "PUT",
+      body: { name: "CSRF Attack Must Not Persist" },
+      cookies: auth.cookies,
+      // Deliberately omit the X-CSRF-Token header.
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.getAssetByIdAndCompany(asset.id, companyA)).toEqual(before);
+  });
+
   });
 });
