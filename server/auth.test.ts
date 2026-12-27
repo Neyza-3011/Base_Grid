@@ -2208,6 +2208,23 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
     });
   });
 
+
+  it("returns indistinguishable forgot-password responses for registered and unknown emails", async () => {
+    const registered = await apiRequest("/api/v1/auth/forgot-password", {
+      method: "POST",
+      body: { email: "admin@rossi.it" },
+    });
+    const unknown = await apiRequest("/api/v1/auth/forgot-password", {
+      method: "POST",
+      body: { email: "not-a-real-account-2026@example.test" },
+    });
+
+    expect(registered.status).toBe(200);
+    expect(unknown.status).toBe(200);
+    expect(registered.body).toEqual(unknown.body);
+    expect(JSON.stringify(registered.body)).not.toMatch(/admin@rossi\.it|not-a-real-account/i);
+  });
+
 });
 
   describe("15. CSRF Protection Security Suite (P0.4.1)", () => {
