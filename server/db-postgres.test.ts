@@ -2543,7 +2543,7 @@ describe("PostgreSQL transaction rollback error handling", () => {
       }),
       release: vi.fn(),
     };
-    const adapter = new PostgresAdapter({ connect: vi.fn().mockResolvedValue(client) } as any);
+    const adapter = new PostgresAdapter({ query: vi.fn(), connect: vi.fn().mockResolvedValue(client) } as any);
     const logSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
