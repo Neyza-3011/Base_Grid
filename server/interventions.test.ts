@@ -2181,6 +2181,28 @@ describe("Interventions Backend Module (P1.4)", () => {
     expect(await db.getInterventionByIdAndCompany(intervention.id, companyA)).toEqual(before);
   });
 
+  it("rejects an intervention transition without CSRF and preserves persisted state", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const intervention = await db.createIntervention(companyA, {
+      customerId: customerA.id,
+      locationId: locationA.id,
+      description: "CSRF protected transition",
+      status: "nuovo",
+      createdBy: auth.user.id,
+      updatedBy: auth.user.id,
+    });
+    const before = await db.getInterventionByIdAndCompany(intervention.id, companyA);
+
+    const response = await apiRequest(`/api/v1/interventions/${intervention.id}/transition`, {
+      method: "POST",
+      cookies: auth.cookies,
+      body: { targetStatus: "assegnato" },
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.getInterventionByIdAndCompany(intervention.id, companyA)).toEqual(before);
+  });
+
   
   it("rejects an oversized cursor before listing interventions", async () => {
     const response = await apiRequest(`/api/v1/interventions?cursor=${"x".repeat(513)}`, {
