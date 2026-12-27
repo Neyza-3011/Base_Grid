@@ -2505,3 +2505,18 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
 
 
 });
+
+describe("PostgreSQL report read error propagation", () => {
+  it("propagates a failed tenant-scoped report query instead of returning an empty list", async () => {
+    const query = vi.fn().mockRejectedValue(new Error("database connection lost"));
+    const adapter = new PostgresAdapter({ query } as any);
+
+    await expect(adapter.getReportsByCompany("comp-private-tenant", 25)).rejects.toThrow(
+      "database connection lost",
+    );
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('WHERE "companyId" = $1'),
+      ["comp-private-tenant", 25],
+    );
+  });
+});
