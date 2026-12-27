@@ -256,4 +256,24 @@ describe("Company settings HTTP authorization and tenant boundary", () => {
     }
   });
 
+
+  it("does not expose the internal trial grant key in the public trial status response", async () => {
+    const email = `trial-status-secret-${Date.now()}@example.test`;
+    const registration = await apiRequest("/api/v1/auth/register", {
+      method: "POST",
+      body: { email, password: "SecurePassword123!", full_name: "Trial Owner", company_name: "Trial Status Company" },
+    });
+    expect(registration.status).toBe(201);
+
+    const companyId = registration.body.companyId;
+    await db.updateCompany(companyId, { trialGrantKey: "internal-grant-key-must-never-be-returned" });
+    const response = await apiRequest("/api/v1/company/trial", {
+      accessToken: await tokenFor(email),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).not.toHaveProperty("trialGrantKey");
+    expect(JSON.stringify(response.body)).not.toContain("internal-grant-key-must-never-be-returned");
+  });
+
 });
