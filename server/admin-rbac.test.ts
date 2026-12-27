@@ -804,4 +804,30 @@ describe("Platform admin endpoint authorization", () => {
   });
 
 
+
+  it("rejects tenant suspension without CSRF and preserves company, sessions, and audit state", async () => {
+    const ceo = await db.findUserByEmail("jack.cardinali15@gmail.com");
+    const technician = await db.findUserByEmail("tech@rossi.it");
+    expect(ceo).toBeTruthy();
+    expect(technician).toBeTruthy();
+
+    const companyBefore = await db.findCompanyById("comp-rossi-001");
+    const technicianBefore = await db.findUserById(technician!.id);
+    const auditBefore = await db.getAdminAuditEvents(10);
+    const { accessToken } = generateTokens(ceo!);
+
+    const response = await fetch(`${baseUrl}/api/v1/admin/tenants/comp-rossi-001/suspend`, {
+      method: "POST",
+      headers: { cookie: `access_token=${accessToken}` },
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(403);
+    expect(body.detail).toMatch(/CSRF/i);
+    expect(await db.findCompanyById("comp-rossi-001")).toEqual(companyBefore);
+    expect(await db.findUserById(technician!.id)).toEqual(technicianBefore);
+    expect(await db.getAdminAuditEvents(10)).toEqual(auditBefore);
+  });
+
+
 });
