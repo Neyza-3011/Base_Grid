@@ -276,4 +276,20 @@ describe("Company settings HTTP authorization and tenant boundary", () => {
     expect(JSON.stringify(response.body)).not.toContain("internal-grant-key-must-never-be-returned");
   });
 
+  it("does not expose the internal trial grant key through company settings", async () => {
+    const email = `settings-secret-${Date.now()}@example.test`;
+    const registration = await apiRequest("/api/v1/auth/register", {
+      method: "POST",
+      body: { email, password: "SecurePassword123!", full_name: "Settings Owner", company_name: "Settings Secret Company" },
+    });
+    expect(registration.status).toBe(201);
+    const companyId = registration.body.companyId;
+    const internalKey = "settings-internal-grant-key-must-never-be-returned";
+    await db.updateCompany(companyId, { trialGrantKey: internalKey });
+
+    const response = await apiRequest("/api/v1/company/settings", { accessToken: await tokenFor(email) });
+    expect(response.status).toBe(200);
+    expect(response.body).not.toHaveProperty("trialGrantKey");
+    expect(JSON.stringify(response.body)).not.toContain(internalKey);
+  });
 });
