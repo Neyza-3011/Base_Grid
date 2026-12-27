@@ -244,6 +244,12 @@ describe("ReportsService Domain Logic & Tenant Boundaries", () => {
       ).rejects.toThrow(NotFoundError);
     });
 
+    it("propagates linked-location read failures instead of returning a partial report", async () => {
+      const storageError = new Error("location lookup connection lost");
+      vi.mocked(mockDb.getLocationByIdAndCompany).mockRejectedValueOnce(storageError);
+
+      await expect(reportsService.getReportById("comp-tenant-a", "rep-001")).rejects.toBe(storageError);
+    });
     it("throws NotFoundError for nonexistent report ID", async () => {
       await expect(
         reportsService.getReportById("comp-tenant-a", "rep-nonexistent")
