@@ -2520,3 +2520,13 @@ describe("PostgreSQL report read error propagation", () => {
     );
   });
 });
+
+describe("PostgreSQL company read error propagation", () => {
+  it("propagates a failed company lookup instead of converting the database failure to not-found", async () => {
+    const query = vi.fn().mockRejectedValue(new Error("company lookup connection lost"));
+    const adapter = new PostgresAdapter({ query } as any);
+
+    await expect(adapter.findCompanyById("comp-private-tenant")).rejects.toThrow("company lookup connection lost");
+    expect(query).toHaveBeenCalledWith(expect.stringContaining("FROM companies WHERE id = $1 LIMIT 1"), ["comp-private-tenant"]);
+  });
+});
