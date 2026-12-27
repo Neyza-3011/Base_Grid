@@ -216,7 +216,7 @@ describe("Redis token registration failure handling", () => {
 describe("Redis token revocation failure handling", () => {
   it("surfaces Redis revocation failure instead of reporting successful revocation", async () => {
     const redisError = new Error("redis connection dropped during revoke");
-    const client = { status: "ready", exists: vi.fn().mockRejectedValue(redisError), hmset: vi.fn() };
+    const client = { status: "ready", eval: vi.fn(), exists: vi.fn().mockRejectedValue(redisError), hmset: vi.fn() };
     const adapter = new RedisTokenStorageAdapter(client as any);
 
     await expect(adapter.revokeToken({
