@@ -274,4 +274,13 @@ describe("P0.4.4-H1 — Production Readiness & Liveness (/health vs /ready)", ()
     expect(JSON.stringify(response.body)).not.toMatch(/stack|node_modules|SyntaxError|entity\.parse\.failed/i);
   });
 
+
+  it("marks health and readiness probe responses as non-cacheable", async () => {
+    for (const path of ["/health", "/ready"]) {
+      const response = await request(app).get(path);
+      expect(response.headers["cache-control"]).toContain("no-store");
+      expect(response.headers["pragma"]).toBe("no-cache");
+      expect(response.headers["expires"]).toBe("0");
+    }
+  });
 });
