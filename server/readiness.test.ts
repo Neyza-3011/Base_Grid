@@ -250,4 +250,16 @@ describe("P0.4.4-H1 — Production Readiness & Liveness (/health vs /ready)", ()
       }
     });
   });
+
+  it("rejects JSON payloads above the configured 1 MB limit with a safe 413 response", async () => {
+    const response = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Content-Type", "application/json")
+      .send({ padding: "x".repeat(1024 * 1024) });
+
+    expect(response.status).toBe(413);
+    expect(response.body).toEqual({ detail: "Payload troppo grande." });
+    expect(JSON.stringify(response.body)).not.toMatch(/stack|node_modules|SyntaxError|entity\.too\.large/i);
+  });
+
 });
