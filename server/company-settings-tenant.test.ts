@@ -199,4 +199,24 @@ describe("company settings tenant and role boundaries", () => {
     expect(await db.findCompanyById(companyA)).toEqual(before);
   });
 
+
+  it("does not allow tenant-admin settings updates to spoof billing or internal company fields", async () => {
+    const auth = await createAuth("admin");
+    const before = await db.findCompanyById(companyA);
+    if (!before) throw new Error("Missing test tenant company A");
+
+    const response = await putCompanySettings(auth, {
+      name: "Legitimate Settings Update",
+      stripe_subscription_status: "active",
+      is_active: false,
+      trial_grant_key: "attacker-controlled-grant-key",
+    });
+
+    expect(response.status).toBe(200);
+    const after = await db.findCompanyById(companyA);
+    expect(after?.name).toBe("Legitimate Settings Update");
+    expect(after?.stripeSubscriptionStatus).toBe(before.stripeSubscriptionStatus);
+    expect(after?.isActive).toBe(before.isActive);
+    expect(after?.trialGrantKey).toBe(before.trialGrantKey);
+  });
 });
