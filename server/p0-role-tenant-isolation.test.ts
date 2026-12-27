@@ -109,6 +109,30 @@ describe("P0-ROLE — tenant isolation and ordinary technician permissions", () 
     expect(persisted.displayName).toBe("Customer belonging to tenant B");
   });
 
+  it("ignores a client-supplied companyId when listing customers", async () => {
+    const registration = await apiRequest("/api/v1/auth/register", {
+      method: "POST",
+      body: {
+        email: `customer-list-tenant-b-${Date.now()}@example.test`,
+        password: "SecurePassword123!",
+        full_name: "Tenant B Owner",
+        company_name: "Tenant B Customer List Company",
+      },
+    });
+    expect(registration.status).toBe(201);
+    const tenantBCustomer = await new CustomerService(db).createCustomer(
+      registration.body.companyId, { displayName: "Private Tenant B Customer" },
+    );
+    const tenantAAccessToken = await accessTokenFor("admin@rossi.it");
+
+    const response = await apiRequest(`/api/v1/customers?companyId=${encodeURIComponent(registration.body.companyId)}`, {
+      accessToken: tenantAAccessToken,
+    });
+    expect(response.status).toBe(200);
+    const customers = Array.isArray(response.body) ? response.body : response.body.data;
+    expect(Array.isArray(customers)).toBe(true);
+    expect(customers.some((customer: any) => customer.id === tenantBCustomer.id)).toBe(false);
+  });
   it("rejects cross-tenant team-member updates without mutating the target user", async () => {
     const tenantBEmail = `tenant-b-team-${Date.now()}@example.test`;
     const registration = await apiRequest("/api/v1/auth/register", {
