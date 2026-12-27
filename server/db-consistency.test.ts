@@ -161,4 +161,41 @@ describe("In-memory user creation concurrency contract", () => {
       vi.useRealTimers();
     }
   });
+  it("does not exceed the active-user limit when invite and reactivation race", async () => {
+    const db = new DatabaseStore();
+    const { user: owner, company } = await db.createUser({
+      email: `seat-race-owner-${randomUUID()}@example.test`,
+      fullName: "Seat Race Owner",
+      password: "TestPassword123!",
+      companyName: "Seat Race Test",
+    });
+    await db.updateCompany(company.id, { maxUsers: 2 });
+
+    const common = {
+      companyId: company.id,
+      companyName: company.name,
+      inviterId: owner.id,
+      fullName: "Seat Race Technician",
+      role: "technician" as const,
+      passwordHash: "test-hash",
+      salt: "test-salt",
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    const inactive = await db.createTeamMemberWithInvite({
+      ...common, email: `seat-race-inactive-${randomUUID()}@example.test`, tokenHash: randomUUID(),
+    });
+    await db.updateTeamMember(inactive.user.id, company.id, { isActive: false }, { incrementAuthVersion: true });
+
+    const results = await Promise.allSettled([
+      db.updateTeamMember(inactive.user.id, company.id, { isActive: true }, { incrementAuthVersion: true }),
+      db.createTeamMemberWithInvite({
+        ...common, email: `seat-race-new-${randomUUID()}@example.test`, tokenHash: randomUUID(),
+      }),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
+    const activeUsers = (await db.getUsersByCompany(company.id)).filter((member) => member.isActive);
+    expect(activeUsers).toHaveLength(2);
+  });
 });
