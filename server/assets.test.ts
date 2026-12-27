@@ -863,5 +863,35 @@ describe("P1.3 Assets / Site Equipment Suite", () => {
     expect(await db.getAssetByIdAndCompany(asset.id, companyA)).toEqual(before);
   });
 
+  it("rejects archive and reactivate without CSRF and preserves persisted state", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const customer = await db.createCustomer(companyA, { displayName: "CSRF Archive Customer" });
+    const location = await db.createLocation(companyA, customer.id, {
+      name: "CSRF Archive Location",
+      address: "Via Test 1",
+      city: "Roma",
+    });
+    const asset = await db.createAsset(companyA, customer.id, location.id, {
+      name: "CSRF Protected Asset",
+      assetType: "quadro",
+      isActive: true,
+    });
+    const before = await db.getAssetByIdAndCompany(asset.id, companyA);
+
+    const archiveResponse = await apiRequest(`/api/v1/assets/${asset.id}/archive`, {
+      method: "POST",
+      cookies: auth.cookies,
+    });
+    expect(archiveResponse.status).toBe(403);
+    expect(await db.getAssetByIdAndCompany(asset.id, companyA)).toEqual(before);
+
+    const reactivateResponse = await apiRequest(`/api/v1/assets/${asset.id}/reactivate`, {
+      method: "POST",
+      cookies: auth.cookies,
+    });
+    expect(reactivateResponse.status).toBe(403);
+    expect(await db.getAssetByIdAndCompany(asset.id, companyA)).toEqual(before);
+  });
+
   });
 });
