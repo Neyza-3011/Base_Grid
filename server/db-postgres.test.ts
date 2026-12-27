@@ -2530,3 +2530,31 @@ describe("PostgreSQL company read error propagation", () => {
     expect(query).toHaveBeenCalledWith(expect.stringContaining("FROM companies WHERE id = $1 LIMIT 1"), ["comp-private-tenant"]);
   });
 });
+
+describe("PostgreSQL transaction rollback error handling", () => {
+  it("preserves the original transaction error if ROLLBACK also fails and always releases the client", async () => {
+    const rootCause = new Error("transaction write failed");
+    const rollbackError = new Error("rollback connection lost");
+    const client = {
+      query: vi.fn(async (sql: string) => {
+        if (sql === "BEGIN") return { rows: [], rowCount: 0 };
+        if (sql === "ROLLBACK") throw rollbackError;
+        throw new Error(`unexpected SQL: ${sql}`);
+      }),
+      release: vi.fn(),
+    };
+    const adapter = new PostgresAdapter({ query: vi.fn(), connect: vi.fn().mockResolvedValue(client) } as any);
+    const logSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(adapter.withTransaction(async () => { throw rootCause; })).rejects.toBe(rootCause);
+      expect(client.query).toHaveBeenCalledWith("BEGIN");
+      expect(client.query).toHaveBeenCalledWith("ROLLBACK");
+      expect(client.query).not.toHaveBeenCalledWith("COMMIT");
+      expect(client.release).toHaveBeenCalledOnce();
+      expect(logSpy).toHaveBeenCalledWith("[PostgresTransaction] ROLLBACK failed:", rollbackError);
+    } finally {
+      logSpy.mockRestore();
+    }
+  });
+});
