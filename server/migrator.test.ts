@@ -292,6 +292,8 @@ describe("PostgreSQL Versioned Migration Runner (server/migrator.ts)", () => {
       ).rejects.toThrow(/Timed out.*migration advisory lock/i);
 
       expect(executedQueries.some((query) => query.sql.includes("CREATE TABLE IF NOT EXISTS schema_migrations"))).toBe(false);
+      expect(executedQueries.some((query) => query.sql === "SELECT 1;")).toBe(false);
+      expect(executedQueries.some((query) => query.sql.includes("pg_advisory_unlock"))).toBe(false);
       expect(mockClient.release).toHaveBeenCalledWith(expect.any(Error));
     });
 
