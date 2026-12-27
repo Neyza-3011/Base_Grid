@@ -459,7 +459,28 @@ describe("P0-ROLE — platform authority cannot be granted through tenant flows"
     ).rejects.toThrow(/ruolo non valido o non assegnabile/i);
   });
 
-  it("does not persist a client-supplied platformRole during ordinary team updates", async () => {
+    it("keeps credential and invite-token material out of team detail and list responses", async () => {
+    const admin = await db.findUserByEmail("admin@rossi.it");
+    expect(admin).toBeTruthy();
+    if (!admin) throw new Error("Missing seeded admin user");
+    const accessToken = generateTokens(admin).accessToken;
+    const secretFields = ["passwordHash", "salt", "tokenHash", "inviteToken", "refreshToken", "accessToken", "password"];
+
+    const detail = await apiRequest("/api/v1/users/team/usr-rossi-tech", {
+      cookies: { access_token: accessToken },
+    });
+    expect(detail.status).toBe(200);
+    expect(detail.body.id).toBe("usr-rossi-tech");
+    for (const field of secretFields) expect(detail.body).not.toHaveProperty(field);
+
+    const list = await apiRequest("/api/v1/users/team", { cookies: { access_token: accessToken } });
+    expect(list.status).toBe(200);
+    expect(Array.isArray(list.body)).toBe(true);
+    const listedMember = list.body.find((member: any) => member.id === "usr-rossi-tech");
+    expect(listedMember).toBeTruthy();
+    for (const field of secretFields) expect(listedMember).not.toHaveProperty(field);
+  });
+it("does not persist a client-supplied platformRole during ordinary team updates", async () => {
     const inviter = (await db.findUserByEmail("admin@rossi.it"))!;
     const teamService = new TeamService(db);
     const email = `platform-update-${Date.now()}@rossi.it`;
