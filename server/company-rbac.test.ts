@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import http from "http";
 import { createApp } from "./app";
 import { db } from "./db";
@@ -240,6 +240,20 @@ describe("Company settings HTTP authorization and tenant boundary", () => {
     const accessToken = await tokenFor("admin@rossi.it");
     const response = await apiRequest(path, { accessToken });
     expect(response.status).toBe(expectedStatus);
+  });
+
+
+  it("does not load the company logo for the normal settings request when include_logo=false", async () => {
+    const logoLookup = vi.spyOn(db, "findCompanyWithLogoById");
+    try {
+      const accessToken = await tokenFor("admin@rossi.it");
+      const response = await apiRequest("/api/v1/company/settings?include_logo=false", { accessToken });
+
+      expect(response.status).toBe(200);
+      expect(logoLookup).not.toHaveBeenCalled();
+    } finally {
+      logoLookup.mockRestore();
+    }
   });
 
 });
