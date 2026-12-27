@@ -931,32 +931,21 @@ describe("Customers & Locations Server-Side RBAC, Archive/Reactivate & Tenant Is
 
   it("rejects location creation for another tenant's customer without persisting a location", async () => {
     const auth = await createTestUserAndLogin(companyA, "admin");
-    const customerB = await db.createCustomer(companyB, {
-      displayName: "Private Tenant B Customer",
-    });
-    const before = await apiRequest("/api/v1/locations?activeOnly=false", {
-      cookies: auth.cookies,
-    });
+    const customerA = await db.createCustomer(companyA, { displayName: "Tenant A Customer" });
+    const customerB = await db.createCustomer(companyB, { displayName: "Private Tenant B Customer" });
+    const before = await apiRequest(`/api/v1/customers/${customerA.id}/locations?activeOnly=false`, { cookies: auth.cookies });
     expect(before.status).toBe(200);
 
-    const response = await apiRequest("/api/v1/locations", {
+    const response = await apiRequest(`/api/v1/customers/${customerB.id}/locations`, {
       method: "POST",
       cookies: auth.cookies,
       headers: auth.headers,
-      body: {
-        customerId: customerB.id,
-        name: "Cross-Tenant Location Must Not Persist",
-        address: "Via Tenant B 99",
-        city: "Roma",
-      },
+      body: { name: "Cross-Tenant Location Must Not Persist", address: "Via Tenant B 99", city: "Roma" },
     });
+    expect(response.status).toBe(404);
 
-    expect([400, 404]).toContain(response.status);
-    const after = await apiRequest("/api/v1/locations?activeOnly=false", {
-      cookies: auth.cookies,
-    });
+    const after = await apiRequest(`/api/v1/customers/${customerA.id}/locations?activeOnly=false`, { cookies: auth.cookies });
     expect(after.status).toBe(200);
     expect(after.data).toEqual(before.data);
   });
-
 });
