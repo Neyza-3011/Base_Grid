@@ -162,6 +162,24 @@ describe("Platform admin endpoint authorization", () => {
   });
 
 
+  it("rejects CEO tenant-profile mutation without CSRF and preserves company and audit state", async () => {
+    const ceo = await db.findUserByEmail("jack.cardinali15@gmail.com");
+    expect(ceo).toBeTruthy();
+    if (!ceo) throw new Error("Missing seeded platform CEO");
+    const accessToken = generateTokens(ceo).accessToken;
+    const beforeCompany = await db.findCompanyById("comp-rossi-001");
+    const beforeAudit = await db.getAdminAuditEvents(10);
+
+    const response = await fetch(`${baseUrl}/api/v1/admin/tenants/comp-rossi-001/profile`, {
+      method: "PUT",
+      headers: { "content-type": "application/json", cookie: `access_token=${accessToken}` },
+      body: JSON.stringify({ name: "CSRF Must Not Persist" }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.findCompanyById("comp-rossi-001")).toEqual(beforeCompany);
+    expect(await db.getAdminAuditEvents(10)).toEqual(beforeAudit);
+  });
   it("allows the CEO to update only validated tenant profile fields and persists the change", async () => {
     const before = await db.findCompanyById("comp-rossi-001");
     expect(before).toBeTruthy();
