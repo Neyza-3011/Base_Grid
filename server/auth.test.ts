@@ -3168,7 +3168,8 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       expect(userAfter.role).toBe(userBefore.role);
       expect(userAfter.companyId).toBe(userBefore.companyId);
       expect(userAfter.isActive).toBe(userBefore.isActive);
-      expect(userAfter.platformRole).toBe(userBefore.platformRole);
+      expect(userAfter.platformRole ?? null).toBe(userBefore.platformRole ?? null);
+      expect(userAfter.platformRole).not.toBe("ceo");
     });
     it("verifies forged or mismatched authVersion in JWT payload is rejected with 401", async () => {
       const db = (await import("./db")).db;
