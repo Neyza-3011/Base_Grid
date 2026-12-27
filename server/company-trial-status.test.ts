@@ -35,6 +35,15 @@ describe("company trial status summary", () => {
     expect(buildCompanyTrialStatus({ ...company, stripeSubscriptionStatus: "active" }, Date.parse(company.trialEndsAt))).toMatchObject({ status: "active_plan" });
   });
 
+  it("fails closed when the persisted trial end is not after its start", () => {
+    expect(
+      buildCompanyTrialStatus(
+        { ...company, trialEndsAt: "2026-12-10T12:00:00.000Z" },
+        Date.parse("2026-12-12T12:00:00.000Z"),
+      ),
+    ).toMatchObject({ status: "expired", daysRemaining: 0 });
+  });
+
   it("does not report malformed persisted dates as an active trial", () => {
     expect(buildCompanyTrialStatus({ ...company, trialEndsAt: "invalid" }, Date.now()).status).toBe("expired");
     expect(buildCompanyTrialStatus({ ...company, trialStartedAt: "invalid" }, Date.now()).status).toBe("expired");
