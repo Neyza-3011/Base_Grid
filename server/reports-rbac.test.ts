@@ -319,6 +319,8 @@ describe("Reports RBAC & Multi-Tenant Authorization (server/routes/reports.ts)",
       expect(pdfRes.status).toBe(200);
       expect(pdfRes.headers.get("content-type")).toContain("application/pdf");
       expect(pdfRes.headers.get("content-disposition")).toContain("attachment; filename=");
+      expect(pdfRes.headers.get("cache-control")).toBe("no-store");
+      expect(pdfRes.headers.get("pragma")).toBe("no-cache");
       expect(typeof pdfRes.data).toBe("string");
       expect(pdfRes.data.startsWith("%PDF-")).toBe(true);
       expect(pdfRes.data.trimEnd().endsWith("%%EOF")).toBe(true);
