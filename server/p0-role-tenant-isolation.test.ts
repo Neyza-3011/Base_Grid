@@ -229,4 +229,29 @@ describe("P0-ROLE — tenant isolation and ordinary technician permissions", () 
   });
 
 
+  it("derives customer ownership from the authenticated tenant instead of a client-supplied companyId", async () => {
+    const tenantBEmail = `tenant-b-create-${Date.now()}@example.test`;
+    const registration = await apiRequest("/api/v1/auth/register", {
+      method: "POST",
+      body: { email: tenantBEmail, password: "SecurePassword123!", full_name: "Tenant B Owner", company_name: "Tenant B Company" },
+    });
+    expect(registration.status).toBe(201);
+    const tenantAAdmin = await db.findUserByEmail("admin@rossi.it");
+    expect(tenantAAdmin).not.toBeNull();
+    if (!tenantAAdmin) throw new Error("Missing seeded tenant A admin");
+
+    const response = await apiRequest("/api/v1/customers", {
+      method: "POST",
+      accessToken: await accessTokenFor("admin@rossi.it"),
+      csrfToken: "tenant-ownership-csrf",
+      body: { displayName: "Server-Derived Tenant Customer", companyId: registration.body.companyId },
+    });
+    expect(response.status).toBe(201);
+    expect(response.body.id).toBeTruthy();
+
+    const inTenantA = await db.getCustomerByIdAndCompany(response.body.id, tenantAAdmin.companyId);
+    const inTenantB = await db.getCustomerByIdAndCompany(response.body.id, registration.body.companyId);
+    expect(inTenantA?.displayName).toBe("Server-Derived Tenant Customer");
+    expect(inTenantB).toBeNull();
+  });
 });
