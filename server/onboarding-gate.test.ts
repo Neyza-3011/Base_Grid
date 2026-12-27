@@ -74,6 +74,17 @@ describe("mandatory company setup gate", () => {
     expect(settings.body.setup_complete).toBe(false);
   });
 
+  it("blocks customer creation before onboarding is complete and leaves tenant data unchanged", async () => {
+    const before = await db.getCustomersByCompany("comp-rossi-001");
+    const response = await request("/api/v1/customers", "admin@rossi.it", "onboarding-customer-csrf", {
+      method: "POST",
+      body: { displayName: "Must Not Persist Before Onboarding" },
+    });
+
+    expect(response.response.status).toBe(403);
+    expect(response.body.code).toBe("COMPANY_SETUP_REQUIRED");
+    expect(await db.getCustomersByCompany("comp-rossi-001")).toEqual(before);
+  });
   it("does not let a non-owner use company settings to bypass owner-only onboarding", async () => {
     const blocked = await request("/api/v1/company/settings", "tech@rossi.it");
     expect(blocked.response.status).toBe(403);
