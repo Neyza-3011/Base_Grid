@@ -2447,4 +2447,61 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
       .rejects.toThrow(new RegExp(`Invalid persisted intervention ${field}`));
   });
 
+
+  it("rolls back tenant deletion scheduling when audit insertion fails", async () => {
+    const current = {
+      id: "comp-lifecycle-rollback",
+      name: "Original",
+      vatNumber: "IT123",
+      address: "Address",
+      defaultHourlyRate: "60",
+      reportFooterNotes: "Notes",
+      stripeSubscriptionStatus: "Active",
+      maxUsers: "10",
+      featurePdfExport: true,
+      isActive: true,
+      logoDataUrl: null,
+      deletionScheduledAt: null,
+      purgeAfter: null,
+      deletionPreviousIsActive: null,
+      trialStartedAt: null,
+      trialEndsAt: null,
+      trialGrantKey: null,
+      createdAt: new Date("2026-01-01T00:00:00Z"),
+      updatedAt: new Date("2026-01-02T00:00:00Z"),
+    };
+    const scheduledAt = new Date().toISOString();
+    const updated = {
+      ...current,
+      isActive: false,
+      deletionScheduledAt: scheduledAt,
+      purgeAfter: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      deletionPreviousIsActive: true,
+      updatedAt: new Date(scheduledAt),
+    };
+
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [current] })
+      .mockResolvedValueOnce({ rows: [updated] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockRejectedValueOnce(new Error("audit insertion failed"))
+      .mockResolvedValueOnce({ rows: [] });
+
+    const adapter = new PostgresAdapter(mockPool);
+    await expect(
+      adapter.scheduleCompanyDeletionWithAudit("comp-lifecycle-rollback", {
+        actorUserId: "usr-ceo",
+        action: "tenant.deletion.scheduled",
+        targetType: "company",
+        targetId: "comp-lifecycle-rollback",
+      }),
+    ).rejects.toThrow("audit insertion failed");
+
+    expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+    expect(mockClient.query).not.toHaveBeenCalledWith("COMMIT");
+    expect(mockClient.release).toHaveBeenCalled();
+  });
+
+
 });
