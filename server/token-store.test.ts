@@ -193,3 +193,22 @@ describe("Refresh-token expiry boundary", () => {
     expect(result).toMatchObject({ success: false, reason: "expired" });
   });
 });
+
+describe("Redis token registration failure handling", () => {
+  it("fails closed and surfaces a storage-unavailable error when Redis rejects token registration", async () => {
+    const redisError = new Error("redis connection dropped");
+    const client = { status: "ready", eval: vi.fn().mockRejectedValue(redisError) };
+    const adapter = new RedisTokenStorageAdapter(client as any);
+
+    await expect(adapter.registerToken({
+      tokenHash: "failure-token-hash",
+      jti: "failure-token-jti",
+      userId: "failure-user-id",
+      familyId: "failure-family-id",
+      expiresAt: Date.now() + 60_000,
+      createdAt: new Date().toISOString(),
+      ttlSeconds: 60,
+    })).rejects.toThrow(/Redis error while registering token: redis connection dropped/i);
+    expect(client.eval).toHaveBeenCalledOnce();
+  });
+});
