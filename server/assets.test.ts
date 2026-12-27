@@ -960,4 +960,25 @@ describe("P1.3 Assets / Site Equipment Suite", () => {
     expect(after.data).toEqual(before.data);
   });
 
+
+  it("rejects asset archive when CSRF header mismatches the cookie and preserves persisted state", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const customer = await db.createCustomer(companyA, { displayName: "CSRF Mismatch Customer" });
+    const location = await db.createLocation(companyA, customer.id, {
+      name: "CSRF Mismatch Location", address: "Via Test 1", city: "Roma",
+    });
+    const asset = await db.createAsset(companyA, customer.id, location.id, {
+      name: "CSRF Mismatch Asset", assetType: "quadro", isActive: true,
+    });
+    const before = await db.getAssetByIdAndCompany(asset.id, companyA);
+
+    const response = await apiRequest(`/api/v1/assets/${asset.id}/archive`, {
+      method: "POST",
+      cookies: auth.cookies,
+      headers: { ...auth.headers, "x-csrf-token": "mismatched-csrf-token" },
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.getAssetByIdAndCompany(asset.id, companyA)).toEqual(before);
+  });
 });
