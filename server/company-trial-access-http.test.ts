@@ -148,4 +148,56 @@ describe("Expired company trial write guard", () => {
     expect(afterDeniedWrite?.name).toBe(beforeDeniedWrite?.name);
     expect(afterDeniedWrite?.updatedAt).toBe(beforeDeniedWrite?.updatedAt);
   });
+
+  it("blocks customer creation during an active unpaid trial and preserves the tenant customer list", async () => {
+    const email = `trial-customer-write-${Date.now()}@example.test`;
+    const registration = await requestApi("/api/v1/auth/register", {
+      method: "POST",
+      body: { email, password: "SecurePassword123!", full_name: "Trial Owner", company_name: "Trial Customer Company" },
+    });
+    expect(registration.status).toBe(201);
+
+    const user = await db.findUserByEmail(email);
+    expect(user).toBeTruthy();
+    if (!user) throw new Error("Missing registered trial owner");
+
+    const now = Date.now();
+    await db.updateCompany(user.companyId, {
+      trialStartedAt: new Date(now - 1000).toISOString(),
+      trialEndsAt: new Date(now + 14 * 24 * 60 * 60 * 1000).toISOString(),
+      stripeSubscriptionStatus: "Non configurato",
+    });
+    const accessToken = generateTokens(user).accessToken;
+    const onboarding = await requestApi("/api/v1/company/settings", {
+      method: "PUT",
+      accessToken,
+      body: {
+        vat_number: "IT12345678901",
+        address: "Via Roma 10",
+        contact_email: email,
+        contact_phone: "+39061234567",
+        service_area: "Roma e provincia",
+        service_categories: ["installazione"],
+        locale: "it-IT",
+        time_zone: "Europe/Rome",
+      },
+    });
+    expect(onboarding.status).toBe(200);
+
+    const before = await requestApi("/api/v1/customers", { accessToken });
+    expect(before.status).toBe(200);
+
+    const mutation = await requestApi("/api/v1/customers", {
+      method: "POST",
+      accessToken,
+      body: { displayName: "Must Not Be Created During Trial" },
+    });
+    expect(mutation.status).toBe(403);
+    expect(mutation.body.code).toBe("COMPANY_TRIAL_READ_ONLY");
+
+    const after = await requestApi("/api/v1/customers", { accessToken });
+    expect(after.status).toBe(200);
+    expect(after.body).toEqual(before.body);
+  });
+
 });
