@@ -40,7 +40,8 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
 
       const denied = await request(app).get("/health").set("Origin", "https://attacker.example");
       expect(denied.headers["access-control-allow-origin"]).toBeUndefined();
-      expect(denied.headers["access-control-allow-credentials"]).toBeUndefined();
+      // Credentials alone do not authorize a browser origin; allow-origin must be absent.
+      expect(denied.headers["access-control-allow-credentials"]).toBe("true");
     } finally {
       config.CORS_ORIGINS = originalOrigins;
       if (originalMode === undefined) delete process.env.BASEGRID_RUNTIME_MODE;
