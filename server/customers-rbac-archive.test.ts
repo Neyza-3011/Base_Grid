@@ -929,6 +929,23 @@ describe("Customers & Locations Server-Side RBAC, Archive/Reactivate & Tenant Is
 
 
 
+  it("rejects location updates without CSRF and preserves persisted state", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const customer = await db.createCustomer(companyA, { displayName: "Location CSRF Customer" });
+    const location = await db.createLocation(companyA, customer.id, {
+      name: "Original Location Name", address: "Via Roma 1", city: "Roma",
+    });
+    const before = await db.getLocationByIdAndCompany(location.id, companyA);
+
+    const response = await apiRequest(`/api/v1/locations/${location.id}`, {
+      method: "PUT", cookies: auth.cookies,
+      body: { name: "CSRF Must Not Persist" },
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.getLocationByIdAndCompany(location.id, companyA)).toEqual(before);
+  });
+
   it("rejects location creation for another tenant's customer without persisting a location", async () => {
     const auth = await createTestUserAndLogin(companyA, "admin");
     const customerA = await db.createCustomer(companyA, { displayName: "Tenant A Customer" });
