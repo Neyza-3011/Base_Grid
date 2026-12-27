@@ -837,12 +837,12 @@ describe("Reports RBAC & Multi-Tenant Authorization (server/routes/reports.ts)",
     });
 
     expect(response.status).toBe(403);
-    expect(response.headers["cache-control"]).toBe("no-store");
-    expect(response.headers["pragma"]).toBe("no-cache");
-    expect(response.headers["expires"]).toBe("0");
-    expect(response.headers["content-type"]).toContain("application/json");
-    expect(response.data).not.toContain("%PDF-");
-    expect(response.data).not.toContain(report.signatureBase64);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("pragma")).toBe("no-cache");
+    expect(response.headers.get("expires")).toBe("0");
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(JSON.stringify(response.data)).not.toContain("%PDF-");
+    expect(JSON.stringify(response.data)).not.toContain(report.signatureBase64);
   });
 
 });
