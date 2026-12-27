@@ -4002,6 +4002,22 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       }
     });
 
+    it("rejects self-profile mutation without CSRF and preserves persisted user data", async () => {
+      const user = await db.findUserByEmail("admin@rossi.it");
+      expect(user).not.toBeNull();
+      if (!user) throw new Error("Missing seeded admin user");
+      const { accessToken } = generateTokens(user);
+      const before = await db.findUserById(user.id);
+
+      const response = await apiRequest("/api/v1/users/me", {
+        method: "PUT",
+        cookies: { access_token: accessToken },
+        body: { full_name: "CSRF Must Not Persist" },
+      });
+
+      expect(response.status).toBe(403);
+      expect(await db.findUserById(user.id)).toEqual(before);
+    });
     it("rejects changing the canonical platform CEO email through the self-profile route", async () => {
       const { PLATFORM_CEO_EMAIL } = await import("./config");
       const ceo = await db.findUserByEmail(PLATFORM_CEO_EMAIL);
