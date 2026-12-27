@@ -861,4 +861,71 @@ describe("Customers & Locations Server-Side RBAC, Archive/Reactivate & Tenant Is
     expect(await db.getCustomerByIdAndCompany(customer.id, companyA)).toEqual(before);
   });
 
+
+  it("rejects customer and location archive/reactivate without CSRF and preserves persisted state", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const customer = await db.createCustomer(companyA, { displayName: "CSRF Lifecycle Customer" });
+    const location = await db.createLocation(companyA, customer.id, {
+      name: "CSRF Lifecycle Location",
+      address: "Via Test 1",
+      city: "Roma",
+    });
+
+    const customerBefore = await db.getCustomerByIdAndCompany(customer.id, companyA);
+    const locationBefore = await db.getLocationByIdAndCompany(location.id, companyA);
+    expect(customerBefore).not.toBeNull();
+    expect(locationBefore).not.toBeNull();
+
+    const rejectedCustomerArchive = await apiRequest(`/api/v1/customers/${customer.id}/archive`, {
+      method: "POST",
+      cookies: auth.cookies,
+    });
+    expect(rejectedCustomerArchive.status).toBe(403);
+    expect(await db.getCustomerByIdAndCompany(customer.id, companyA)).toEqual(customerBefore);
+
+    const validCustomerArchive = await apiRequest(`/api/v1/customers/${customer.id}/archive`, {
+      method: "POST",
+      cookies: auth.cookies,
+      headers: auth.headers,
+    });
+    expect(validCustomerArchive.status).toBe(200);
+    const archivedCustomer = await db.getCustomerByIdAndCompany(customer.id, companyA);
+    expect(archivedCustomer?.isActive).toBe(false);
+
+    const rejectedCustomerReactivate = await apiRequest(`/api/v1/customers/${customer.id}/reactivate`, {
+      method: "POST",
+      cookies: auth.cookies,
+    });
+    expect(rejectedCustomerReactivate.status).toBe(403);
+    expect(await db.getCustomerByIdAndCompany(customer.id, companyA)).toEqual(archivedCustomer);
+
+    for (const path of [
+      `/api/v1/locations/${location.id}/archive`,
+      `/api/v1/customers/locations/${location.id}/archive`,
+    ]) {
+      const response = await apiRequest(path, { method: "POST", cookies: auth.cookies });
+      expect(response.status).toBe(403);
+      expect(await db.getLocationByIdAndCompany(location.id, companyA)).toEqual(locationBefore);
+    }
+
+    const validLocationArchive = await apiRequest(`/api/v1/locations/${location.id}/archive`, {
+      method: "POST",
+      cookies: auth.cookies,
+      headers: auth.headers,
+    });
+    expect(validLocationArchive.status).toBe(200);
+    const archivedLocation = await db.getLocationByIdAndCompany(location.id, companyA);
+    expect(archivedLocation?.isActive).toBe(false);
+
+    for (const path of [
+      `/api/v1/locations/${location.id}/reactivate`,
+      `/api/v1/customers/locations/${location.id}/reactivate`,
+    ]) {
+      const response = await apiRequest(path, { method: "POST", cookies: auth.cookies });
+      expect(response.status).toBe(403);
+      expect(await db.getLocationByIdAndCompany(location.id, companyA)).toEqual(archivedLocation);
+    }
+  });
+
+
 });
