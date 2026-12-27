@@ -3140,6 +3140,36 @@ describe("14. Temporary Email-Independent Mode (EMAIL_VERIFICATION_ENABLED = fal
       expect(meReq.status).toBe(200);
     });
 
+    it("ignores privileged-field injection through the self-profile update route", async () => {
+      const login = await apiRequest("/api/v1/auth/login", {
+        method: "POST",
+        body: { email: "admin@rossi.it", password: "Password123!" },
+      });
+      const token = login.setCookieHeaders.find((c) => c.startsWith("access_token="))!.split(";")[0].split("=")[1];
+      const csrf = login.setCookieHeaders.find((c) => c.startsWith("csrf_token="))!.split(";")[0].split("=")[1];
+      const userBefore = (await db.findUserByEmail("admin@rossi.it"))!;
+      const response = await apiRequest("/api/v1/users/me", {
+        method: "PUT",
+        headers: { "x-csrf-token": csrf },
+        cookies: { access_token: token, csrf_token: csrf },
+        body: {
+          full_name: "Legitimate Profile Rename",
+          role: "superadmin",
+          companyId: "attacker-controlled-company",
+          company_id: "attacker-controlled-company",
+          isActive: false,
+          platformRole: "ceo",
+        },
+      });
+
+      expect(response.status).toBe(200);
+      const userAfter = (await db.findUserByEmail("admin@rossi.it"))!;
+      expect(userAfter.fullName).toBe("Legitimate Profile Rename");
+      expect(userAfter.role).toBe(userBefore.role);
+      expect(userAfter.companyId).toBe(userBefore.companyId);
+      expect(userAfter.isActive).toBe(userBefore.isActive);
+      expect(userAfter.platformRole).toBe(userBefore.platformRole);
+    });
     it("verifies forged or mismatched authVersion in JWT payload is rejected with 401", async () => {
       const db = (await import("./db")).db;
       const security = await import("./security");
