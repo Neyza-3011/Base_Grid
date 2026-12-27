@@ -781,4 +781,27 @@ describe("CSRF protection for team invitation API", () => {
     expect(after?.authVersion ?? 0).toBe(before?.authVersion ?? 0);
   });
 
+
+  it("rejects team invitations when the CSRF header mismatches the cookie without side effects", async () => {
+    const admin = await db.findUserByEmail("admin@rossi.it");
+    expect(admin).toBeTruthy();
+    if (!admin) throw new Error("Missing seeded tenant admin");
+
+    const email = `csrf-mismatch-invite-${Date.now()}@example.test`;
+    const accessToken = generateTokens(admin).accessToken;
+    const invitesBefore = await db.getPendingInvitesByCompany(admin.companyId);
+    const response = await fetch(`${baseUrl}/api/v1/users/team`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: `access_token=${accessToken}; csrf_token=cookie-csrf-token`,
+        "x-csrf-token": "different-header-csrf-token",
+      },
+      body: JSON.stringify({ email, fullName: "CSRF Mismatch", role: "technician" }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(await db.findUserByEmail(email)).toBeNull();
+    expect(await db.getPendingInvitesByCompany(admin.companyId)).toEqual(invitesBefore);
+  });
 });
