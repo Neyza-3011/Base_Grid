@@ -25,7 +25,7 @@ export function buildCompanyTrialStatus(company: Pick<CompanyRecord, "trialStart
 
   const start = new Date(company.trialStartedAt).getTime();
   const end = new Date(company.trialEndsAt).getTime();
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || now < start) {
     // Invalid persisted state must never be presented as an active trial.
     return { status: "expired", trialStartedAt: company.trialStartedAt, trialEndsAt: company.trialEndsAt, daysRemaining: 0 };
   }
