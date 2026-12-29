@@ -15,7 +15,10 @@ describe("company trial write access", () => {
       trialEndsAt: new Date(now + 14 * 24 * 60 * 60 * 1000).toISOString(),
       stripeSubscriptionStatus: "Non configurato",
     };
-    const expiry = Date.parse(company.trialEndsAt);\n    expect(isCompanyTrialReadOnly(company, expiry - 1)).toBe(false);\n    expect(isCompanyTrialReadOnly(company, expiry)).toBe(true);\n    expect(isCompanyTrialReadOnly(company, expiry + 1)).toBe(true);
+    const expiry = Date.parse(company.trialEndsAt);
+    expect(isCompanyTrialReadOnly(company, expiry - 1)).toBe(false);
+    expect(isCompanyTrialReadOnly(company, expiry)).toBe(true);
+    expect(isCompanyTrialReadOnly(company, expiry + 1)).toBe(true);
   });
 
   it("keeps explicitly active paid subscriptions writable after trial expiry", () => {
