@@ -12,7 +12,15 @@ export function requirePlanFeature(feature: SubscriptionPlanFeature) {
       return;
     }
 
-    const planId = req.company?.subscriptionPlanId;
+    if (!req.company) {
+      res.status(403).json({
+        code: "PLAN_CONTEXT_MISSING",
+        detail: "Il contesto aziendale non è disponibile. Ricarica la sessione o contatta il supporto.",
+      });
+      return;
+    }
+
+    const planId = req.company.subscriptionPlanId;
     if (planId == null) {
       next();
       return;
