@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   Check,
   Zap,
@@ -157,137 +156,59 @@ export function Features() {
 }
 
 export function TimeSavings() {
-  const [interventionsPerWeek, setInterventionsPerWeek] = useState(20);
-  const [currentMinutes, setCurrentMinutes] = useState(15);
-  const [targetMinutes, setTargetMinutes] = useState(5);
-
-  const safeInterventions = Math.max(0, Math.min(500, interventionsPerWeek));
-  const safeCurrentMinutes = Math.max(0, Math.min(500, currentMinutes));
-  const safeTargetMinutes = Math.max(0, Math.min(500, targetMinutes));
-  const minutesSavedPerIntervention = Math.max(0, safeCurrentMinutes - safeTargetMinutes);
-  const minutesSavedWeekly = safeInterventions * minutesSavedPerIntervention;
-  const monthlyHours = (minutesSavedWeekly * 4.33) / 60;
-  const annualHours = (minutesSavedWeekly * 52) / 60;
-  const formatHours = (hours: number) =>
-    new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 }).format(hours);
+  const benefits = [
+    {
+      title: "Meno ricopiature",
+      description:
+        "Ore, materiali e informazioni dell’intervento vengono raccolti nel flusso operativo, riducendo il lavoro di trascrizione a fine giornata.",
+    },
+    {
+      title: "Rapportini più rapidi da preparare",
+      description:
+        "I dati già registrati aiutano a generare un rapportino PDF da controllare e condividere, senza ricostruire il lavoro da fogli e messaggi separati.",
+    },
+    {
+      title: "Informazioni disponibili prima",
+      description:
+        "Ufficio e tecnici consultano dati collegati a clienti, sedi, impianti e interventi: meno tempo perso a cercare dettagli mancanti.",
+    },
+  ];
 
   return (
     <section id="tempo-risparmiato" className="relative border-t border-white/5 py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div className="max-w-xl">
             <span className="text-xs uppercase tracking-[0.2em] text-primary/80">
               Il tempo che puoi recuperare
             </span>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-              Quanto tempo assorbono oggi i tuoi rapportini?
+              Meno lavoro amministrativo ripetuto. Più tempo per gli interventi.
             </h2>
             <p className="mt-5 text-base leading-relaxed text-white/60">
-              Inserisci i tuoi volumi e una stima del tempo necessario prima e dopo l’adozione di un
-              flusso digitale. Il risultato è un calcolo indicativo, non una promessa di risparmio
-              misurato.
+              BaseGrid collega le informazioni raccolte sul campo con il lavoro dell’ufficio. Ore,
+              materiali, dati dell’intervento e rapportino restano nello stesso flusso, così il team
+              riduce le ricopiature e le ricerche manuali.
             </p>
-            <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.025] p-4">
-              <p className="text-sm font-medium text-white">Come interpretare la stima</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-white/55">
-                Il tempo effettivo dipende da come lavora la tua impresa, dalla completezza dei dati
-                e dall’adozione del team. Confronta i risultati con una settimana reale prima di
-                prendere decisioni.
-              </p>
-            </div>
+            <p className="mt-4 text-sm leading-relaxed text-white/50">
+              Il tempo recuperato dipende dai processi attuali, dal volume degli interventi e
+              dall’adozione del team. Non promettiamo un numero fisso di ore: il vantaggio nasce dal
+              ridurre i passaggi ripetuti e dal trovare le informazioni già organizzate.
+            </p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5 sm:p-7">
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div>
-                <label
-                  htmlFor="bg-interventions-week"
-                  className="block text-xs font-medium leading-relaxed text-white/65"
-                >
-                  Interventi a settimana
-                </label>
-                <input
-                  id="bg-interventions-week"
-                  type="number"
-                  min={0}
-                  max={500}
-                  step={1}
-                  value={interventionsPerWeek}
-                  onChange={(event) =>
-                    setInterventionsPerWeek(
-                      Math.max(0, Math.min(500, Number(event.target.value) || 0)),
-                    )
-                  }
-                  className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090D16] px-3 text-sm text-white outline-none transition focus:border-primary/70 focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="bg-current-minutes"
-                  className="block text-xs font-medium leading-relaxed text-white/65"
-                >
-                  Minuti oggi per rapportino
-                </label>
-                <input
-                  id="bg-current-minutes"
-                  type="number"
-                  min={0}
-                  max={500}
-                  step={1}
-                  value={currentMinutes}
-                  onChange={(event) =>
-                    setCurrentMinutes(Math.max(0, Math.min(500, Number(event.target.value) || 0)))
-                  }
-                  className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090D16] px-3 text-sm text-white outline-none transition focus:border-primary/70 focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="bg-target-minutes"
-                  className="block text-xs font-medium leading-relaxed text-white/65"
-                >
-                  Minuti stimati con BaseGrid
-                </label>
-                <input
-                  id="bg-target-minutes"
-                  type="number"
-                  min={0}
-                  max={500}
-                  step={1}
-                  value={targetMinutes}
-                  onChange={(event) =>
-                    setTargetMinutes(Math.max(0, Math.min(500, Number(event.target.value) || 0)))
-                  }
-                  className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090D16] px-3 text-sm text-white outline-none transition focus:border-primary/70 focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-            </div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                <p className="text-xs text-white/50">
-                  Tempo potenzialmente recuperabile / settimana
-                </p>
-                <p className="mt-2 text-2xl font-semibold tabular text-white">
-                  {formatHours(minutesSavedWeekly / 60)} h
-                </p>
-              </div>
-              <div className="rounded-xl border border-primary/25 bg-primary/[0.09] p-4">
-                <p className="text-xs text-white/60">Stima mensile</p>
-                <p className="mt-2 text-2xl font-semibold tabular text-white">
-                  {formatHours(monthlyHours)} h
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                <p className="text-xs text-white/50">Stima annuale</p>
-                <p className="mt-2 text-2xl font-semibold tabular text-white">
-                  {formatHours(annualHours)} h
-                </p>
-              </div>
-            </div>
-            <p className="mt-4 text-[11px] leading-relaxed text-white/40">
-              Calcolo: interventi settimanali × minuti di differenza per rapportino. La stima
-              mensile usa 4,33 settimane; quella annuale 52. I valori iniziali sono un esempio
-              modificabile, non dati osservati sui clienti BaseGrid.
-            </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {benefits.map((benefit, index) => (
+              <article
+                key={benefit.title}
+                className={`rounded-2xl border border-white/10 bg-white/[0.025] p-5 ${index === 0 ? "sm:col-span-2" : ""}`}
+              >
+                <div className="grid h-10 w-10 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                  <Clock3 className="h-5 w-5" />
+                </div>
+                <h3 className="mt-4 text-base font-semibold text-white">{benefit.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-white/60">{benefit.description}</p>
+              </article>
+            ))}
           </div>
         </div>
       </div>
