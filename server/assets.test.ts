@@ -1001,4 +1001,14 @@ describe("P1.3 Assets / Site Equipment Suite", () => {
     expect(response.status).toBe(403);
     expect(await db.getAssetByIdAndCompany(asset.id, companyA)).toEqual(before);
   });
+  it("rejects repeated scalar filters on the asset list", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const response = await apiRequest("/api/v1/assets?activeOnly=true&activeOnly=false", {
+      cookies: auth.cookies,
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.data.detail).toMatch(/valori singoli/i);
+  });
+
 });
