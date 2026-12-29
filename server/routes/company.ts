@@ -61,6 +61,7 @@ companyRouter.get(
       default_hourly_rate: company.defaultHourlyRate,
       report_footer_notes: company.reportFooterNotes,
       stripe_subscription_status: company.stripeSubscriptionStatus,
+      subscription_plan_id: company.subscriptionPlanId ?? null,
       max_users: company.maxUsers,
       feature_pdf_export: company.featurePdfExport,
       logo_data_url: company.logoDataUrl || null,
@@ -147,6 +148,8 @@ companyRouter.put(
       report_footer_notes: updated.reportFooterNotes,
       logo_data_url: updated.logoDataUrl || null,
       stripe_subscription_status: updated.stripeSubscriptionStatus,
+      subscription_plan_id: updated.subscriptionPlanId ?? null,
+      max_users: updated.maxUsers,
     });
   })
 );

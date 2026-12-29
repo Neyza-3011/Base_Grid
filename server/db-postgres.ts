@@ -32,6 +32,7 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from ".
 import { hashPassword } from "./security";
 import { getRuntimeMode } from "./runtime-mode";
 import { getPostgresConnectionOptions } from "./postgres-connection-options";
+import { getSubscriptionPlan } from "./subscription-plans";
 
 /**
  * Returns a low-risk diagnostic category for PostgreSQL ping failures.
@@ -116,6 +117,12 @@ function mapCompanyRow(row: any): CompanyRecord {
     defaultHourlyRate: Number(row.defaultHourlyRate) || 0,
     reportFooterNotes: row.reportFooterNotes || "",
     stripeSubscriptionStatus: row.stripeSubscriptionStatus || "",
+    subscriptionPlanId: row.subscriptionPlanId == null ? null : (() => {
+      if (!getSubscriptionPlan(row.subscriptionPlanId)) {
+        throw new Error("Invalid persisted company subscription plan");
+      }
+      return row.subscriptionPlanId;
+    })(),
     maxUsers: Number(row.maxUsers) || 0,
     featurePdfExport: Boolean(row.featurePdfExport),
     logoDataUrl: typeof row.logoDataUrl === "string" && row.logoDataUrl ? row.logoDataUrl : null,
@@ -1251,6 +1258,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
       ["defaultHourlyRate", '"defaultHourlyRate"'],
       ["reportFooterNotes", '"reportFooterNotes"'],
       ["stripeSubscriptionStatus", '"stripeSubscriptionStatus"'],
+      ["subscriptionPlanId", '"subscriptionPlanId"'],
       ["maxUsers", '"maxUsers"'],
       ["featurePdfExport", '"featurePdfExport"'],
       ["isActive", '"isActive"'],

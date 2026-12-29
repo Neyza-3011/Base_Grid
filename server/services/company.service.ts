@@ -1,6 +1,7 @@
 import { IDatabaseAdapter } from "../db";
 import { CompanyRecord, CreateAdminAuditEventInput, UpdateCompanyInput } from "../types";
-import { ConflictError, NotFoundError, ValidationError } from "../errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
+import { getSubscriptionPlan } from "../subscription-plans";
 import { createCompanyVatTrialGrantKey } from "../company-trial-identity";
 import { isCompanySetupComplete } from "../company-setup";
 import { PDFDocument } from "pdf-lib";
@@ -216,6 +217,18 @@ export class CompanyService {
         throw new ValidationError("Footer notes exceed maximum length of 1,000 characters");
       }
       updates.reportFooterNotes = notes;
+    }
+
+    if (input.subscriptionPlanId !== undefined) {
+      if (userRole !== "superadmin") {
+        throw new ForbiddenError("Solo il superadmin può assegnare il piano commerciale.");
+      }
+      const plan = getSubscriptionPlan(input.subscriptionPlanId);
+      if (!plan) {
+        throw new ValidationError("Piano commerciale non valido.");
+      }
+      updates.subscriptionPlanId = plan.id;
+      updates.maxUsers = plan.maxUsers;
     }
 
     if (input.maxUsers !== undefined && userRole === "superadmin") {
