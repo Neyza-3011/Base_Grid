@@ -31,6 +31,17 @@ describe("company trial status summary", () => {
     });
   });
 
+  it("does not present a future-dated trial as active", () => {
+    const futureTrial = {
+      trialStartedAt: "2026-12-30T12:00:00.000Z",
+      trialEndsAt: "2027-01-13T12:00:00.000Z",
+      stripeSubscriptionStatus: "Non configurato",
+    };
+    expect(
+      buildCompanyTrialStatus(futureTrial, Date.parse("2026-12-29T12:00:00.000Z")),
+    ).toMatchObject({ status: "expired", daysRemaining: 0 });
+  });
+
   it("prefers an active paid plan over an expired trial", () => {
     expect(buildCompanyTrialStatus({ ...company, stripeSubscriptionStatus: "active" }, Date.parse(company.trialEndsAt))).toMatchObject({ status: "active_plan" });
   });
