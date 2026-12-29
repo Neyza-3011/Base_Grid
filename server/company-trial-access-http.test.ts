@@ -77,6 +77,8 @@ describe("Expired company trial write guard", () => {
       trialStartedAt: "2026-01-01T00:00:00.000Z",
       trialEndsAt: "2026-01-15T00:00:00.000Z",
     });
+    const beforeDeniedMutation = await db.findCompanyById(user!.companyId);
+    expect(beforeDeniedMutation).toBeTruthy();
 
     const accessToken = generateTokens(user!).accessToken;
     const status = await requestApi("/api/v1/company/trial", { accessToken });
@@ -92,8 +94,8 @@ describe("Expired company trial write guard", () => {
     expect(mutation.body.code).toBe("COMPANY_TRIAL_EXPIRED");
 
     const after = await db.findCompanyById(user!.companyId);
-    expect(after?.name).toBe(before?.name);
-    expect(after?.updatedAt).not.toBeUndefined();
+    expect(after?.name).toBe(beforeDeniedMutation?.name);
+    expect(after?.updatedAt).toBe(beforeDeniedMutation?.updatedAt);
   });
 
   it("allows required onboarding during an active trial, then denies operational writes without mutation", async () => {
