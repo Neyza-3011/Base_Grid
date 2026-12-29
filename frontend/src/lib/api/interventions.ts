@@ -153,13 +153,26 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
   throw new InterventionsApiError(errorMessage, res.status);
 }
 
+const INTERVENTION_STATUSES: readonly InterventionStatus[] = [
+  "nuovo", "da_assegnare", "assegnato", "in_viaggio", "sul_posto",
+  "in_lavorazione", "in_attesa", "completato", "verificato",
+  "pronto_per_fatturazione", "fatturato",
+];
+const INTERVENTION_PRIORITIES: readonly InterventionPriority[] = ["bassa", "media", "alta", "urgente"];
+
 function hasValidInterventionId(value: unknown): value is { id: string } {
   return (
     typeof value === "object" &&
     value !== null &&
     "id" in value &&
     typeof (value as { id?: unknown }).id === "string" &&
-    (value as { id: string }).id.trim().length > 0
+    (value as { id: string }).id.trim().length > 0 &&
+    (!("status" in value) ||
+      (typeof (value as { status?: unknown }).status === "string" &&
+        INTERVENTION_STATUSES.includes((value as { status: InterventionStatus }).status))) &&
+    (!("priority" in value) ||
+      (typeof (value as { priority?: unknown }).priority === "string" &&
+        INTERVENTION_PRIORITIES.includes((value as { priority: InterventionPriority }).priority)))
   );
 }
 
