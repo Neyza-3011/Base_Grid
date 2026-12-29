@@ -207,10 +207,12 @@ function BillingPage() {
                   <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Fino a 6 utenti
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Registro asset e impianti collegati
+                  <Check className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Registro asset e impianti collegati</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Coordinamento ufficio e tecnici
+                  <Check className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Coordinamento ufficio e tecnici</span>
                 </li>
               </ul>
             </div>
@@ -237,7 +239,8 @@ function BillingPage() {
               </div>
               <ul className="space-y-2.5 text-xs text-white/80 mb-6">
                 <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Tutto ciò che include Team, più branding aziendale
+                  <Check className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Tutto ciò che include Team, più branding aziendale</span>
                 </li>
               </ul>
             </div>
