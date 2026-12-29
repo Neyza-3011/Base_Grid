@@ -28,7 +28,11 @@ describe("centralized HTTP error responses", () => {
     expect(JSON.stringify(response.body)).not.toMatch(/stack|node_modules|SELECT|postgres/i);
   });
   it("returns the same safe 404 contract for unknown PATCH routes", async () => {
-    const response = await request(createApp()).patch("/api/v1/unknown-resource").send({});
+    const response = await request(createApp())
+      .patch("/api/v1/unknown-resource")
+      .set("Cookie", "csrf_token=test-token")
+      .set("x-csrf-token", "test-token")
+      .send({});
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({ detail: "Endpoint API non trovato." });
