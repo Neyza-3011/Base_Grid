@@ -255,7 +255,7 @@ export class CompanyService {
       throw new NotFoundError("Company not found");
     }
 
-    if (input.logoDataUrl !== undefined && currentCompany.subscriptionPlanId) {
+    if (typeof input.logoDataUrl === "string" && input.logoDataUrl.length > 0 && currentCompany.subscriptionPlanId) {
       const assignedPlan = getSubscriptionPlan(currentCompany.subscriptionPlanId);
       if (!assignedPlan) {
         throw new ValidationError("Piano commerciale non valido.");
