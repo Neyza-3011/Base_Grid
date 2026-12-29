@@ -151,6 +151,7 @@ describe("Company settings HTTP authorization and tenant boundary", () => {
   it.each([
     ["client-only companyId", { companyId: "comp-rossi-001" }],
     ["unauthorized subscription-only update", { stripe_subscription_status: "canceled" }],
+    ["unknown-only fields", { companyId: "comp-rossi-001", unknown_admin_flag: true }],
   ])("rejects a settings payload with no persistable fields (%s)", async (_description, payload) => {
     const before = await db.findCompanyById("comp-rossi-001");
     const accessToken = await tokenFor("admin@rossi.it");
