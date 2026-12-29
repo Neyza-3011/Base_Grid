@@ -257,6 +257,30 @@ describe("CompanyService Domain Logic & Role Enforcement", () => {
     expect(updated.logoDataUrl).toBe(logoDataUrl);
   });
 
+  it("does not expose an existing company logo to plans without branding entitlement", async () => {
+    sampleCompany = {
+      ...sampleCompany,
+      subscriptionPlanId: "team",
+      logoDataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC",
+    };
+    mockDb.findCompanyWithLogoById.mockResolvedValue(sampleCompany);
+
+    const result = await companyService.getCompanySettings("comp-001");
+
+    expect(result.logoDataUrl).toBeNull();
+  });
+
+  it("denies company branding for an assigned Team plan without persistence", async () => {
+    sampleCompany = { ...sampleCompany, subscriptionPlanId: "team" };
+    const logoDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC";
+
+    await expect(
+      companyService.updateCompanySettings("comp-001", { logoDataUrl }, "admin"),
+    ).rejects.toThrow(/logo aziendale.*business/i);
+
+    expect(mockDb.updateCompany).not.toHaveBeenCalled();
+  });
+
   it("rejects SVG or malformed company logo uploads", async () => {
     await expect(
       companyService.updateCompanySettings(

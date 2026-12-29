@@ -155,6 +155,27 @@ async function apiRequest(
 }
 
 describe("P1.3 Assets / Site Equipment Suite", () => {
+  it("denies asset-list access for a tenant assigned to Starter", async () => {
+    await db.updateCompany(companyA, { subscriptionPlanId: "starter", maxUsers: 3 });
+    const auth = await createTestUserAndLogin(companyA, "admin");
+
+    const response = await apiRequest("/api/v1/assets", { cookies: auth.cookies });
+
+    expect(response.status).toBe(403);
+    expect(response.data).toMatchObject({ code: "PLAN_FEATURE_NOT_INCLUDED" });
+  });
+
+  it("allows asset-list access for a tenant assigned to Team", async () => {
+    await db.updateCompany(companyA, { subscriptionPlanId: "team", maxUsers: 6 });
+    const auth = await createTestUserAndLogin(companyA, "admin");
+
+    const response = await apiRequest("/api/v1/assets", { cookies: auth.cookies });
+
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.data)).toBe(true);
+  });
+
+
   it("verifies migration 004_assets.sql exists and enforces composite foreign keys", () => {
     const migrationPath = path.resolve(process.cwd(), "server/migrations/004_assets.sql");
     expect(fs.existsSync(migrationPath)).toBe(true);

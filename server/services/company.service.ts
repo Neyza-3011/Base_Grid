@@ -67,6 +67,15 @@ export class CompanyService {
     if (!company) {
       throw new NotFoundError("Company not found");
     }
+    if (includeLogo && company.subscriptionPlanId) {
+      const plan = getSubscriptionPlan(company.subscriptionPlanId);
+      if (!plan) {
+        throw new ValidationError("Piano commerciale non valido.");
+      }
+      if (!plan.features.companyBranding) {
+        return { ...company, logoDataUrl: null };
+      }
+    }
     return company;
   }
 
@@ -253,6 +262,16 @@ export class CompanyService {
     const currentCompany = await this.db.findCompanyById(companyId);
     if (!currentCompany) {
       throw new NotFoundError("Company not found");
+    }
+
+    if (typeof input.logoDataUrl === "string" && input.logoDataUrl.length > 0 && currentCompany.subscriptionPlanId) {
+      const assignedPlan = getSubscriptionPlan(currentCompany.subscriptionPlanId);
+      if (!assignedPlan) {
+        throw new ValidationError("Piano commerciale non valido.");
+      }
+      if (!assignedPlan.features.companyBranding) {
+        throw new ForbiddenError("Il logo aziendale è incluso dal piano Business in su.");
+      }
     }
 
     // Once a trial has claimed a VAT identity, it cannot be removed or changed.
