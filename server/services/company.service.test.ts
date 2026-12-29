@@ -208,10 +208,20 @@ describe("CompanyService Domain Logic & Role Enforcement", () => {
 
     expect(updated.subscriptionPlanId).toBe("team");
     expect(updated.maxUsers).toBe(6);
+    expect(updated.stripeSubscriptionStatus).toBe("active");
     expect(mockDb.updateCompany).toHaveBeenCalledWith(
       "comp-001",
       expect.objectContaining({ subscriptionPlanId: "team", maxUsers: 6 }),
     );
+  });
+
+  it("rejects a custom seat cap in the same update as a commercial plan assignment", async () => {
+    await expect(
+      companyService.updateCompanySettings("comp-001", { subscriptionPlanId: "starter", maxUsers: 99 }, "superadmin"),
+    ).rejects.toThrow(/limite utenti è determinato dal piano commerciale/i);
+    expect(mockDb.updateCompany).not.toHaveBeenCalled();
+    expect(sampleCompany.maxUsers).toBe(5);
+    expect(sampleCompany.subscriptionPlanId).toBeUndefined();
   });
 
   it("rejects commercial plan assignment by a tenant administrator", async () => {

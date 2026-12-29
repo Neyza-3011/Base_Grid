@@ -241,6 +241,11 @@ export class CompanyService {
     }
 
     if (input.maxUsers !== undefined && userRole === "superadmin") {
+      if (input.subscriptionPlanId !== undefined) {
+        throw new ValidationError(
+          "Il limite utenti è determinato dal piano commerciale assegnato. Modifica il piano per cambiare il limite.",
+        );
+      }
       if (typeof input.maxUsers !== "number") {
         throw new ValidationError("maxUsers must be a number");
       }
