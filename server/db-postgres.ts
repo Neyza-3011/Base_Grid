@@ -1228,7 +1228,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
   // --- Company Operations ---
   public async findCompanyById(id: string): Promise<CompanyRecord | null> {
     const res = await this.pool.query(
-      'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "trialStartedAt", "trialEndsAt", "trialGrantKey", "createdAt", "updatedAt" FROM companies WHERE id = $1 LIMIT 1',
+      'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "subscriptionPlanId", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "trialStartedAt", "trialEndsAt", "trialGrantKey", "createdAt", "updatedAt" FROM companies WHERE id = $1 LIMIT 1',
       [id],
     );
     return res.rows[0] ? mapCompanyRow(res.rows[0]) : null;
@@ -1322,6 +1322,8 @@ export class PostgresAdapter implements IDatabaseAdapter {
       { key: "address", column: "address" },
       { key: "defaultHourlyRate", column: '"defaultHourlyRate"' },
       { key: "reportFooterNotes", column: '"reportFooterNotes"' },
+      { key: "subscriptionPlanId", column: '"subscriptionPlanId"' },
+      { key: "maxUsers", column: '"maxUsers"' },
     ] as const;
     const unsupportedFields = Object.keys(updates).filter(
       (key) => !editableFields.some((field) => field.key === key),
@@ -1400,7 +1402,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
 
     return this.withTransaction(async (client) => {
       const currentResult = await client.query(
-        'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "trialStartedAt", "trialEndsAt", "trialGrantKey", "createdAt", "updatedAt" FROM companies WHERE id = $1 FOR UPDATE',
+        'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "subscriptionPlanId", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "trialStartedAt", "trialEndsAt", "trialGrantKey", "createdAt", "updatedAt" FROM companies WHERE id = $1 FOR UPDATE',
         [companyId],
       );
       if (!currentResult.rows[0]) return null;
@@ -1412,7 +1414,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
 
       const now = new Date().toISOString();
       const updatedResult = await client.query(
-        'UPDATE companies SET "isActive" = $1, "updatedAt" = $2 WHERE id = $3 RETURNING id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "trialStartedAt", "trialEndsAt", "trialGrantKey", "createdAt", "updatedAt"',
+        'UPDATE companies SET "isActive" = $1, "updatedAt" = $2 WHERE id = $3 RETURNING id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "subscriptionPlanId", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "trialStartedAt", "trialEndsAt", "trialGrantKey", "createdAt", "updatedAt"',
         [isActive, now, companyId],
       );
       await client.query(
@@ -1616,7 +1618,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
 
   public async getAllTenants(): Promise<CompanyRecord[]> {
     const res = await this.pool.query(
-      'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "trialStartedAt", "trialEndsAt", "trialGrantKey", "createdAt", "updatedAt" FROM companies ORDER BY "createdAt" DESC',
+      'SELECT id, name, "vatNumber", address, "defaultHourlyRate", "reportFooterNotes", "stripeSubscriptionStatus", "subscriptionPlanId", "maxUsers", "featurePdfExport", "isActive", "deletionScheduledAt", "purgeAfter", "deletionPreviousIsActive", "trialStartedAt", "trialEndsAt", "trialGrantKey", "createdAt", "updatedAt" FROM companies ORDER BY "createdAt" DESC',
     );
     return res.rows.map(mapCompanyRow);
   }
