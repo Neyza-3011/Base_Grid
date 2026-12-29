@@ -54,9 +54,9 @@ function Index() {
                 Il gestionale operativo per imprese elettriche
               </div>
               <h1 className="mt-6 text-[2.65rem] sm:text-6xl xl:text-7xl font-semibold tracking-[-0.04em] leading-[1.04] text-white">
-                Dal primo intervento al rapportino, senza rincorrere le informazioni.
+                Ogni intervento, sotto controllo.
                 <span className="block text-white/50 mt-3">
-                  Tutto il lavoro operativo, in un unico flusso.
+                  Dal campo al rapportino, senza caos.
                 </span>
               </h1>
               <p className="mt-6 text-base sm:text-lg text-white/70 max-w-xl mx-auto lg:mx-0 leading-relaxed">
