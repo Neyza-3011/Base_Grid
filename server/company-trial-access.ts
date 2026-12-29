@@ -17,10 +17,10 @@ export function isCompanyTrialReadOnly(
   const start = new Date(company.trialStartedAt).getTime();
   const expiry = new Date(company.trialEndsAt).getTime();
   if (!Number.isFinite(start) || !Number.isFinite(expiry) || expiry <= start) return true;
-  if (now < start) return true;
 
   const subscription = String(company.stripeSubscriptionStatus || "").trim().toLowerCase();
   if (ACTIVE_PAID_STATUSES.has(subscription)) return false;
+  if (now < start) return true;
 
   return now >= expiry;
 }
