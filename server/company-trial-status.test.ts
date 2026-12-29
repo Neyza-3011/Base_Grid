@@ -49,6 +49,18 @@ describe("company trial status summary", () => {
     expect(buildCompanyTrialStatus({ ...company, trialStartedAt: "invalid" }, Date.now()).status).toBe("expired");
   });
 
+  it.each(["active", "paid", "attivo", "Attivo (Piano Base)", "Attivo (Piano Team Pro)"])(
+    "recognizes the explicitly supported paid status %s",
+    (stripeSubscriptionStatus) => {
+      expect(
+        buildCompanyTrialStatus(
+          { ...company, stripeSubscriptionStatus },
+          Date.parse(company.trialEndsAt),
+        ).status,
+      ).toBe("active_plan");
+    },
+  );
+
   it("does not treat arbitrary active-looking subscription labels as a paid plan", () => {
     expect(buildCompanyTrialStatus({ ...company, stripeSubscriptionStatus: "Attivo (Piano inesistente)" }, Date.parse(company.trialEndsAt)).status).toBe("expired");
   });
