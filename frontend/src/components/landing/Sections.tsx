@@ -126,7 +126,8 @@ export function Features() {
             </h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-white/60">
-            Non un semplice generatore di PDF: un flusso operativo che collega anagrafiche, impianti, interventi e documentazione.
+            Non un semplice generatore di PDF: un flusso operativo che collega anagrafiche,
+            impianti, interventi e documentazione.
           </p>
         </div>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -343,7 +344,8 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
             Un piano adatto alla dimensione della tua squadra.
           </h2>
           <p className="mt-5 text-base leading-relaxed text-white/60">
-            Tutti i prezzi sono mensili. Scegli in base al numero di persone che devono usare BaseGrid.
+            Tutti i prezzi sono mensili. Scegli in base al numero di persone che devono usare
+            BaseGrid.
           </p>
         </div>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -399,7 +401,8 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
           ))}
         </div>
         <p className="mx-auto mt-7 max-w-3xl text-center text-xs leading-relaxed text-white/45">
-          La prova dura 14 giorni e non richiede una carta per iniziare. L’attivazione del piano a pagamento viene gestita separatamente: il checkout online non è ancora disponibile.
+          La prova dura 14 giorni e non richiede una carta per iniziare. L’attivazione del piano a
+          pagamento viene gestita separatamente: il checkout online non è ancora disponibile.
         </p>
       </div>
     </section>
@@ -418,7 +421,8 @@ export function Support({ onSignup }: { onSignup: () => void }) {
               Porta ordine nel lavoro quotidiano della tua impresa.
             </h2>
             <p className="mt-4 text-white/70 max-w-xl mx-auto">
-              Prova il flusso operativo con il tuo team e valuta quanto si adatta al modo in cui gestite gli interventi.
+              Prova il flusso operativo con il tuo team e valuta quanto si adatta al modo in cui
+              gestite gli interventi.
             </p>
             <div className="mt-8 flex justify-center">
               <button
