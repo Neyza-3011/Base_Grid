@@ -280,7 +280,8 @@ describe("Expired company trial write guard", () => {
       body: { customerId: customer.id, locationId: location.id, description: "Must not persist during unpaid trial" },
     });
     expect(mutation.status).toBe(201);
-    expect(await db.getInterventionsByCompany(user.companyId)).toHaveLength(before.length + 1);
+    const after = await db.getInterventionsByCompany(user.companyId);
+    expect(after.items).toHaveLength(before.items.length + 1);
   });
   it("allows asset creation during an active unpaid trial", async () => {
     const email = `trial-asset-write-${Date.now()}@example.test`;
