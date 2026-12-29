@@ -21,6 +21,25 @@ describe("company trial write access", () => {
     expect(isCompanyTrialReadOnly(company, expiry + 1)).toBe(true);
   });
 
+  it("keeps writes disabled before the persisted trial start time", () => {
+    const company = {
+      trialStartedAt: "2026-12-30T12:00:00.000Z",
+      trialEndsAt: "2027-01-13T12:00:00.000Z",
+      stripeSubscriptionStatus: "Non configurato",
+    };
+    expect(isCompanyTrialReadOnly(company, Date.parse("2026-12-29T12:00:00.000Z"))).toBe(true);
+    expect(isCompanyTrialReadOnly(company, Date.parse("2026-12-30T12:00:00.000Z"))).toBe(false);
+  });
+
+  it("keeps explicitly active paid subscriptions writable before the trial start", () => {
+    const company = {
+      trialStartedAt: "2026-12-30T12:00:00.000Z",
+      trialEndsAt: "2027-01-13T12:00:00.000Z",
+      stripeSubscriptionStatus: "active",
+    };
+    expect(isCompanyTrialReadOnly(company, Date.parse("2026-12-29T12:00:00.000Z"))).toBe(false);
+  });
+
   it("keeps explicitly active paid subscriptions writable after trial expiry", () => {
     expect(isCompanyTrialReadOnly({ trialStartedAt: "2026-12-11T12:00:00.000Z", trialEndsAt: expiry, stripeSubscriptionStatus: "active" })).toBe(false);
     expect(isCompanyTrialReadOnly({ trialStartedAt: "2026-12-11T12:00:00.000Z", trialEndsAt: expiry, stripeSubscriptionStatus: "Attivo (Piano Base)" })).toBe(false);

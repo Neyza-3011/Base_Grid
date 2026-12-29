@@ -20,6 +20,7 @@ export function isCompanyTrialReadOnly(
 
   const subscription = String(company.stripeSubscriptionStatus || "").trim().toLowerCase();
   if (ACTIVE_PAID_STATUSES.has(subscription)) return false;
+  if (now < start) return true;
 
   return now >= expiry;
 }
