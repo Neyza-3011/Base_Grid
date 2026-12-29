@@ -40,12 +40,16 @@ export function HowItWorks() {
     <section id="come-funziona" className="relative border-t border-white/5 py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="max-w-3xl">
-          <span className="text-xs uppercase tracking-[0.2em] text-primary/80">Come funziona</span>
+          <span className="text-xs uppercase tracking-[0.2em] text-primary/80">
+            Come funziona
+          </span>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
             Un flusso chiaro, dalla richiesta al lavoro documentato.
           </h2>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/60">
-            Meno informazioni disperse tra fogli, messaggi e file separati. BaseGrid mette in relazione i dati operativi che servono all’impresa per seguire l’intervento e preparare il rapportino.
+            Meno informazioni disperse tra fogli, messaggi e file separati. BaseGrid mette in
+            relazione i dati operativi che servono all’impresa per seguire l’intervento e preparare
+            il rapportino.
           </p>
         </div>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -56,7 +60,9 @@ export function HowItWorks() {
               style={{ transformStyle: "preserve-3d" }}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium tracking-[0.18em] text-white/40">PASSAGGIO 0{index + 1}</span>
+                <span className="text-xs font-medium tracking-[0.18em] text-white/40">
+                  PASSAGGIO 0{index + 1}
+                </span>
                 <span className="grid h-11 w-11 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary transition-transform duration-500 group-hover:rotate-[-6deg] group-hover:scale-110 motion-reduce:transition-none">
                   <step.icon className="h-5 w-5" />
                 </span>
@@ -139,7 +145,9 @@ export function Features() {
                 </div>
                 <h3 className="mt-5 text-lg font-semibold text-white">{item.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-white/70">{item.description}</p>
-                <p className="mt-4 border-t border-white/10 pt-4 text-xs leading-relaxed text-white/45">{item.detail}</p>
+                <p className="mt-4 border-t border-white/10 pt-4 text-xs leading-relaxed text-white/45">
+                  {item.detail}
+                </p>
               </div>
             </article>
           ))}
@@ -169,24 +177,33 @@ export function TimeSavings() {
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
           <div className="max-w-xl">
-            <span className="text-xs uppercase tracking-[0.2em] text-primary/80">Il tempo che puoi recuperare</span>
+            <span className="text-xs uppercase tracking-[0.2em] text-primary/80">
+              Il tempo che puoi recuperare
+            </span>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
               Quanto tempo assorbono oggi i tuoi rapportini?
             </h2>
             <p className="mt-5 text-base leading-relaxed text-white/60">
-              Inserisci i tuoi volumi e una stima del tempo necessario prima e dopo l’adozione di un flusso digitale. Il risultato è un calcolo indicativo, non una promessa di risparmio misurato.
+              Inserisci i tuoi volumi e una stima del tempo necessario prima e dopo l’adozione di un
+              flusso digitale. Il risultato è un calcolo indicativo, non una promessa di risparmio
+              misurato.
             </p>
             <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.025] p-4">
               <p className="text-sm font-medium text-white">Come interpretare la stima</p>
               <p className="mt-1.5 text-sm leading-relaxed text-white/55">
-                Il tempo effettivo dipende da come lavora la tua impresa, dalla completezza dei dati e dall’adozione del team. Confronta i risultati con una settimana reale prima di prendere decisioni.
+                Il tempo effettivo dipende da come lavora la tua impresa, dalla completezza dei dati
+                e dall’adozione del team. Confronta i risultati con una settimana reale prima di
+                prendere decisioni.
               </p>
             </div>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5 sm:p-7">
             <div className="grid gap-5 sm:grid-cols-3">
               <div>
-                <label htmlFor="bg-interventions-week" className="block text-xs font-medium leading-relaxed text-white/65">
+                <label
+                  htmlFor="bg-interventions-week"
+                  className="block text-xs font-medium leading-relaxed text-white/65"
+                >
                   Interventi a settimana
                 </label>
                 <input
@@ -196,12 +213,19 @@ export function TimeSavings() {
                   max={500}
                   step={1}
                   value={interventionsPerWeek}
-                  onChange={(event) => setInterventionsPerWeek(Math.max(0, Math.min(500, Number(event.target.value) || 0)))}
+                  onChange={(event) =>
+                    setInterventionsPerWeek(
+                      Math.max(0, Math.min(500, Number(event.target.value) || 0)),
+                    )
+                  }
                   className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090D16] px-3 text-sm text-white outline-none transition focus:border-primary/70 focus:ring-2 focus:ring-primary/20"
                 />
               </div>
               <div>
-                <label htmlFor="bg-current-minutes" className="block text-xs font-medium leading-relaxed text-white/65">
+                <label
+                  htmlFor="bg-current-minutes"
+                  className="block text-xs font-medium leading-relaxed text-white/65"
+                >
                   Minuti oggi per rapportino
                 </label>
                 <input
@@ -211,12 +235,17 @@ export function TimeSavings() {
                   max={500}
                   step={1}
                   value={currentMinutes}
-                  onChange={(event) => setCurrentMinutes(Math.max(0, Math.min(500, Number(event.target.value) || 0)))}
+                  onChange={(event) =>
+                    setCurrentMinutes(Math.max(0, Math.min(500, Number(event.target.value) || 0)))
+                  }
                   className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090D16] px-3 text-sm text-white outline-none transition focus:border-primary/70 focus:ring-2 focus:ring-primary/20"
                 />
               </div>
               <div>
-                <label htmlFor="bg-target-minutes" className="block text-xs font-medium leading-relaxed text-white/65">
+                <label
+                  htmlFor="bg-target-minutes"
+                  className="block text-xs font-medium leading-relaxed text-white/65"
+                >
                   Minuti stimati con BaseGrid
                 </label>
                 <input
@@ -226,27 +255,39 @@ export function TimeSavings() {
                   max={500}
                   step={1}
                   value={targetMinutes}
-                  onChange={(event) => setTargetMinutes(Math.max(0, Math.min(500, Number(event.target.value) || 0)))}
+                  onChange={(event) =>
+                    setTargetMinutes(Math.max(0, Math.min(500, Number(event.target.value) || 0)))
+                  }
                   className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090D16] px-3 text-sm text-white outline-none transition focus:border-primary/70 focus:ring-2 focus:ring-primary/20"
                 />
               </div>
             </div>
             <div className="mt-6 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                <p className="text-xs text-white/50">Tempo potenzialmente recuperabile / settimana</p>
-                <p className="mt-2 text-2xl font-semibold tabular text-white">{formatHours(minutesSavedWeekly / 60)} h</p>
+                <p className="text-xs text-white/50">
+                  Tempo potenzialmente recuperabile / settimana
+                </p>
+                <p className="mt-2 text-2xl font-semibold tabular text-white">
+                  {formatHours(minutesSavedWeekly / 60)} h
+                </p>
               </div>
               <div className="rounded-xl border border-primary/25 bg-primary/[0.09] p-4">
                 <p className="text-xs text-white/60">Stima mensile</p>
-                <p className="mt-2 text-2xl font-semibold tabular text-white">{formatHours(monthlyHours)} h</p>
+                <p className="mt-2 text-2xl font-semibold tabular text-white">
+                  {formatHours(monthlyHours)} h
+                </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                 <p className="text-xs text-white/50">Stima annuale</p>
-                <p className="mt-2 text-2xl font-semibold tabular text-white">{formatHours(annualHours)} h</p>
+                <p className="mt-2 text-2xl font-semibold tabular text-white">
+                  {formatHours(annualHours)} h
+                </p>
               </div>
             </div>
             <p className="mt-4 text-[11px] leading-relaxed text-white/40">
-              Calcolo: interventi settimanali × minuti di differenza per rapportino. La stima mensile usa 4,33 settimane; quella annuale 52. I valori iniziali sono un esempio modificabile, non dati osservati sui clienti BaseGrid.
+              Calcolo: interventi settimanali × minuti di differenza per rapportino. La stima
+              mensile usa 4,33 settimane; quella annuale 52. I valori iniziali sono un esempio
+              modificabile, non dati osservati sui clienti BaseGrid.
             </p>
           </div>
         </div>
@@ -299,7 +340,9 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
     <section id="prezzi" className="relative border-t border-white/5 py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="text-xs uppercase tracking-[0.2em] text-primary/80">Prezzi</span>
+          <span className="text-xs uppercase tracking-[0.2em] text-primary/80">
+            Prezzi
+          </span>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
             Un piano adatto alla dimensione della tua squadra.
           </h2>
@@ -324,16 +367,23 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
                 </span>
               )}
               <h3 className="mt-1 text-lg font-semibold text-white">{tier.name}</h3>
-              <p className="mt-2 min-h-[42px] text-sm leading-relaxed text-white/55">{tier.description}</p>
+              <p className="mt-2 min-h-[42px] text-sm leading-relaxed text-white/55">
+                {tier.description}
+              </p>
               <div className="mt-6 flex items-baseline gap-1">
-                <span className="text-4xl font-bold tracking-tight text-white tabular">€{tier.price}</span>
+                <span className="text-4xl font-bold tracking-tight text-white tabular">
+                  €{tier.price}
+                </span>
                 <span className="text-sm text-white/45">/mese</span>
               </div>
               <p className="mt-3 min-h-[44px] text-sm font-medium text-white/80">{tier.audience}</p>
               <div className="my-5 h-px bg-white/10" />
               <ul className="flex-1 space-y-3">
                 {included.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2.5 text-xs leading-relaxed text-white/65">
+                  <li
+                    key={feature}
+                    className="flex items-start gap-2.5 text-xs leading-relaxed text-white/65"
+                  >
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                     {feature}
                   </li>
@@ -397,10 +447,14 @@ export function Footer() {
           © {new Date().getFullYear()} BaseGrid. Tutti i diritti riservati.
         </div>
         <nav aria-label="Navigazione footer" className="flex flex-wrap gap-5 text-sm text-white/60">
-          <a href="#funzionalita" className="hover:text-white transition-colors">Funzionalità</a>
+          <a href="#funzionalita" className="hover:text-white transition-colors">
+            Funzionalità
+          </a>
           <a href="#come-funziona" className="hover:text-white transition-colors">Come funziona</a>
           <a href="#prezzi" className="hover:text-white transition-colors">Prezzi</a>
-          <a href="#supporto" className="hover:text-white transition-colors">Prova gratuita</a>
+          <a href="#supporto" className="hover:text-white transition-colors">
+            Prova gratuita
+          </a>
         </nav>
       </div>
     </footer>
