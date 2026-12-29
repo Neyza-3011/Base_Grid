@@ -48,4 +48,15 @@ describe("API request body parsing contract", () => {
     expect(response.body).toEqual({ detail: "Payload troppo grande." });
     expect(JSON.stringify(response.body)).not.toMatch(/stack|SyntaxError|node_modules/i);
   });
+  it("passes a JSON body below the 1 MB limit to route validation", async () => {
+    const belowLimitBody = JSON.stringify({ payload: "x".repeat(1024 * 1024 - 256) });
+    const response = await request(createApp())
+      .post("/api/v1/auth/register")
+      .set("Content-Type", "application/json")
+      .send(belowLimitBody);
+
+    expect(response.status).not.toBe(413);
+    expect(response.body.detail).not.toBe("Payload troppo grande.");
+  });
+
 });
