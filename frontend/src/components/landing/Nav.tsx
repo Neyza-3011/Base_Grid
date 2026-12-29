@@ -16,6 +16,7 @@ import { toast } from "sonner";
 const links = [
   { href: "#funzionalita", label: "Funzionalità" },
   { href: "#come-funziona", label: "Come Funziona" },
+  { href: "#tempo-risparmiato", label: "Risparmio di tempo" },
   { href: "#prezzi", label: "Prezzi" },
   { href: "#supporto", label: "Supporto" },
 ];
@@ -144,7 +145,7 @@ export function Nav({ onSignup, onLogin }: { onSignup: () => void; onLogin: () =
                   onClick={onSignup}
                   className="px-4 h-9 rounded-full text-sm font-medium bg-primary text-white hover:bg-primary/90 active:scale-95 transition btn-glow"
                 >
-                  Prova Gratis 30 Giorni
+                  Prova 14 giorni
                 </button>
               </>
             )}
@@ -224,7 +225,7 @@ export function Nav({ onSignup, onLogin }: { onSignup: () => void; onLogin: () =
                   }}
                   className="h-12 rounded-xl text-sm font-medium bg-primary text-white btn-glow active:scale-95"
                 >
-                  Prova Gratis
+                  Prova 14 giorni
                 </button>
               </>
             )}
