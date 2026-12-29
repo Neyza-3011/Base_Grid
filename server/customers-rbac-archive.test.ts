@@ -524,7 +524,7 @@ describe("Customers & Locations Server-Side RBAC, Archive/Reactivate & Tenant Is
       expect(response.data.detail).toContain("valori singoli");
     });
 
-
+    it("filters active customers when activeOnly=true and includes archived when activeOnly=false", async () => {
       const auth = await createTestUserAndLogin(companyA, "admin");
 
       const activeCust = await db.createCustomer(companyA, { displayName: "Attivo 1", isActive: true });
