@@ -1288,7 +1288,7 @@ export function SuperDashboard() {
                         disabled={savingProfile}
                         className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
                       >
-                        <option value="">Non assegnato (legacy / prova)</option>
+                        <option value="" disabled={Boolean(selectedTenant.company.subscription_plan_id)}>Non assegnato (solo legacy/prova)</option>
                         <option value="starter">Starter · 39 €/mese · 3 utenti</option>
                         <option value="team">Team · 69 €/mese · 6 utenti</option>
                         <option value="business">Business · 99 €/mese · 10 utenti</option>
