@@ -11,6 +11,7 @@ export const SUBSCRIPTION_PLANS = {
     name: "Starter",
     monthlyPriceEur: 39,
     maxUsers: 3,
+    features: { assetRegister: false, companyBranding: false },
     target: "Imprese con un piccolo team operativo",
     includedCapabilities: [
       "Gestione clienti, sedi e asset",
@@ -25,6 +26,7 @@ export const SUBSCRIPTION_PLANS = {
     name: "Team",
     monthlyPriceEur: 69,
     maxUsers: 6,
+    features: { assetRegister: true, companyBranding: false },
     target: "Ufficio e tecnici coordinati",
     includedCapabilities: [
       "Tutte le capacità Starter",
@@ -36,6 +38,7 @@ export const SUBSCRIPTION_PLANS = {
     name: "Business",
     monthlyPriceEur: 99,
     maxUsers: 10,
+    features: { assetRegister: true, companyBranding: true },
     target: "Imprese con più squadre e un flusso operativo strutturato",
     includedCapabilities: [
       "Tutte le capacità Team",
@@ -47,6 +50,7 @@ export const SUBSCRIPTION_PLANS = {
     name: "Business Plus",
     monthlyPriceEur: 149,
     maxUsers: 20,
+    features: { assetRegister: true, companyBranding: true },
     target: "Imprese con un team più grande",
     includedCapabilities: [
       "Tutte le capacità Business",
@@ -57,6 +61,7 @@ export const SUBSCRIPTION_PLANS = {
 
 export type SubscriptionPlanId = keyof typeof SUBSCRIPTION_PLANS;
 export type SubscriptionPlan = (typeof SUBSCRIPTION_PLANS)[SubscriptionPlanId];
+export type SubscriptionPlanFeature = keyof (typeof SUBSCRIPTION_PLANS)["starter"]["features"];
 
 export function getSubscriptionPlan(planId: unknown): SubscriptionPlan | null {
   if (typeof planId !== "string" || !Object.prototype.hasOwnProperty.call(SUBSCRIPTION_PLANS, planId)) {
