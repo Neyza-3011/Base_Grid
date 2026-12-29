@@ -75,6 +75,36 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
     expect(mockClient.query.mock.calls.some(([sql]) => sql.includes("INSERT INTO users"))).toBe(false);
   });
 
+  it("fails closed when the persisted PostgreSQL company seat cap is zero", async () => {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (sql === "BEGIN" || sql === "ROLLBACK") return { rowCount: 0, rows: [] };
+      if (sql.includes('SELECT id, "maxUsers" FROM companies WHERE id = $1 FOR UPDATE')) {
+        return { rowCount: 1, rows: [{ id: "company-zero-cap", maxUsers: 0 }] };
+      }
+      if (sql.includes("SELECT COUNT(*)::int AS count FROM users")) {
+        return { rowCount: 1, rows: [{ count: 0 }] };
+      }
+      return { rowCount: 0, rows: [] };
+    });
+
+    const adapter = new PostgresAdapter(mockPool);
+    await expect(adapter.createTeamMemberWithInvite({
+      companyId: "company-zero-cap",
+      companyName: "Zero Cap",
+      inviterId: "owner-zero-cap",
+      email: "zero-cap@example.test",
+      fullName: "Zero Cap User",
+      role: "technician",
+      passwordHash: "test-hash",
+      salt: "test-salt",
+      tokenHash: "zero-cap-token-hash",
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    })).rejects.toThrow(/limite utenti dell'azienda non è configurato correttamente/i);
+
+    expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+    expect(mockClient.query.mock.calls.some(([sql]) => sql.includes("INSERT INTO users"))).toBe(false);
+  });
+
   it("rejects reactivating a PostgreSQL team member when the company seat limit is reached", async () => {
     const inactiveUser = {
       id: "usr-seat-inactive",
