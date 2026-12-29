@@ -13,6 +13,8 @@ describe("validatePdfBlob MIME type parameters", () => {
     const blob = new Blob(["%PDF-1.7\nvalid document\n%%EOF\n"], {
       type: "text/html; charset=utf-8",
     });
-    await expect(validatePdfBlob(blob)).rejects.toThrow("Il server non ha restituito un PDF valido.");
+    await expect(validatePdfBlob(blob)).rejects.toThrow(
+      "Il server non ha restituito un PDF valido.",
+    );
   });
 });
