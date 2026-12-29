@@ -151,3 +151,24 @@ html {
 @utility tilt-3d-hover {
   transform: perspective(1400px) rotateX(2deg) rotateY(-3deg) scale(1.02);
 }
+
+@keyframes basegrid-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+
+@utility animate-float-slow {
+  animation: basegrid-float 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
