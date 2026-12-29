@@ -152,6 +152,26 @@ export function mapDtoToReport(dto: ApiReportResponse): Report {
     throw new ReportsApiError("Risposta non valida dal server dei rapportini.", 502);
   }
 
+  if (
+    (dto.materials_status !== undefined &&
+      dto.materials_status !== "used" &&
+      dto.materials_status !== "none" &&
+      dto.materials_status !== "unverified") ||
+    !Array.isArray(dto.materials_used) ||
+    !dto.materials_used.every(
+      (item) =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof item.name === "string" &&
+        item.name.trim().length > 0 &&
+        typeof item.quantity === "number" &&
+        Number.isFinite(item.quantity) &&
+        item.quantity >= 0,
+    )
+  ) {
+    throw new ReportsApiError("Risposta non valida dal server dei rapportini.", 502);
+  }
+
   const { date, time, dateTimeFormatted } = formatReportDateTime(dto.date, dto.time);
   const report: Report = {
     id: dto.id,
@@ -170,9 +190,8 @@ export function mapDtoToReport(dto: ApiReportResponse): Report {
       full_name: dto.technician?.full_name || "Tecnico",
     },
     materials_status:
-      dto.materials_status ||
-      (Array.isArray(dto.materials_used) && dto.materials_used.length > 0 ? "used" : "unverified"),
-    materials_used: Array.isArray(dto.materials_used) ? dto.materials_used : [],
+      dto.materials_status ?? (dto.materials_used.length > 0 ? "used" : "unverified"),
+    materials_used: dto.materials_used,
     notes: dto.notes || "",
     created_at: dto.created_at || new Date().toISOString(),
   };
