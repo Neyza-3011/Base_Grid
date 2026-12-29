@@ -33,18 +33,34 @@ export interface InviteResponse {
 function isTeamMember(value: unknown): value is TeamMember {
   if (typeof value !== "object" || value === null) return false;
   const member = value as Record<string, unknown>;
-  return typeof member.id === "string" && member.id.trim().length > 0 &&
-    typeof member.fullName === "string" && member.fullName.trim().length > 0 &&
-    typeof member.email === "string" && member.email.trim().length > 0 &&
-    typeof member.role === "string" && typeof member.phoneNumber === "string" &&
-    typeof member.isActive === "boolean" && typeof member.provider === "string" &&
-    typeof member.emailConfirmed === "boolean" && typeof member.createdAt === "string" &&
-    Number.isFinite(Date.parse(member.createdAt));
+  return (
+    typeof member.id === "string" &&
+    member.id.trim().length > 0 &&
+    typeof member.fullName === "string" &&
+    member.fullName.trim().length > 0 &&
+    typeof member.email === "string" &&
+    member.email.trim().length > 0 &&
+    typeof member.role === "string" &&
+    typeof member.phoneNumber === "string" &&
+    typeof member.isActive === "boolean" &&
+    typeof member.provider === "string" &&
+    typeof member.emailConfirmed === "boolean" &&
+    typeof member.createdAt === "string" &&
+    Number.isFinite(Date.parse(member.createdAt))
+  );
 }
 
-async function parseSuccessfulJson<T>(response: Response, validate: (value: unknown) => value is T, fallback: string): Promise<T> {
+async function parseSuccessfulJson<T>(
+  response: Response,
+  validate: (value: unknown) => value is T,
+  fallback: string,
+): Promise<T> {
   let payload: unknown;
-  try { payload = await response.json(); } catch { throw new Error(fallback); }
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error(fallback);
+  }
   if (!validate(payload)) throw new Error(fallback);
   return payload;
 }
@@ -64,7 +80,11 @@ export async function fetchTeamMembers(): Promise<TeamMember[]> {
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Impossibile caricare il team."));
   }
-  return parseSuccessfulJson(res, (value): value is TeamMember[] => Array.isArray(value) && value.every(isTeamMember), "Risposta non valida dal server del team.");
+  return parseSuccessfulJson(
+    res,
+    (value): value is TeamMember[] => Array.isArray(value) && value.every(isTeamMember),
+    "Risposta non valida dal server del team.",
+  );
 }
 
 export async function createTeamMember(data: CreateTeamMemberInput): Promise<InviteResponse> {
@@ -80,7 +100,18 @@ export async function createTeamMember(data: CreateTeamMemberInput): Promise<Inv
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Impossibile creare il membro del team."));
   }
-  return parseSuccessfulJson(res, (value): value is InviteResponse => typeof value === "object" && value !== null && "member" in value && isTeamMember((value as { member: unknown }).member) && "inviteToken" in value && typeof (value as { inviteToken: unknown }).inviteToken === "string" && (value as { inviteToken: string }).inviteToken.trim().length > 0, "Risposta non valida durante la creazione dell'invito.");
+  return parseSuccessfulJson(
+    res,
+    (value): value is InviteResponse =>
+      typeof value === "object" &&
+      value !== null &&
+      "member" in value &&
+      isTeamMember((value as { member: unknown }).member) &&
+      "inviteToken" in value &&
+      typeof (value as { inviteToken: unknown }).inviteToken === "string" &&
+      (value as { inviteToken: string }).inviteToken.trim().length > 0,
+    "Risposta non valida durante la creazione dell'invito.",
+  );
 }
 
 export async function updateTeamMember(
@@ -142,7 +173,26 @@ export async function fetchInviteInfo(token: string): Promise<InviteInfo> {
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Invito non valido o scaduto."));
   }
-  return parseSuccessfulJson(res, (value): value is InviteInfo => typeof value === "object" && value !== null && "valid" in value && typeof (value as { valid: unknown }).valid === "boolean" && "email" in value && typeof (value as { email: unknown }).email === "string" && "fullName" in value && typeof (value as { fullName: unknown }).fullName === "string" && "role" in value && typeof (value as { role: unknown }).role === "string" && "companyName" in value && typeof (value as { companyName: unknown }).companyName === "string" && "expiresAt" in value && typeof (value as { expiresAt: unknown }).expiresAt === "string" && Number.isFinite(Date.parse((value as { expiresAt: string }).expiresAt)), "Risposta non valida per l'invito.");
+  return parseSuccessfulJson(
+    res,
+    (value): value is InviteInfo =>
+      typeof value === "object" &&
+      value !== null &&
+      "valid" in value &&
+      typeof (value as { valid: unknown }).valid === "boolean" &&
+      "email" in value &&
+      typeof (value as { email: unknown }).email === "string" &&
+      "fullName" in value &&
+      typeof (value as { fullName: unknown }).fullName === "string" &&
+      "role" in value &&
+      typeof (value as { role: unknown }).role === "string" &&
+      "companyName" in value &&
+      typeof (value as { companyName: unknown }).companyName === "string" &&
+      "expiresAt" in value &&
+      typeof (value as { expiresAt: unknown }).expiresAt === "string" &&
+      Number.isFinite(Date.parse((value as { expiresAt: string }).expiresAt)),
+    "Risposta non valida per l'invito.",
+  );
 }
 
 export async function acceptInvite(
@@ -160,5 +210,15 @@ export async function acceptInvite(
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, "Impossibile accettare l'invito."));
   }
-  return parseSuccessfulJson(res, (value): value is { success: boolean; message: string } => typeof value === "object" && value !== null && "success" in value && typeof (value as { success: unknown }).success === "boolean" && "message" in value && typeof (value as { message: unknown }).message === "string", "Risposta non valida durante l'accettazione dell'invito.");
+  return parseSuccessfulJson(
+    res,
+    (value): value is { success: boolean; message: string } =>
+      typeof value === "object" &&
+      value !== null &&
+      "success" in value &&
+      typeof (value as { success: unknown }).success === "boolean" &&
+      "message" in value &&
+      typeof (value as { message: unknown }).message === "string",
+    "Risposta non valida durante l'accettazione dell'invito.",
+  );
 }
