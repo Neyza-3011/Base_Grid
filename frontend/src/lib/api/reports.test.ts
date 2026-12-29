@@ -853,9 +853,9 @@ describe("mapDtoToReport identity validation", () => {
         created_at: "2026-09-26T15:00:00.000Z",
       };
 
-      expect(() =>
-        mapDtoToReport(dto as unknown as Parameters<typeof mapDtoToReport>[0]),
-      ).toThrow(ReportsApiError);
+      expect(() => mapDtoToReport(dto as unknown as Parameters<typeof mapDtoToReport>[0])).toThrow(
+        ReportsApiError,
+      );
     },
   );
 });
