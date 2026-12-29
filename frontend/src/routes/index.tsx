@@ -66,15 +66,8 @@ function Index() {
                   onClick={() => setModal("signup")}
                   className="h-12 px-6 rounded-full bg-primary text-white font-medium btn-glow hover:bg-primary/90 active:scale-95 transition inline-flex items-center justify-center gap-2"
                 >
-                  Prova 14 giorni 
-                  
-                  
-                  
+                  Prova 14 giorni
                   <ArrowRight className="h-4 w-4" />
-                
-                
-                
-                
                 </button>
                 <a
                   href="#come-funziona"
@@ -140,7 +133,9 @@ function Index() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"><ArrowRight className="h-4 w-4" /></span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
+                  <ArrowRight className="h-4 w-4" />
+                </span>
                 <div>
                   <h3 className="text-sm font-semibold text-white">Riduci i passaggi manuali</h3>
                   <p className="mt-1 text-sm leading-relaxed text-white/60">
@@ -149,7 +144,9 @@ function Index() {
                 </div>
               </div>
               <div className="flex gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"><ArrowRight className="h-4 w-4" /></span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
+                  <ArrowRight className="h-4 w-4" />
+                </span>
                 <div>
                   <h3 className="text-sm font-semibold text-white">Coordina ufficio e tecnici</h3>
                   <p className="mt-1 text-sm leading-relaxed text-white/60">
@@ -158,7 +155,9 @@ function Index() {
                 </div>
               </div>
               <div className="flex gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"><ArrowRight className="h-4 w-4" /></span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
+                  <ArrowRight className="h-4 w-4" />
+                </span>
                 <div>
                   <h3 className="text-sm font-semibold text-white">
                     Controlla ciò che è stato registrato
@@ -171,7 +170,8 @@ function Index() {
               </div>
               <div className="flex gap-3">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
-                 <ArrowRight className="h-4 w-4" /></span>
+                  <ArrowRight className="h-4 w-4" />
+                </span>
                 <div>
                   <h3 className="text-sm font-semibold text-white">
                     Prepara il passaggio all’ufficio
