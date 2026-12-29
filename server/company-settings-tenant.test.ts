@@ -219,4 +219,17 @@ describe("company settings tenant and role boundaries", () => {
     expect(after?.isActive).toBe(before.isActive);
     expect(after?.trialGrantKey).toBe(before.trialGrantKey);
   });
+  it("rejects unknown-only settings payloads without mutating the company", async () => {
+    const auth = await createAuth("admin");
+    const before = await db.findCompanyById(companyA);
+
+    const response = await putCompanySettings(auth, {
+      unexpected_admin_override: "attacker-controlled",
+      subscription_plan_id: "business_plus",
+    });
+
+    expect(response.status).toBe(400);
+    expect(await db.findCompanyById(companyA)).toEqual(before);
+  });
+
 });
