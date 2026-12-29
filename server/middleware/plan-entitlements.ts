@@ -8,7 +8,7 @@ import { getSubscriptionPlan, type SubscriptionPlanFeature } from "../subscripti
 export function requirePlanFeature(feature: SubscriptionPlanFeature) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const planId = req.company?.subscriptionPlanId;
-    if (!planId) {
+    if (planId == null) {
       next();
       return;
     }
