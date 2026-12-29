@@ -63,6 +63,32 @@ export class CustomersApiError extends Error {
   }
 }
 
+function hasValidEntityId(value: unknown): value is { id: string } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof (value as { id?: unknown }).id === "string" &&
+    (value as { id: string }).id.trim().length > 0
+  );
+}
+
+async function parseEntityResponse<T>(res: Response): Promise<T> {
+  const payload = await parseResponseOrThrow<unknown>(res);
+  if (!hasValidEntityId(payload)) {
+    throw new CustomersApiError("Risposta non valida dal server di clienti e sedi.", 502);
+  }
+  return payload as T;
+}
+
+async function parseEntityListResponse<T>(res: Response): Promise<T[]> {
+  const payload = await parseResponseOrThrow<unknown>(res);
+  if (!Array.isArray(payload) || !payload.every(hasValidEntityId)) {
+    throw new CustomersApiError("Risposta non valida dal server di clienti e sedi.", 502);
+  }
+  return payload as T[];
+}
+
 function validateCustomerSearch(search: string | undefined): void {
   if (search !== undefined && search.length > 255) {
     throw new CustomersApiError("Il filtro di ricerca non può superare 255 caratteri.", 400);
@@ -123,7 +149,7 @@ export async function fetchCustomers(
     credentials: "include",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
   });
-  return parseResponseOrThrow<Customer[]>(res);
+  return parseEntityListResponse<Customer>(res);
 }
 
 export async function fetchCustomer(id: string): Promise<Customer> {
@@ -132,7 +158,7 @@ export async function fetchCustomer(id: string): Promise<Customer> {
     credentials: "include",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
   });
-  return parseResponseOrThrow<Customer>(res);
+  return parseEntityResponse<Customer>(res);
 }
 
 export async function createCustomer(payload: CreateCustomerPayload): Promise<Customer> {
@@ -145,7 +171,7 @@ export async function createCustomer(payload: CreateCustomerPayload): Promise<Cu
     }),
     body: JSON.stringify(payload),
   });
-  return parseResponseOrThrow<Customer>(res);
+  return parseEntityResponse<Customer>(res);
 }
 
 export async function updateCustomer(
@@ -161,7 +187,7 @@ export async function updateCustomer(
     }),
     body: JSON.stringify(payload),
   });
-  return parseResponseOrThrow<Customer>(res);
+  return parseEntityResponse<Customer>(res);
 }
 
 export async function archiveCustomer(id: string): Promise<Customer> {
@@ -172,7 +198,7 @@ export async function archiveCustomer(id: string): Promise<Customer> {
       Accept: "application/json",
     }),
   });
-  return parseResponseOrThrow<Customer>(res);
+  return parseEntityResponse<Customer>(res);
 }
 
 export async function reactivateCustomer(id: string): Promise<Customer> {
@@ -183,7 +209,7 @@ export async function reactivateCustomer(id: string): Promise<Customer> {
       Accept: "application/json",
     }),
   });
-  return parseResponseOrThrow<Customer>(res);
+  return parseEntityResponse<Customer>(res);
 }
 
 export async function fetchLocations(
@@ -214,7 +240,7 @@ export async function fetchLocations(
       headers: appendCsrfHeaders({ Accept: "application/json" }),
     },
   );
-  return parseResponseOrThrow<Location[]>(res);
+  return parseEntityListResponse<Location>(res);
 }
 
 export async function fetchLocation(id: string): Promise<Location> {
@@ -223,7 +249,7 @@ export async function fetchLocation(id: string): Promise<Location> {
     credentials: "include",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
   });
-  return parseResponseOrThrow<Location>(res);
+  return parseEntityResponse<Location>(res);
 }
 
 export async function createLocation(
@@ -239,7 +265,7 @@ export async function createLocation(
     }),
     body: JSON.stringify(payload),
   });
-  return parseResponseOrThrow<Location>(res);
+  return parseEntityResponse<Location>(res);
 }
 
 export async function updateLocation(
@@ -255,7 +281,7 @@ export async function updateLocation(
     }),
     body: JSON.stringify(payload),
   });
-  return parseResponseOrThrow<Location>(res);
+  return parseEntityResponse<Location>(res);
 }
 
 export async function archiveLocation(id: string): Promise<Location> {
@@ -266,7 +292,7 @@ export async function archiveLocation(id: string): Promise<Location> {
       Accept: "application/json",
     }),
   });
-  return parseResponseOrThrow<Location>(res);
+  return parseEntityResponse<Location>(res);
 }
 
 export async function reactivateLocation(id: string): Promise<Location> {
@@ -277,5 +303,5 @@ export async function reactivateLocation(id: string): Promise<Location> {
       Accept: "application/json",
     }),
   });
-  return parseResponseOrThrow<Location>(res);
+  return parseEntityResponse<Location>(res);
 }
