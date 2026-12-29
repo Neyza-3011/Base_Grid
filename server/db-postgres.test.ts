@@ -99,7 +99,7 @@ describe("PostgreSQL Adapter Unit & Security Suite (server/db-postgres.ts)", () 
       salt: "test-salt",
       tokenHash: "zero-cap-token-hash",
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
-    })).rejects.toThrow(/limite utenti raggiunto/i);
+    })).rejects.toThrow(/limite utenti dell'azienda non è configurato correttamente/i);
 
     expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
     expect(mockClient.query.mock.calls.some(([sql]) => sql.includes("INSERT INTO users"))).toBe(false);
