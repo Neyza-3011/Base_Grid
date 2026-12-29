@@ -1,4 +1,5 @@
 import { JobCompleteScoreResult } from "./services/job-complete-score.domain";
+import type { SubscriptionPlanId } from "./subscription-plans";
 export type PlatformRole = "ceo";
 
 export type UserRole =
@@ -66,6 +67,8 @@ export interface CompanyRecord {
   defaultHourlyRate: number;
   reportFooterNotes: string;
   stripeSubscriptionStatus: string;
+  /** Persisted commercial plan assignment; null for legacy/unassigned tenants. */
+  subscriptionPlanId?: SubscriptionPlanId | null;
   maxUsers: number;
   featurePdfExport: boolean;
   /** Validated PNG/JPEG data URL, stored per tenant and used only for company-branded documents. */
@@ -481,6 +484,7 @@ export interface UpdateCompanyInput {
   timeZone?: string;
   defaultHourlyRate?: number;
   reportFooterNotes?: string;
+  subscriptionPlanId?: SubscriptionPlanId;
   maxUsers?: number;
   featurePdfExport?: boolean;
   logoDataUrl?: string | null;
