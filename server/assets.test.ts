@@ -458,7 +458,27 @@ describe("P1.3 Assets / Site Equipment Suite", () => {
   });
 
   describe("CRUD, Filters, Archive and Reactivate", () => {
-    it("lists assets with search, filters and activeOnly flag", async () => {
+    it("ignores client-supplied companyId when listing assets", async () => {
+      const authB = await createTestUserAndLogin(companyB, "admin");
+      const customerA = await db.createCustomer(companyA, { displayName: "Tenant A Private Customer" });
+      const locationA = await db.createLocation(companyA, customerA.id, { name: "Sede A", address: "Via A", city: "Roma" });
+      const assetA = await db.createAsset(companyA, customerA.id, locationA.id, { name: "Asset Tenant A", assetType: "quadro" });
+
+      const customerB = await db.createCustomer(companyB, { displayName: "Tenant B Customer" });
+      const locationB = await db.createLocation(companyB, customerB.id, { name: "Sede B", address: "Via B", city: "Roma" });
+      const assetB = await db.createAsset(companyB, customerB.id, locationB.id, { name: "Asset Tenant B", assetType: "quadro" });
+
+      const response = await apiRequest(`/api/v1/assets?companyId=${encodeURIComponent(companyA)}&activeOnly=false`, {
+        cookies: authB.cookies,
+      });
+
+      expect(response.status).toBe(200);
+      const returnedIds = response.data.map((asset: any) => asset.id);
+      expect(returnedIds).toContain(assetB.id);
+      expect(returnedIds).not.toContain(assetA.id);
+    });
+
+
       const auth = await createTestUserAndLogin(companyA, "admin");
       const customer = await db.createCustomer(companyA, { displayName: "Acme SpA" });
       const loc1 = await db.createLocation(companyA, customer.id, { name: "Sede 1", address: "A", city: "C" });
