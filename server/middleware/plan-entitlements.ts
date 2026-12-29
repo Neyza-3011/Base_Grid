@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { getSubscriptionPlan, SubscriptionPlanFeature } from "../subscription-plans";
+import { getSubscriptionPlan, type SubscriptionPlanFeature } from "../subscription-plans";
 
 /**
  * Enforces a server-side plan feature when a tenant has an explicit plan.
