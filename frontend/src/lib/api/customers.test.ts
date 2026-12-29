@@ -93,10 +93,11 @@ describe("customer and location API response identity validation", () => {
   );
 });
 
-
 describe("customer and location API typed field validation", () => {
   const originalFetch = globalThis.fetch;
-  afterEach(() => { globalThis.fetch = originalFetch; });
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
 
   it.each([
     { id: "customer-1", displayName: "" },
@@ -105,8 +106,13 @@ describe("customer and location API typed field validation", () => {
     { id: "location-1", customerId: " " },
   ])("rejects malformed typed fields in successful entity responses (%o)", async (entity) => {
     globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true, status: 200, json: async () => [entity],
+      ok: true,
+      status: 200,
+      json: async () => [entity],
     } as Response);
-    await expect(fetchCustomers()).rejects.toMatchObject({ name: "CustomersApiError", status: 502 });
+    await expect(fetchCustomers()).rejects.toMatchObject({
+      name: "CustomersApiError",
+      status: 502,
+    });
   });
 });
