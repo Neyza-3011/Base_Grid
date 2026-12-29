@@ -546,6 +546,18 @@ export function SuperDashboard() {
 
   const saveTenantProfile = async () => {
     if (!selectedTenant) return;
+    const currentPlan = selectedTenant.company.subscription_plan_id ?? "";
+    const nextPlan = profileDraft.subscription_plan_id;
+    const planChanged = Boolean(nextPlan && nextPlan !== currentPlan);
+    if (planChanged) {
+      const confirmed = await requestConfirmation({
+        title: "Conferma assegnazione del piano",
+        description:
+          "L'assegnazione aggiorna il limite utenti e le funzionalità incluse. Le funzioni non comprese nel nuovo piano saranno bloccate. Questa operazione non attiva pagamenti Stripe.",
+        confirmLabel: "Assegna piano",
+      });
+      if (!confirmed) return;
+    }
     const hourlyRate = Number(profileDraft.default_hourly_rate);
     if (!Number.isFinite(hourlyRate) || hourlyRate < 0 || hourlyRate > 10000) {
       toast.error("La tariffa oraria deve essere compresa tra 0 e 10.000.");
@@ -569,7 +581,7 @@ export function SuperDashboard() {
             address: profileDraft.address,
             default_hourly_rate: hourlyRate,
             report_footer_notes: profileDraft.report_footer_notes,
-            subscription_plan_id: profileDraft.subscription_plan_id || undefined,
+            ...(planChanged ? { subscription_plan_id: nextPlan } : {}),
           }),
         },
       );
