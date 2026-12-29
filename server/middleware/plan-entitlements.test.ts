@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { requirePlanFeature } from "./plan-entitlements";
 
-function invoke(planId: string | null | undefined, feature: "assetRegister" | "companyBranding", role = "owner") {
-  const req = { user: { role }, company: planId ? { subscriptionPlanId: planId } : {} } as any;
+function invoke(planId: string | null | undefined, feature: "assetRegister" | "companyBranding", role = "owner", includeCompanyContext = true) {
+  const req = {
+    user: { role },
+    ...(includeCompanyContext ? { company: planId ? { subscriptionPlanId: planId } : {} } : {}),
+  } as any;
   const response = {
     status: vi.fn().mockReturnThis(),
     json: vi.fn(),
@@ -38,6 +41,13 @@ describe("server-side plan feature gate", () => {
   it("denies branding for Team and allows Business", () => {
     expect(invoke("team", "companyBranding").response.status).toHaveBeenCalledWith(403);
     expect(invoke("business", "companyBranding").next).toHaveBeenCalledOnce();
+  });
+
+  it("fails closed when the authenticated tenant context is missing", () => {
+    const result = invoke(null, "assetRegister", "owner", false);
+    expect(result.response.status).toHaveBeenCalledWith(403);
+    expect(result.response.json).toHaveBeenCalledWith(expect.objectContaining({ code: "PLAN_CONTEXT_MISSING" }));
+    expect(result.next).not.toHaveBeenCalled();
   });
 
   it("fails closed for an unknown assigned plan", () => {
