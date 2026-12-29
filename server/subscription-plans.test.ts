@@ -15,6 +15,13 @@ describe("commercial subscription plan catalogue", () => {
     ]);
   });
 
+  it("defines asset register and branding feature gates by plan", () => {
+    expect(SUBSCRIPTION_PLANS.starter.features).toEqual({ assetRegister: false, companyBranding: false });
+    expect(SUBSCRIPTION_PLANS.team.features).toEqual({ assetRegister: true, companyBranding: false });
+    expect(SUBSCRIPTION_PLANS.business.features).toEqual({ assetRegister: true, companyBranding: true });
+    expect(SUBSCRIPTION_PLANS.business_plus.features).toEqual({ assetRegister: true, companyBranding: true });
+  });
+
   it("fails closed for missing, unknown, and non-string plan identifiers", () => {
     expect(getSubscriptionPlan(undefined)).toBeNull();
     expect(getSubscriptionPlan(null)).toBeNull();
