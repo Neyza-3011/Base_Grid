@@ -98,7 +98,7 @@ describe("Expired company trial write guard", () => {
     expect(after?.updatedAt).toBe(beforeDeniedMutation?.updatedAt);
   });
 
-  it("allows required onboarding during an active trial, then denies operational writes without mutation", async () => {
+  it("allows required onboarding and operational writes during an active trial", async () => {
     const email = `active-trial-readonly-${Date.now()}@example.test`;
     const registration = await requestApi("/api/v1/auth/register", {
       method: "POST",
@@ -136,22 +136,18 @@ describe("Expired company trial write guard", () => {
     expect(trialStatus.status).toBe(200);
     expect(trialStatus.body.status).toBe("active_trial");
 
-    const beforeDeniedWrite = await db.findCompanyById(user!.companyId);
-    expect(beforeDeniedWrite).toBeTruthy();
     const mutation = await requestApi("/api/v1/company/settings", {
       method: "PUT",
       accessToken,
-      body: { name: "Must not persist" },
+      body: { name: "Trial Operational Write Allowed" },
     });
-    expect(mutation.status).toBe(403);
-    expect(mutation.body.code).toBe("COMPANY_TRIAL_READ_ONLY");
+    expect(mutation.status).toBe(200);
 
-    const afterDeniedWrite = await db.findCompanyById(user!.companyId);
-    expect(afterDeniedWrite?.name).toBe(beforeDeniedWrite?.name);
-    expect(afterDeniedWrite?.updatedAt).toBe(beforeDeniedWrite?.updatedAt);
+    const afterWrite = await db.findCompanyById(user!.companyId);
+    expect(afterWrite?.name).toBe("Trial Operational Write Allowed");
   });
 
-  it("blocks customer creation during an active unpaid trial and preserves the tenant customer list", async () => {
+  it("allows customer creation during an active unpaid trial", async () => {
     const email = `trial-customer-write-${Date.now()}@example.test`;
     const registration = await requestApi("/api/v1/auth/register", {
       method: "POST",
@@ -194,15 +190,15 @@ describe("Expired company trial write guard", () => {
       accessToken,
       body: { displayName: "Must Not Be Created During Trial" },
     });
-    expect(mutation.status).toBe(403);
-    expect(mutation.body.code).toBe("COMPANY_TRIAL_READ_ONLY");
+    expect(mutation.status).toBe(201);
 
     const after = await requestApi("/api/v1/customers", { accessToken });
     expect(after.status).toBe(200);
-    expect(after.body).toEqual(before.body);
+    expect(after.body).toHaveLength(before.body.length + 1);
+    expect(after.body.some((customer: { displayName: string }) => customer.displayName === "Must Not Be Created During Trial")).toBe(true);
   });
 
-  it("blocks report creation during an active unpaid trial and preserves persisted reports", async () => {
+  it("allows report creation during an active unpaid trial", async () => {
     const email = `trial-report-write-${Date.now()}@example.test`;
     const registration = await requestApi("/api/v1/auth/register", {
       method: "POST",
@@ -243,11 +239,10 @@ describe("Expired company trial write guard", () => {
         work_hours: 1, travel_hours: 0, materials_used: [], notes: "Must not persist during unpaid trial",
       },
     });
-    expect(mutation.status).toBe(403);
-    expect(mutation.body.code).toBe("COMPANY_TRIAL_READ_ONLY");
-    expect(await db.getReportsByCompany(user.companyId)).toEqual(before);
+    expect(mutation.status).toBe(201);
+    expect(await db.getReportsByCompany(user.companyId)).toHaveLength(before.length + 1);
   });
-  it("blocks intervention creation during an active unpaid trial and preserves persisted interventions", async () => {
+  it("allows intervention creation during an active unpaid trial", async () => {
     const email = `trial-intervention-write-${Date.now()}@example.test`;
     const registration = await requestApi("/api/v1/auth/register", {
       method: "POST",
@@ -284,11 +279,10 @@ describe("Expired company trial write guard", () => {
       method: "POST", accessToken,
       body: { customerId: customer.id, locationId: location.id, description: "Must not persist during unpaid trial" },
     });
-    expect(mutation.status).toBe(403);
-    expect(mutation.body.code).toBe("COMPANY_TRIAL_READ_ONLY");
-    expect(await db.getInterventionsByCompany(user.companyId)).toEqual(before);
+    expect(mutation.status).toBe(201);
+    expect(await db.getInterventionsByCompany(user.companyId)).toHaveLength(before.length + 1);
   });
-  it("blocks asset creation during an active unpaid trial and preserves the tenant asset list", async () => {
+  it("allows asset creation during an active unpaid trial", async () => {
     const email = `trial-asset-write-${Date.now()}@example.test`;
     const registration = await requestApi("/api/v1/auth/register", {
       method: "POST",
@@ -327,11 +321,10 @@ describe("Expired company trial write guard", () => {
       method: "POST", accessToken,
       body: { customerId: customer.id, locationId: location.id, assetType: "quadro", name: "Must Not Persist During Trial" },
     });
-    expect(mutation.status).toBe(403);
-    expect(mutation.body.code).toBe("COMPANY_TRIAL_READ_ONLY");
+    expect(mutation.status).toBe(201);
 
     const after = await requestApi("/api/v1/assets", { accessToken });
     expect(after.status).toBe(200);
-    expect(after.body).toEqual(before.body);
+    expect(after.body).toHaveLength(before.body.length + 1);
   });
 });
