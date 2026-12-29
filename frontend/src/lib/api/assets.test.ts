@@ -144,10 +144,11 @@ describe("fetchAssets response identity validation", () => {
   );
 });
 
-
 describe("fetchAssets response enum validation", () => {
   const originalFetch = globalThis.fetch;
-  afterEach(() => { globalThis.fetch = originalFetch; });
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
 
   it.each([
     { id: "asset-1", status: "unknown-status" },
@@ -155,8 +156,13 @@ describe("fetchAssets response enum validation", () => {
     { id: "asset-1", isActive: "yes" },
   ])("rejects invalid typed fields in a successful response (%o)", async (asset) => {
     globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true, status: 200, json: async () => [asset],
+      ok: true,
+      status: 200,
+      json: async () => [asset],
     } as Response);
-    await expect(fetchAssets()).rejects.toMatchObject({ name: "AssetsApiError", status: 502 });
+    await expect(fetchAssets()).rejects.toMatchObject({
+      name: "AssetsApiError",
+      status: 502,
+    });
   });
 });
