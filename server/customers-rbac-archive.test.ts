@@ -513,7 +513,18 @@ describe("Customers & Locations Server-Side RBAC, Archive/Reactivate & Tenant Is
   });
 
   describe("activeOnly Filter Semantics", () => {
-    it("filters active customers when activeOnly=true, includes archived when activeOnly=false", async () => {
+    it.each([
+      "/api/v1/customers?activeOnly=true&activeOnly=false",
+      "/api/v1/customers?search=Rossi&search=Bianchi",
+    ])("rejects repeated scalar customer list filters: %s", async (url) => {
+      const auth = await createTestUserAndLogin(companyA, "admin");
+      const response = await apiRequest(url, { cookies: auth.cookies });
+
+      expect(response.status).toBe(400);
+      expect(response.data.detail).toContain("valori singoli");
+    });
+
+    it("filters active customers when activeOnly=true and includes archived when activeOnly=false", async () => {
       const auth = await createTestUserAndLogin(companyA, "admin");
 
       const activeCust = await db.createCustomer(companyA, { displayName: "Attivo 1", isActive: true });
