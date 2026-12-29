@@ -171,6 +171,29 @@ describe("Redis refresh-token index expiry", () => {
 });
 
 describe("Refresh-token expiry boundary", () => {
+  it("revokes every token in one family without affecting a different family", async () => {
+    const engine = new DistributedStorageEngine();
+    const expiresAt = Date.now() + 60_000;
+    const token = (tokenHash: string, familyId: string, userId: string) => ({
+      tokenHash,
+      jti: tokenHash,
+      userId,
+      familyId,
+      expiresAt,
+      createdAt: new Date().toISOString(),
+      ttlSeconds: 60,
+    });
+
+    await engine.registerToken(token("family-a-1", "family-a", "user-a"));
+    await engine.registerToken(token("family-a-2", "family-a", "user-a"));
+    await engine.registerToken(token("family-b-1", "family-b", "user-b"));
+    await engine.revokeFamily({ familyId: "family-a", nowIso: new Date().toISOString() });
+
+    expect((await engine.getTokenRecord("family-a-1"))?.status).toBe("revoked");
+    expect((await engine.getTokenRecord("family-a-2"))?.status).toBe("revoked");
+    expect((await engine.getTokenRecord("family-b-1"))?.status).toBe("active");
+  });
+
   it("rejects a refresh token when now equals expiresAt", async () => {
     const engine = new DistributedStorageEngine();
     const expiresAt = 1_800_000_000_000;
