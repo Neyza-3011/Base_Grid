@@ -404,18 +404,24 @@ describe("intervention API response identity validation", () => {
   );
 });
 
-
 describe("intervention API workflow enum validation", () => {
   const originalFetch = globalThis.fetch;
-  afterEach(() => { globalThis.fetch = originalFetch; });
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
 
   it.each([
     { id: "int-1", status: "completed" },
     { id: "int-1", priority: "critical" },
   ])("rejects unknown workflow enum values (%o)", async (item) => {
     globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true, status: 200, json: async () => ({ items: [item], totalCount: 1 }),
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [item], totalCount: 1 }),
     } as Response);
-    await expect(getInterventions()).rejects.toMatchObject({ name: "InterventionsApiError", status: 502 });
+    await expect(getInterventions()).rejects.toMatchObject({
+      name: "InterventionsApiError",
+      status: 502,
+    });
   });
 });
