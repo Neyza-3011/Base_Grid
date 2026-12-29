@@ -7,6 +7,11 @@ import { getSubscriptionPlan, type SubscriptionPlanFeature } from "../subscripti
  */
 export function requirePlanFeature(feature: SubscriptionPlanFeature) {
   return (req: Request, res: Response, next: NextFunction): void => {
+    if (req.user?.role === "superadmin") {
+      next();
+      return;
+    }
+
     const planId = req.company?.subscriptionPlanId;
     if (planId == null) {
       next();

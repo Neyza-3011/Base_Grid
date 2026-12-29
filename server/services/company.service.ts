@@ -67,6 +67,15 @@ export class CompanyService {
     if (!company) {
       throw new NotFoundError("Company not found");
     }
+    if (includeLogo && company.subscriptionPlanId) {
+      const plan = getSubscriptionPlan(company.subscriptionPlanId);
+      if (!plan) {
+        throw new ValidationError("Piano commerciale non valido.");
+      }
+      if (!plan.features.companyBranding) {
+        return { ...company, logoDataUrl: null };
+      }
+    }
     return company;
   }
 

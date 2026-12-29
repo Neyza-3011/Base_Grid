@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { requirePlanFeature } from "./plan-entitlements";
 
-function invoke(planId: string | null | undefined, feature: "assetRegister" | "companyBranding") {
-  const req = { company: planId ? { subscriptionPlanId: planId } : {} } as any;
+function invoke(planId: string | null | undefined, feature: "assetRegister" | "companyBranding", role = "owner") {
+  const req = { user: { role }, company: planId ? { subscriptionPlanId: planId } : {} } as any;
   const response = {
     status: vi.fn().mockReturnThis(),
     json: vi.fn(),
@@ -15,6 +15,10 @@ function invoke(planId: string | null | undefined, feature: "assetRegister" | "c
 describe("server-side plan feature gate", () => {
   it("preserves existing behavior for legacy tenants without an assigned plan", () => {
     expect(invoke(null, "assetRegister").next).toHaveBeenCalledOnce();
+  });
+
+  it("does not apply tenant plan limits to the platform superadmin", () => {
+    expect(invoke("starter", "assetRegister", "superadmin").next).toHaveBeenCalledOnce();
   });
 
   it("denies asset register access for Starter", () => {
