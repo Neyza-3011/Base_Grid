@@ -170,7 +170,8 @@ function Index() {
                 </div>
               </div>
               <div className="flex gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"><ArrowRight className="h-4 w-4" /></span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
+                 <ArrowRight className="h-4 w-4" /></span>
                 <div>
                   <h3 className="text-sm font-semibold text-white">
                     Prepara il passaggio all’ufficio
