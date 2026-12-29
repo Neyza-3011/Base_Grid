@@ -136,6 +136,22 @@ describe("mandatory company setup gate", () => {
     expect(settings.body.setup_complete).toBe(false);
   });
 
+  it("reports incomplete setup when persisted service categories contain duplicates", async () => {
+    await db.updateCompany("comp-rossi-001", {
+      address: "Via Demo 10, Roma",
+      contactEmail: "ufficio@example.test",
+      contactPhone: "+39 06 1234567",
+      serviceArea: "Roma e provincia",
+      serviceCategories: ["installazione", "installazione"],
+      locale: "it-IT",
+      timeZone: "Europe/Rome",
+    });
+
+    const settings = await request("/api/v1/company/settings", "admin@rossi.it");
+    expect(settings.response.status).toBe(200);
+    expect(settings.body.setup_complete).toBe(false);
+  });
+
   it("persists the first onboarding step without overwriting settings from later steps", async () => {
     const before = await db.findCompanyById("comp-rossi-001");
     if (!before) throw new Error("Seed company fixture not found");
