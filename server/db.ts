@@ -897,6 +897,13 @@ export class DatabaseStore implements IDatabaseAdapter {
     }
     const actor = await this.findUserById(input.actorUserId);
     if (!actor) throw new Error("ADMIN_AUDIT_ACTOR_NOT_FOUND");
+    const latestCreatedAt = Array.from(this.adminAuditEvents.values()).reduce(
+      (latest, event) => Math.max(latest, Date.parse(event.createdAt)),
+      0,
+    );
+    // Preserve insertion order even when events are created within the same
+    // millisecond or the system clock moves backwards.
+    const createdAt = new Date(Math.max(Date.now(), latestCreatedAt + 1)).toISOString();
     const record: AdminAuditEventRecord = {
       id: `audit-${randomUUID()}`,
       actorUserId: input.actorUserId,
@@ -904,7 +911,7 @@ export class DatabaseStore implements IDatabaseAdapter {
       targetType: input.targetType,
       targetId: input.targetId,
       metadata: input.metadata ?? {},
-      createdAt: new Date().toISOString(),
+      createdAt,
     };
     this.adminAuditEvents.set(record.id, record);
     return record;
