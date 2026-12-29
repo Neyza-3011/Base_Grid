@@ -11,7 +11,9 @@ export function DesktopMockup() {
       </div>
       <div className="grid grid-cols-[160px_1fr]">
         <aside className="border-r border-white/5 py-3 px-2 space-y-0.5 text-[11px]">
-          <div className="px-2 py-1 text-white/40 uppercase tracking-wider">Anteprima · Dati demo</div>
+          <div className="px-2 py-1 text-white/40 uppercase tracking-wider">
+            Anteprima · Dati demo
+          </div>
           {["Dashboard", "Interventi", "Clienti", "Sedi e asset", "Materiali", "Rapportini"].map(
             (n, i) => (
               <div
