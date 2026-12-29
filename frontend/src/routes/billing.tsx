@@ -152,10 +152,10 @@ function BillingPage() {
           {/* Starter */}
           <div className="rounded-2xl bg-white/5 border border-white/10 p-6 flex flex-col justify-between hover:border-white/20 transition">
             <div>
-              <h3 className="text-lg font-bold">Starter Artigiani</h3>
+              <h3 className="text-lg font-bold">Starter</h3>
               <p className="text-xs text-white/60 mt-1">Fino a 3 tecnici sul campo</p>
               <div className="my-6">
-                <span className="text-3xl font-extrabold">€29</span>
+                <span className="text-3xl font-extrabold">€39</span>
                 <span className="text-xs text-white/60"> / mese + IVA</span>
               </div>
               <ul className="space-y-2.5 text-xs text-white/80 mb-6">
@@ -190,13 +190,13 @@ function BillingPage() {
             </div>
             <div>
               <h3 className="text-lg font-bold flex items-center gap-2">
-                Business Pro <Zap className="h-4 w-4 text-emerald-400" />
+                Team <Zap className="h-4 w-4 text-emerald-400" />
               </h3>
               <p className="text-xs text-white/60 mt-1">
-                Per piccole e medie imprese fino a 15 tecnici
+                Per piccole e medie imprese fino a 6 utenti
               </p>
               <div className="my-6">
-                <span className="text-3xl font-extrabold">€79</span>
+                <span className="text-3xl font-extrabold">€69</span>
                 <span className="text-xs text-white/60"> / mese + IVA</span>
               </div>
               <ul className="space-y-2.5 text-xs text-white/90 mb-6">
@@ -204,16 +204,16 @@ function BillingPage() {
                   <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Tutto lo Starter +
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Fino a 15 Tecnici ed
-                  Operatori
+                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Fino a 6 utenti
+                  utenti
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Gestione Materiali &
-                  Magazzino
+                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Registro asset e impianti collegati
+                  
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Multi-utente con permessi
-                  personalizzati
+                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Coordinamento ufficio e tecnici
+                  
                 </li>
               </ul>
             </div>
@@ -230,18 +230,18 @@ function BillingPage() {
           {/* Unlimited Enterprise */}
           <div className="rounded-2xl bg-white/5 border border-white/10 p-6 flex flex-col justify-between hover:border-white/20 transition">
             <div>
-              <h3 className="text-lg font-bold">Enterprise Unlimited</h3>
+              <h3 className="text-lg font-bold">Business</h3>
               <p className="text-xs text-white/60 mt-1">
-                Senza limiti per grandi aziende e multisito
+                Fino a 10 utenti; logo aziendale nei rapportini PDF
               </p>
               <div className="my-6">
-                <span className="text-3xl font-extrabold">€149</span>
+                <span className="text-3xl font-extrabold">€99</span>
                 <span className="text-xs text-white/60"> / mese + IVA</span>
               </div>
               <ul className="space-y-2.5 text-xs text-white/80 mb-6">
                 <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Tecnici ed Utenti
-                  Illimitati
+                  <Check className="h-4 w-4 text-emerald-400 shrink-0" /> Tutto ciò che include Team, più branding aziendale
+                  
                 </li>
               </ul>
             </div>
