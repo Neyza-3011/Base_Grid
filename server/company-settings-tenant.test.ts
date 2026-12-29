@@ -156,7 +156,7 @@ describe("company settings tenant and role boundaries", () => {
   });
 
 
-  it("blocks company-settings writes for an active unpaid trial without mutating persisted data", async () => {
+  it("allows company-settings writes during an active unpaid trial", async () => {
     const auth = await createAuth("admin");
     const current = await db.findCompanyById(companyA);
     if (!current) throw new Error("Missing test tenant company A");
@@ -171,12 +171,12 @@ describe("company settings tenant and role boundaries", () => {
     });
     const before = await db.findCompanyById(companyA);
 
-    const response = await putCompanySettings(auth, { name: "Trial Write Must Be Blocked" });
+    const response = await putCompanySettings(auth, { name: "Trial Write Must Be Allowed" });
     const body = await response.json();
 
-    expect(response.status).toBe(403);
-    expect(body).toMatchObject({ code: "COMPANY_TRIAL_READ_ONLY" });
-    expect(await db.findCompanyById(companyA)).toEqual(before);
+    expect(response.status).toBe(200);
+    expect(body.name).toBe("Trial Write Must Be Allowed");
+    expect(await db.findCompanyById(companyA)).toMatchObject({ name: "Trial Write Must Be Allowed" });
   });
 
 
