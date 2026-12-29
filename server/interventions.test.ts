@@ -505,7 +505,7 @@ describe("Interventions Backend Module (P1.4)", () => {
         updatedBy: adminA.user.id,
       });
 
-      const res = await apiRequest("/api/v1/interventions", {
+      const res = await apiRequest(`/api/v1/interventions?companyId=${encodeURIComponent(companyA)}`, {
         method: "GET",
         cookies: adminB.cookies,
       });
