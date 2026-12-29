@@ -874,17 +874,14 @@ describe("report materials DTO validation", () => {
     created_at: "2026-09-26T15:00:00.000Z",
   };
 
-  it.each(["invalid", "", null])(
-    "rejects unsupported materials status (%s)",
-    (materialsStatus) => {
-      expect(() =>
-        mapDtoToReport({
-          ...validReport,
-          materials_status: materialsStatus,
-        } as unknown as Parameters<typeof mapDtoToReport>[0]),
-      ).toThrow(ReportsApiError);
-    },
-  );
+  it.each(["invalid", "", null])("rejects unsupported materials status (%s)", (materialsStatus) => {
+    expect(() =>
+      mapDtoToReport({
+        ...validReport,
+        materials_status: materialsStatus,
+      } as unknown as Parameters<typeof mapDtoToReport>[0]),
+    ).toThrow(ReportsApiError);
+  });
 
   it.each([
     null,
