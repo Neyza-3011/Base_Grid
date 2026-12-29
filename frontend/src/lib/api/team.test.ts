@@ -90,3 +90,22 @@ describe("team invitation token encoding", () => {
     );
   });
 });
+
+
+describe("team API successful response validation", () => {
+  it("rejects malformed team member payloads", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true, status: 200, json: async () => [{ id: "member-1", fullName: "" }],
+    } as Response);
+    const { fetchTeamMembers } = await import("./team");
+    await expect(fetchTeamMembers()).rejects.toThrow("Risposta non valida dal server del team.");
+  });
+
+  it("rejects an invite response without a non-empty token", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true, status: 201, json: async () => ({ member, inviteToken: " " }),
+    } as Response);
+    const { createTeamMember } = await import("./team");
+    await expect(createTeamMember({ email: member.email, fullName: member.fullName, role: "technician" as never })).rejects.toThrow("Risposta non valida durante la creazione dell'invito.");
+  });
+});
