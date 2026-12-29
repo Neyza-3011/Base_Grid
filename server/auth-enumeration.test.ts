@@ -122,4 +122,23 @@ describe("Password reset account enumeration protection", () => {
     expect(knownAccount.body).toEqual(unknownAccount.body);
   });
 
+  it("keeps the generic password-reset response for case-varied known emails", async () => {
+    const user = await createKnownAccount();
+    vi.spyOn(emailService, "sendPasswordResetEmail").mockResolvedValue({
+      success: false,
+      error: "provider unavailable",
+    });
+
+    const knownAccount = await request(app)
+      .post("/api/v1/auth/forgot-password")
+      .send({ email: user.email.toUpperCase() });
+    const unknownAccount = await request(app)
+      .post("/api/v1/auth/forgot-password")
+      .send({ email: "not-registered@example.com" });
+
+    expect(knownAccount.status).toBe(200);
+    expect(unknownAccount.status).toBe(200);
+    expect(knownAccount.body).toEqual(unknownAccount.body);
+  });
+
 });
