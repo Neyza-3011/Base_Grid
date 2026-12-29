@@ -27,4 +27,12 @@ describe("centralized HTTP error responses", () => {
     expect(response.body).toEqual({ detail: "Endpoint API non trovato." });
     expect(JSON.stringify(response.body)).not.toMatch(/stack|node_modules|SELECT|postgres/i);
   });
+  it("returns the same safe 404 contract for unknown PATCH routes", async () => {
+    const response = await request(createApp()).patch("/api/v1/unknown-resource").send({});
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ detail: "Endpoint API non trovato." });
+    expect(JSON.stringify(response.body)).not.toMatch(/stack|node_modules|SELECT|postgres/i);
+  });
+
 });
