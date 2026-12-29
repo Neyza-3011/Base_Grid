@@ -513,7 +513,22 @@ describe("Customers & Locations Server-Side RBAC, Archive/Reactivate & Tenant Is
   });
 
   describe("activeOnly Filter Semantics", () => {
-    it("filters active customers when activeOnly=true, includes archived when activeOnly=false", async () => {
+    it("ignores client-supplied companyId when listing customers", async () => {
+      const authB = await createTestUserAndLogin(companyB, "admin");
+      const customerA = await db.createCustomer(companyA, { displayName: "Tenant A Private Customer" });
+      const customerB = await db.createCustomer(companyB, { displayName: "Tenant B Customer" });
+
+      const response = await apiRequest(`/api/v1/customers?companyId=${encodeURIComponent(companyA)}&activeOnly=false`, {
+        cookies: authB.cookies,
+      });
+
+      expect(response.status).toBe(200);
+      const returnedIds = response.data.map((customer: any) => customer.id);
+      expect(returnedIds).toContain(customerB.id);
+      expect(returnedIds).not.toContain(customerA.id);
+    });
+
+
       const auth = await createTestUserAndLogin(companyA, "admin");
 
       const activeCust = await db.createCustomer(companyA, { displayName: "Attivo 1", isActive: true });
