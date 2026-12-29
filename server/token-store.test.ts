@@ -226,4 +226,20 @@ describe("Redis token revocation failure handling", () => {
     expect(client.exists).toHaveBeenCalledOnce();
     expect(client.hmset).not.toHaveBeenCalled();
   });
+
+  it("does not throw when scoped reset cannot scan Redis keys", async () => {
+    const mockRedisClient = {
+      status: "ready",
+      scan: vi.fn().mockRejectedValue(new Error("redis scan unavailable")),
+      del: vi.fn(),
+      eval: vi.fn(),
+      flushdb: vi.fn(),
+    };
+
+    const adapter = new RedisTokenStorageAdapter(mockRedisClient as any);
+
+    await expect(adapter.reset()).resolves.toBeUndefined();
+    expect(mockRedisClient.del).not.toHaveBeenCalled();
+    expect(mockRedisClient.flushdb).not.toHaveBeenCalled();
+  });
 });
