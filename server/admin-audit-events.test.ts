@@ -28,6 +28,9 @@ describe("Platform admin audit event persistence contract", () => {
     const events = await store.getAdminAuditEvents(10);
     expect(limited).toHaveLength(1);
     expect(events).toHaveLength(2);
+
+    expect(events[0].action).toBe("tenant.user.deactivated");
+    expect(events[1].action).toBe("tenant.profile.updated");
     expect(events.map((event) => event.action)).toEqual(
       expect.arrayContaining(["tenant.profile.updated", "tenant.user.deactivated"]),
     );
