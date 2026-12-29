@@ -199,6 +199,44 @@ describe("CompanyService Domain Logic & Role Enforcement", () => {
     );
     expect(updated.maxUsers).toBe(100);
   });
+  it("assigns a known commercial plan and synchronizes the server-side seat cap", async () => {
+    const updated = await companyService.updateCompanySettings(
+      "comp-001",
+      { subscriptionPlanId: "team" },
+      "superadmin",
+    );
+
+    expect(updated.subscriptionPlanId).toBe("team");
+    expect(updated.maxUsers).toBe(6);
+    expect(mockDb.updateCompany).toHaveBeenCalledWith(
+      "comp-001",
+      expect.objectContaining({ subscriptionPlanId: "team", maxUsers: 6 }),
+    );
+  });
+
+  it("rejects commercial plan assignment by a tenant administrator", async () => {
+    await expect(
+      companyService.updateCompanySettings(
+        "comp-001",
+        { subscriptionPlanId: "business" },
+        "admin",
+      ),
+    ).rejects.toThrow(/superadmin/i);
+
+    expect(mockDb.updateCompany).not.toHaveBeenCalled();
+  });
+
+  it("rejects unknown commercial plan identifiers without persistence", async () => {
+    await expect(
+      companyService.updateCompanySettings(
+        "comp-001",
+        { subscriptionPlanId: "enterprise" as any },
+        "superadmin",
+      ),
+    ).rejects.toThrow(ValidationError);
+
+    expect(mockDb.updateCompany).not.toHaveBeenCalled();
+  });
 
   it.each([0, -1, 1.5, 0.5, 2_147_483_648])(
     "rejects non-integer or unsafe maxUsers value %s for superadmin",
