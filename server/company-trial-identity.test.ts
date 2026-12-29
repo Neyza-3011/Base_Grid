@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { createCompanyVatTrialGrantKey } from "./company-trial-identity";
 
 describe("company VAT trial grant identity", () => {
+  it("derives different grant keys for different VAT identities", () => {
+    expect(createCompanyVatTrialGrantKey("IT12345678901")).not.toBe(
+      createCompanyVatTrialGrantKey("IT12345678902"),
+    );
+  });
+
   it("normalizes Italian VAT formatting before deriving the grant key", () => {
     expect(createCompanyVatTrialGrantKey("IT 123.456.78901")).toBe(
       createCompanyVatTrialGrantKey("it12345678901"),
