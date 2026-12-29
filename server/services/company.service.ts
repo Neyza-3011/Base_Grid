@@ -255,6 +255,16 @@ export class CompanyService {
       throw new NotFoundError("Company not found");
     }
 
+    if (typeof input.logoDataUrl === "string" && input.logoDataUrl.length > 0 && currentCompany.subscriptionPlanId) {
+      const assignedPlan = getSubscriptionPlan(currentCompany.subscriptionPlanId);
+      if (!assignedPlan) {
+        throw new ValidationError("Piano commerciale non valido.");
+      }
+      if (!assignedPlan.features.companyBranding) {
+        throw new ForbiddenError("Il logo aziendale è incluso dal piano Business in su.");
+      }
+    }
+
     // Once a trial has claimed a VAT identity, it cannot be removed or changed.
     // The persistent unique index arbitrates concurrent claims across PostgreSQL workers.
     const currentGrantKey = currentCompany.trialGrantKey || "";
