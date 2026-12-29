@@ -152,7 +152,9 @@ export function Nav({ onSignup, onLogin }: { onSignup: () => void; onLogin: () =
           </div>
 
           <button
-            aria-label="Menu"
+            aria-label={open ? "Chiudi menu" : "Apri menu"}
+            aria-expanded={open}
+            aria-controls="landing-mobile-drawer"
             onClick={() => setOpen((v) => !v)}
             className="lg:hidden grid h-10 w-10 place-items-center rounded-lg text-white hover:bg-white/5 active:scale-95 transition"
           >
@@ -163,6 +165,7 @@ export function Nav({ onSignup, onLogin }: { onSignup: () => void; onLogin: () =
 
       {/* Mobile drawer */}
       <div
+        id="landing-mobile-drawer"
         className={`lg:hidden fixed inset-0 z-40 transition ${open ? "pointer-events-auto" : "pointer-events-none"}`}
         aria-hidden={!open}
       >
