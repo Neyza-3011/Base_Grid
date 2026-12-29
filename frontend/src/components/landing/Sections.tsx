@@ -302,6 +302,12 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
       price: "39",
       audience: "Fino a 3 utenti",
       description: "Per piccole imprese elettriche.",
+      features: [
+        "Gestione clienti, sedi e interventi",
+        "Registrazione di ore e materiali",
+        "Rapportini PDF e firma su display",
+        "Ruoli e accessi per il team",
+      ],
       highlight: false,
     },
     {
@@ -309,6 +315,11 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
       price: "69",
       audience: "Fino a 6 utenti",
       description: "Per aziende con più tecnici e interventi ricorrenti.",
+      features: [
+        "Tutto ciò che include Starter",
+        "Registro asset e impianti collegati",
+        "Coordinamento di un team più ampio",
+      ],
       highlight: true,
     },
     {
@@ -316,6 +327,11 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
       price: "99",
       audience: "Fino a 10 utenti",
       description: "Per imprese con un’organizzazione più strutturata.",
+      features: [
+        "Tutto ciò che include Team",
+        "Logo aziendale nei rapportini PDF",
+        "Più capacità per l'ufficio e i tecnici",
+      ],
       highlight: false,
     },
     {
@@ -323,16 +339,13 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
       price: "149",
       audience: "Da 11 a 20 utenti, secondo il pacchetto",
       description: "Per aziende con più squadre e flussi di lavoro più complessi.",
+      features: [
+        "Tutte le funzionalità Business",
+        "Fino a 20 utenti per pacchetto",
+        "Adatto a team operativi più numerosi",
+      ],
       highlight: false,
     },
-  ];
-
-  const included = [
-    "Gestione clienti e sedi",
-    "Asset e interventi collegati",
-    "Registrazione di ore e materiali",
-    "Rapportini PDF e firma su display",
-    "Ruoli e accessi per il team",
   ];
 
   return (
@@ -377,7 +390,7 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
               <p className="mt-3 min-h-[44px] text-sm font-medium text-white/80">{tier.audience}</p>
               <div className="my-5 h-px bg-white/10" />
               <ul className="flex-1 space-y-3">
-                {included.map((feature) => (
+                {tier.features.map((feature) => (
                   <li
                     key={feature}
                     className="flex items-start gap-2.5 text-xs leading-relaxed text-white/65"
