@@ -3,6 +3,7 @@ import { authenticate, requireRole } from "../middleware/auth";
 import { db } from "../db";
 import { asyncHandler } from "../async-handler";
 import { AssetService, VALID_ASSET_STATUSES, VALID_ASSET_TYPES } from "../services/asset.service";
+import { requirePlanFeature } from "../middleware/plan-entitlements";
 import {
   AssetRecord,
   AssetResponse,
@@ -53,6 +54,7 @@ assetsRouter.get(
   "/",
   authenticate,
   requireRole(READ_ROLES),
+  requirePlanFeature("assetRegister"),
   asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.user || !req.user.companyId) {
       res.status(401).json({ detail: "Azienda non trovata." });
@@ -130,6 +132,7 @@ assetsRouter.post(
   "/",
   authenticate,
   requireRole(WRITE_ROLES),
+  requirePlanFeature("assetRegister"),
   asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.user || !req.user.companyId) {
       res.status(401).json({ detail: "Azienda non trovata." });
