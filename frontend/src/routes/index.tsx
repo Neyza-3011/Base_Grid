@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Nav } from "@/components/landing/Nav";
 import { AuthModal } from "@/components/landing/AuthModal";
 import { FloatingMockups } from "@/components/landing/Mockups";
+import { WorkflowShowcase } from "@/components/landing/WorkflowShowcase";
 import {
   HowItWorks,
   Features,
@@ -121,6 +122,7 @@ function Index() {
 
       <HowItWorks />
       <Features />
+      <WorkflowShowcase />
       <TimeSavings />
       <section className="relative border-t border-white/5 py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
