@@ -1261,8 +1261,8 @@ export function SuperDashboard() {
                   <div>
                     <h3 className="text-sm font-semibold text-white">Modifica profilo aziendale</h3>
                     <p className="mt-1 text-xs text-white/50">
-                      Puoi assegnare un piano e sincronizzare il limite utenti.
-                      L’assegnazione non attiva pagamenti: lo stato abbonamento resta separato.
+                      Puoi assegnare un piano e sincronizzare il limite utenti. L’assegnazione non
+                      attiva pagamenti: lo stato abbonamento resta separato.
                     </p>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
