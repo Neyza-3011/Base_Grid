@@ -171,7 +171,9 @@ async function parseInterventionResponse(res: Response): Promise<Intervention> {
   return payload as Intervention;
 }
 
-async function parseInterventionsListResponse(res: Response): Promise<PaginatedInterventionsResponse> {
+async function parseInterventionsListResponse(
+  res: Response,
+): Promise<PaginatedInterventionsResponse> {
   const payload = await parseResponseOrThrow<unknown>(res);
   if (
     typeof payload !== "object" ||
