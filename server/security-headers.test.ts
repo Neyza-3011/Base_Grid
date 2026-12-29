@@ -269,4 +269,17 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
       expect(res.headers["expires"]).toBe("0");
     });
   });
+
+    it("does not apply API no-store caching headers to ordinary non-API pages", async () => {
+      const app = express();
+      app.use(createSecurityHeadersMiddleware({ isProduction: false }));
+      app.get("/public-page", (_req, res) => res.send("public"));
+
+      const response = await request(app).get("/public-page");
+
+      expect(response.status).toBe(200);
+      expect(response.headers["cache-control"]).toBeUndefined();
+      expect(response.headers.pragma).toBeUndefined();
+      expect(response.headers.expires).toBeUndefined();
+    });
 });
