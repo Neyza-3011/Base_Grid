@@ -42,6 +42,7 @@ type TenantCompany = {
   name: string;
   created_at?: string;
   plan?: string | null;
+  subscription_status?: string | null;
   max_users?: number;
   setup_complete?: boolean;
   is_active?: boolean;
@@ -58,6 +59,7 @@ type TenantDetails = {
     default_hourly_rate?: number;
     report_footer_notes?: string;
     subscription_status?: string | null;
+    subscription_plan_id?: string | null;
     max_users?: number;
     feature_pdf_export?: boolean;
     created_at?: string;
@@ -143,6 +145,7 @@ export function SuperDashboard() {
     address: "",
     default_hourly_rate: "0",
     report_footer_notes: "",
+    subscription_plan_id: "",
   });
   const navigate = useNavigate();
 
@@ -183,6 +186,7 @@ export function SuperDashboard() {
         address: tenantDetails.company.address ?? "",
         default_hourly_rate: String(tenantDetails.company.default_hourly_rate ?? 0),
         report_footer_notes: tenantDetails.company.report_footer_notes ?? "",
+        subscription_plan_id: tenantDetails.company.subscription_plan_id ?? "",
       });
     } catch (error) {
       setDetailError(
@@ -542,6 +546,18 @@ export function SuperDashboard() {
 
   const saveTenantProfile = async () => {
     if (!selectedTenant) return;
+    const currentPlan = selectedTenant.company.subscription_plan_id ?? "";
+    const nextPlan = profileDraft.subscription_plan_id;
+    const planChanged = Boolean(nextPlan && nextPlan !== currentPlan);
+    if (planChanged) {
+      const confirmed = await requestConfirmation({
+        title: "Conferma assegnazione del piano",
+        description:
+          "L'assegnazione aggiorna il limite utenti e le funzionalità incluse. Le funzioni non comprese nel nuovo piano saranno bloccate. Questa operazione non attiva pagamenti Stripe.",
+        confirmLabel: "Assegna piano",
+      });
+      if (!confirmed) return;
+    }
     const hourlyRate = Number(profileDraft.default_hourly_rate);
     if (!Number.isFinite(hourlyRate) || hourlyRate < 0 || hourlyRate > 10000) {
       toast.error("La tariffa oraria deve essere compresa tra 0 e 10.000.");
@@ -565,6 +581,7 @@ export function SuperDashboard() {
             address: profileDraft.address,
             default_hourly_rate: hourlyRate,
             report_footer_notes: profileDraft.report_footer_notes,
+            ...(planChanged ? { subscription_plan_id: nextPlan } : {}),
           }),
         },
       );
@@ -1073,6 +1090,10 @@ export function SuperDashboard() {
                       selectedTenant.company.is_active === false ? "Sospesa" : "Attiva",
                     ],
                     [
+                      "Piano commerciale",
+                      selectedTenant.company.subscription_plan_id || "Non assegnato",
+                    ],
+                    [
                       "Stato abbonamento",
                       selectedTenant.company.subscription_status || "Non disponibile",
                     ],
@@ -1240,8 +1261,7 @@ export function SuperDashboard() {
                   <div>
                     <h3 className="text-sm font-semibold text-white">Modifica profilo aziendale</h3>
                     <p className="mt-1 text-xs text-white/50">
-                      Sono modificabili solo i dati anagrafici e operativi del profilo. Abbonamento
-                      e permessi non vengono modificati qui.
+                      Puoi assegnare un piano e sincronizzare il limite utenti. L’assegnazione non attiva pagamenti: lo stato abbonamento resta separato.
                     </p>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1267,6 +1287,26 @@ export function SuperDashboard() {
                         />
                       </label>
                     ))}
+                    <label className="space-y-1 text-xs text-white/70">
+                      <span>Piano commerciale</span>
+                      <select
+                        value={profileDraft.subscription_plan_id}
+                        onChange={(event) =>
+                          setProfileDraft((draft) => ({
+                            ...draft,
+                            subscription_plan_id: event.target.value,
+                          }))
+                        }
+                        disabled={savingProfile}
+                        className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
+                      >
+                        <option value="" disabled={Boolean(selectedTenant.company.subscription_plan_id)}>Non assegnato (solo legacy/prova)</option>
+                        <option value="starter">Starter · 39 €/mese · 3 utenti</option>
+                        <option value="team">Team · 69 €/mese · 6 utenti</option>
+                        <option value="business">Business · 99 €/mese · 10 utenti</option>
+                        <option value="business_plus">Business Plus · 149 €/mese · 20 utenti</option>
+                      </select>
+                    </label>
                     <label className="space-y-1 text-xs text-white/70">
                       <span>Tariffa oraria predefinita (€)</span>
                       <input
