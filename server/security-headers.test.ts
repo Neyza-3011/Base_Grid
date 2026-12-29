@@ -90,6 +90,33 @@ describe("P0.4.4-G — HTTP Security Hardening", () => {
       else process.env.NODE_ENV = originalNodeEnv;
     }
   });
+  it("allows credentialed API preflight from a configured production origin", async () => {
+    const originalOrigins = config.CORS_ORIGINS;
+    const originalMode = process.env.BASEGRID_RUNTIME_MODE;
+    const originalNodeEnv = process.env.NODE_ENV;
+    config.CORS_ORIGINS = ["https://app.example.test"];
+    process.env.BASEGRID_RUNTIME_MODE = "production";
+    process.env.NODE_ENV = "production";
+    try {
+      const response = await request(createApp())
+        .options("/api/v1/customers")
+        .set("Origin", "https://app.example.test")
+        .set("Access-Control-Request-Method", "POST")
+        .set("Access-Control-Request-Headers", "content-type,x-csrf-token");
+
+      expect(response.headers["access-control-allow-origin"]).toBe("https://app.example.test");
+      expect(response.headers["access-control-allow-credentials"]).toBe("true");
+      expect(response.headers["access-control-allow-methods"]).toContain("POST");
+      expect(response.headers["access-control-allow-headers"]?.toLowerCase()).toContain("x-csrf-token");
+    } finally {
+      config.CORS_ORIGINS = originalOrigins;
+      if (originalMode === undefined) delete process.env.BASEGRID_RUNTIME_MODE;
+      else process.env.BASEGRID_RUNTIME_MODE = originalMode;
+      if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = originalNodeEnv;
+    }
+  });
+
   describe("Unit: Security Headers Middleware", () => {
 
     it.each(["/health", "/ready"])(
