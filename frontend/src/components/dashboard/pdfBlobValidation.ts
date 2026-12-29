@@ -1,5 +1,6 @@
 export async function validatePdfBlob(blob: Blob): Promise<void> {
-  if (blob.size < 8 || (blob.type && blob.type !== "application/pdf")) {
+  const mimeType = blob.type.split(";")[0]?.trim().toLowerCase();
+  if (blob.size < 8 || (mimeType && mimeType !== "application/pdf")) {
     throw new Error("Il server non ha restituito un PDF valido.");
   }
 
