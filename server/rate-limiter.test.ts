@@ -368,4 +368,31 @@ describe("Rate Limiter Middleware", () => {
       (rateLimiter as any).redisClient = originalRedis;
     }
   });
+
+  it("returns 503 instead of bypassing rate limits when Redis commands fail in production", async () => {
+    const originalRuntimeMode = process.env.BASEGRID_RUNTIME_MODE;
+    const originalClient = (rateLimiter as any).redisClient;
+    process.env.BASEGRID_RUNTIME_MODE = "production";
+    (rateLimiter as any).redisClient = {
+      status: "ready",
+      eval: vi.fn().mockRejectedValue(new Error("redis command failed")),
+    };
+
+    try {
+      const app = express();
+      app.set("trust proxy", 1);
+      app.get("/", rateLimiter.middleware({ points: 2, duration: 60, failClosed: true }), (_req, res) => {
+        res.status(200).send("OK");
+      });
+
+      const response = await request(app).get("/");
+
+      expect(response.status).toBe(503);
+      expect(response.body.detail).toContain("RL-2");
+    } finally {
+      if (originalRuntimeMode === undefined) delete process.env.BASEGRID_RUNTIME_MODE;
+      else process.env.BASEGRID_RUNTIME_MODE = originalRuntimeMode;
+      (rateLimiter as any).redisClient = originalClient;
+    }
+  });
 });
