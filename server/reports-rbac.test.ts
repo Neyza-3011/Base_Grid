@@ -611,6 +611,8 @@ describe("Reports RBAC & Multi-Tenant Authorization (server/routes/reports.ts)",
         headers: adminB.headers,
       });
       expect(getPdfBRes.status).toBe(404);
+      expect(getPdfBRes.headers.get("content-type") ?? "").not.toContain("application/pdf");
+      expect(String(getPdfBRes.data)).not.toContain("%PDF-");
 
       // Admin B tries to delete report A -> 404 Not Found
       const deleteBRes = await apiRequest(`/api/v1/reports/${reportAId}`, {
