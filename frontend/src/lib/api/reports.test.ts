@@ -859,3 +859,42 @@ describe("mapDtoToReport identity validation", () => {
     },
   );
 });
+
+describe("report materials DTO validation", () => {
+  const validReport = {
+    id: "rep-material-validation",
+    date: "2026-09-26",
+    time: "15:00",
+    work_hours: 2,
+    travel_hours: 0,
+    status: "submitted" as const,
+    client: { name: "Cliente Test" },
+    technician: { full_name: "Tecnico Test" },
+    materials_used: [],
+    created_at: "2026-09-26T15:00:00.000Z",
+  };
+
+  it.each(["invalid", "", null])("rejects unsupported materials status (%s)", (materialsStatus) => {
+    expect(() =>
+      mapDtoToReport({
+        ...validReport,
+        materials_status: materialsStatus,
+      } as unknown as Parameters<typeof mapDtoToReport>[0]),
+    ).toThrow(ReportsApiError);
+  });
+
+  it.each([
+    null,
+    "not-an-array",
+    [{ name: "", quantity: 1 }],
+    [{ name: "Cavo", quantity: Number.NaN }],
+    [{ name: "Cavo", quantity: -1 }],
+  ])("rejects malformed materials instead of returning an empty list (%o)", (materials) => {
+    expect(() =>
+      mapDtoToReport({
+        ...validReport,
+        materials_used: materials,
+      } as unknown as Parameters<typeof mapDtoToReport>[0]),
+    ).toThrow(ReportsApiError);
+  });
+});
