@@ -153,6 +153,40 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
   throw new InterventionsApiError(errorMessage, res.status);
 }
 
+function hasValidInterventionId(value: unknown): value is { id: string } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof (value as { id?: unknown }).id === "string" &&
+    (value as { id: string }).id.trim().length > 0
+  );
+}
+
+async function parseInterventionResponse(res: Response): Promise<Intervention> {
+  const payload = await parseResponseOrThrow<unknown>(res);
+  if (!hasValidInterventionId(payload)) {
+    throw new InterventionsApiError("Risposta non valida dal server degli interventi.", 502);
+  }
+  return payload as Intervention;
+}
+
+async function parseInterventionsListResponse(
+  res: Response,
+): Promise<PaginatedInterventionsResponse> {
+  const payload = await parseResponseOrThrow<unknown>(res);
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    !("items" in payload) ||
+    !Array.isArray((payload as { items?: unknown }).items) ||
+    !(payload as { items: unknown[] }).items.every(hasValidInterventionId)
+  ) {
+    throw new InterventionsApiError("Risposta non valida dal server degli interventi.", 502);
+  }
+  return payload as PaginatedInterventionsResponse;
+}
+
 /**
  * Fetch list of interventions with filters and cursor pagination
  */
@@ -204,7 +238,7 @@ export async function getInterventions(
     credentials: "include",
   });
 
-  return parseResponseOrThrow<PaginatedInterventionsResponse>(res);
+  return parseInterventionsListResponse(res);
 }
 
 /**
@@ -217,7 +251,7 @@ export async function getInterventionById(id: string): Promise<Intervention> {
     credentials: "include",
   });
 
-  return parseResponseOrThrow<Intervention>(res);
+  return parseInterventionResponse(res);
 }
 
 /**
@@ -235,7 +269,7 @@ export async function createIntervention(
     body: JSON.stringify(payload),
   });
 
-  return parseResponseOrThrow<Intervention>(res);
+  return parseInterventionResponse(res);
 }
 
 /**
@@ -254,7 +288,7 @@ export async function updateIntervention(
     body: JSON.stringify(payload),
   });
 
-  return parseResponseOrThrow<Intervention>(res);
+  return parseInterventionResponse(res);
 }
 
 /**
@@ -273,7 +307,7 @@ export async function transitionInterventionStatus(
     body: JSON.stringify(payload),
   });
 
-  return parseResponseOrThrow<Intervention>(res);
+  return parseInterventionResponse(res);
 }
 
 /**
