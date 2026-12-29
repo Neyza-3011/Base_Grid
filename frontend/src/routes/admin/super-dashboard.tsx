@@ -1261,7 +1261,8 @@ export function SuperDashboard() {
                   <div>
                     <h3 className="text-sm font-semibold text-white">Modifica profilo aziendale</h3>
                     <p className="mt-1 text-xs text-white/50">
-                      Puoi assegnare un piano e sincronizzare il limite utenti. L’assegnazione non attiva pagamenti: lo stato abbonamento resta separato.
+                      Puoi assegnare un piano e sincronizzare il limite utenti.
+                      L’assegnazione non attiva pagamenti: lo stato abbonamento resta separato.
                     </p>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1300,11 +1301,18 @@ export function SuperDashboard() {
                         disabled={savingProfile}
                         className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
                       >
-                        <option value="" disabled={Boolean(selectedTenant.company.subscription_plan_id)}>Non assegnato (solo legacy/prova)</option>
+                        <option
+                          value=""
+                          disabled={Boolean(selectedTenant.company.subscription_plan_id)}
+                        >
+                          Non assegnato (solo legacy/prova)
+                        </option>
                         <option value="starter">Starter · 39 €/mese · 3 utenti</option>
                         <option value="team">Team · 69 €/mese · 6 utenti</option>
                         <option value="business">Business · 99 €/mese · 10 utenti</option>
-                        <option value="business_plus">Business Plus · 149 €/mese · 20 utenti</option>
+                        <option value="business_plus">
+                          Business Plus · 149 €/mese · 20 utenti
+                        </option>
                       </select>
                     </label>
                     <label className="space-y-1 text-xs text-white/70">
