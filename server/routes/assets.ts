@@ -133,6 +133,7 @@ assetsRouter.post(
   authenticate,
   requireRole(WRITE_ROLES),
   requirePlanFeature("assetRegister"),
+  requirePlanFeature("assetRegister"),
   asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.user || !req.user.companyId) {
       res.status(401).json({ detail: "Azienda non trovata." });
@@ -153,6 +154,7 @@ assetsRouter.get(
   "/:id",
   authenticate,
   requireRole(READ_ROLES),
+  requirePlanFeature("assetRegister"),
   asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.user || !req.user.companyId) {
       res.status(401).json({ detail: "Azienda non trovata." });
@@ -172,6 +174,7 @@ assetsRouter.put(
   "/:id",
   authenticate,
   requireRole(WRITE_ROLES),
+  requirePlanFeature("assetRegister"),
   asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.user || !req.user.companyId) {
       res.status(401).json({ detail: "Azienda non trovata." });
@@ -192,6 +195,7 @@ assetsRouter.post(
   "/:id/archive",
   authenticate,
   requireRole(WRITE_ROLES),
+  requirePlanFeature("assetRegister"),
   asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.user || !req.user.companyId) {
       res.status(401).json({ detail: "Azienda non trovata." });
@@ -211,6 +215,7 @@ assetsRouter.post(
   "/:id/reactivate",
   authenticate,
   requireRole(WRITE_ROLES),
+  requirePlanFeature("assetRegister"),
   asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.user || !req.user.companyId) {
       res.status(401).json({ detail: "Azienda non trovata." });
