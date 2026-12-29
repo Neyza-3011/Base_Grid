@@ -68,3 +68,27 @@ describe("customer API identifier encoding", () => {
     );
   });
 });
+
+describe("customer and location API response identity validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([undefined, null, "", "   "])(
+    "rejects a missing or blank customer ID in a successful list response (%s)",
+    async (id) => {
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => [{ id }],
+      } as Response);
+
+      await expect(fetchCustomers()).rejects.toMatchObject({
+        name: "CustomersApiError",
+        status: 502,
+      });
+    },
+  );
+});
