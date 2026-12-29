@@ -379,3 +379,27 @@ describe("getInterventionScore identifier encoding", () => {
     );
   });
 });
+
+describe("intervention API response identity validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([undefined, null, "", "   "])(
+    "rejects a missing or blank intervention ID in a successful list response (%s)",
+    async (id) => {
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [{ id }], totalCount: 1 }),
+      } as Response);
+
+      await expect(getInterventions()).rejects.toMatchObject({
+        name: "InterventionsApiError",
+        status: 502,
+      });
+    },
+  );
+});
