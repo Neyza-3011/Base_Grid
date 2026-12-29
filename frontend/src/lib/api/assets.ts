@@ -88,6 +88,32 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
   throw new AssetsApiError(errorMessage, res.status);
 }
 
+function hasValidAssetId(value: unknown): value is { id: string } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof (value as { id?: unknown }).id === "string" &&
+    (value as { id: string }).id.trim().length > 0
+  );
+}
+
+async function parseAssetResponse(res: Response): Promise<Asset> {
+  const payload = await parseResponseOrThrow<unknown>(res);
+  if (!hasValidAssetId(payload)) {
+    throw new AssetsApiError("Risposta non valida dal server degli asset.", 502);
+  }
+  return payload as Asset;
+}
+
+async function parseAssetsListResponse(res: Response): Promise<Asset[]> {
+  const payload = await parseResponseOrThrow<unknown>(res);
+  if (!Array.isArray(payload) || !payload.every(hasValidAssetId)) {
+    throw new AssetsApiError("Risposta non valida dal server degli asset.", 502);
+  }
+  return payload as Asset[];
+}
+
 const ASSET_TYPES: readonly AssetType[] = [
   "quadro",
   "fotovoltaico",
@@ -156,7 +182,7 @@ export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]
     credentials: "include",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
   });
-  return parseResponseOrThrow<Asset[]>(res);
+  return parseAssetsListResponse(res);
 }
 
 export async function fetchAsset(id: string): Promise<Asset> {
@@ -165,7 +191,7 @@ export async function fetchAsset(id: string): Promise<Asset> {
     credentials: "include",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
   });
-  return parseResponseOrThrow<Asset>(res);
+  return parseAssetResponse(res);
 }
 
 export async function createAsset(payload: CreateAssetPayload): Promise<Asset> {
@@ -178,7 +204,7 @@ export async function createAsset(payload: CreateAssetPayload): Promise<Asset> {
     }),
     body: JSON.stringify(payload),
   });
-  return parseResponseOrThrow<Asset>(res);
+  return parseAssetResponse(res);
 }
 
 export async function updateAsset(id: string, payload: UpdateAssetPayload): Promise<Asset> {
@@ -191,7 +217,7 @@ export async function updateAsset(id: string, payload: UpdateAssetPayload): Prom
     }),
     body: JSON.stringify(payload),
   });
-  return parseResponseOrThrow<Asset>(res);
+  return parseAssetResponse(res);
 }
 
 export async function archiveAsset(id: string): Promise<Asset> {
@@ -200,7 +226,7 @@ export async function archiveAsset(id: string): Promise<Asset> {
     credentials: "include",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
   });
-  return parseResponseOrThrow<Asset>(res);
+  return parseAssetResponse(res);
 }
 
 export async function reactivateAsset(id: string): Promise<Asset> {
@@ -209,5 +235,5 @@ export async function reactivateAsset(id: string): Promise<Asset> {
     credentials: "include",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
   });
-  return parseResponseOrThrow<Asset>(res);
+  return parseAssetResponse(res);
 }
