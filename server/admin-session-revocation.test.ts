@@ -62,6 +62,18 @@ async function request(
 }
 
 describe("Platform user lifecycle access-token revocation", () => {
+  it("rejects an already-issued access token after the account becomes inactive", async () => {
+    const technician = await db.findUserByEmail("tech@rossi.it");
+    expect(technician).toBeTruthy();
+    if (!technician) throw new Error("Missing seeded technician");
+
+    const token = generateTokens(technician).accessToken;
+    await db.updateUser(technician.id, { isActive: false });
+
+    const response = await request("/api/v1/users/me", token);
+    expect(response.status).toBe(401);
+  });
+
   it("rejects platform user activation without CSRF and preserves inactive state", async () => {
     const ceo = await db.findUserByEmail("jack.cardinali15@gmail.com");
     const technician = await db.findUserByEmail("tech@rossi.it");
