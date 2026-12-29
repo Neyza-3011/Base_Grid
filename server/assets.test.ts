@@ -478,7 +478,7 @@ describe("P1.3 Assets / Site Equipment Suite", () => {
       expect(returnedIds).not.toContain(assetA.id);
     });
 
-
+    it("filters active assets and supports type and search", async () => {
       const auth = await createTestUserAndLogin(companyA, "admin");
       const customer = await db.createCustomer(companyA, { displayName: "Acme SpA" });
       const loc1 = await db.createLocation(companyA, customer.id, { name: "Sede 1", address: "A", city: "C" });
