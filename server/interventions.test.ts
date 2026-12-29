@@ -2284,4 +2284,14 @@ describe("Interventions Backend Module (P1.4)", () => {
     expect(await db.getInterventionByIdAndCompany(created.id, companyA)).toEqual(before);
   });
 
+  it("rejects repeated scalar status filters on the intervention list", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const response = await apiRequest("/api/v1/interventions?status=scheduled&status=completed", {
+      cookies: auth.cookies,
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.data.detail).toMatch(/valori singoli/i);
+  });
+
 });
