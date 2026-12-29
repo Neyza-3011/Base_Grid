@@ -414,8 +414,8 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
           ))}
         </div>
         <p className="mx-auto mt-7 max-w-3xl text-center text-xs leading-relaxed text-white/45">
-          La prova dura 14 giorni e non richiede una carta per iniziare. L’attivazione del piano a
-          pagamento viene gestita separatamente: il checkout online non è ancora disponibile.
+          La prova dura 14 giorni, non richiede una carta e non avvia addebiti automatici.
+          L’attivazione del piano a pagamento viene gestita separatamente: il checkout online non è ancora disponibile.
         </p>
       </div>
     </section>
