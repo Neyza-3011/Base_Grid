@@ -154,11 +154,24 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
 }
 
 const INTERVENTION_STATUSES: readonly InterventionStatus[] = [
-  "nuovo", "da_assegnare", "assegnato", "in_viaggio", "sul_posto",
-  "in_lavorazione", "in_attesa", "completato", "verificato",
-  "pronto_per_fatturazione", "fatturato",
+  "nuovo",
+  "da_assegnare",
+  "assegnato",
+  "in_viaggio",
+  "sul_posto",
+  "in_lavorazione",
+  "in_attesa",
+  "completato",
+  "verificato",
+  "pronto_per_fatturazione",
+  "fatturato",
 ];
-const INTERVENTION_PRIORITIES: readonly InterventionPriority[] = ["bassa", "media", "alta", "urgente"];
+const INTERVENTION_PRIORITIES: readonly InterventionPriority[] = [
+  "bassa",
+  "media",
+  "alta",
+  "urgente",
+];
 
 function hasValidInterventionId(value: unknown): value is { id: string } {
   return (
