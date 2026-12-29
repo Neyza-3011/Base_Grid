@@ -19,12 +19,14 @@ export const Route = createFileRoute("/")({
       { title: "BaseGrid — Gestionale operativo per imprese elettriche" },
       {
         name: "description",
-        content: "BaseGrid aiuta le imprese elettriche a organizzare clienti, sedi, asset, interventi, ore, materiali e rapportini PDF in un unico flusso operativo.",
+        content:
+          "BaseGrid aiuta le imprese elettriche a organizzare clienti, sedi, asset, interventi, ore, materiali e rapportini PDF in un unico flusso operativo.",
       },
       { property: "og:title", content: "BaseGrid — Gestione interventi per imprese elettriche" },
       {
         property: "og:description",
-        content: "Organizza il lavoro dei tecnici, raccogli i dati dell’intervento e prepara il rapportino per l’ufficio.",
+        content:
+          "Organizza il lavoro dei tecnici, raccogli i dati dell’intervento e prepara il rapportino per l’ufficio.",
       },
     ],
   }),
