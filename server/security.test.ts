@@ -2,6 +2,13 @@ import { describe, it, expect } from "vitest";
 import { getJwtSecret, assertValidJwtSecret, isValidEmail } from "./security";
 
 describe("Email Address Validation", () => {
+  it("normalizes surrounding whitespace but rejects malformed email structures", () => {
+    expect(isValidEmail("  User@Example.com  ")).toBe(true);
+    expect(isValidEmail("user@localhost")).toBe(false);
+    expect(isValidEmail("user@@example.com")).toBe(false);
+    expect(isValidEmail("user example@example.com")).toBe(false);
+  });
+
   it("accepts ordinary email addresses and rejects addresses longer than 254 characters", () => {
     expect(isValidEmail("user@example.com")).toBe(true);
     expect(isValidEmail(`${"a".repeat(250)}@b.co`)).toBe(false);
