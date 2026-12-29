@@ -49,8 +49,8 @@ export function WorkflowShowcase() {
             </h2>
             <p className="mt-5 text-base leading-relaxed text-white/60">
               {
-              "Una panoramica illustrativa delle schermate operative: pianificazione, assegnazione del tecnico e raccolta dei dati necessari a documentare l’intervento."
-            }
+                "Una panoramica illustrativa delle schermate operative: pianificazione, assegnazione del tecnico e raccolta dei dati necessari a documentare l’intervento."
+              }
             </p>
             <p className="mt-4 text-xs leading-relaxed text-white/40">
               Interfaccia dimostrativa con dati fittizi; non è una schermata di un account reale.
