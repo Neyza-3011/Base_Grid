@@ -40,9 +40,7 @@ export function HowItWorks() {
     <section id="come-funziona" className="relative border-t border-white/5 py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="max-w-3xl">
-          <span className="text-xs uppercase tracking-[0.2em] text-primary/80">
-            Come funziona
-          </span>
+          <span className="text-xs uppercase tracking-[0.2em] text-primary/80">Come funziona</span>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
             Un flusso chiaro, dalla richiesta al lavoro documentato.
           </h2>
@@ -340,9 +338,7 @@ export function Pricing({ onSignup }: { onSignup: () => void }) {
     <section id="prezzi" className="relative border-t border-white/5 py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="text-xs uppercase tracking-[0.2em] text-primary/80">
-            Prezzi
-          </span>
+          <span className="text-xs uppercase tracking-[0.2em] text-primary/80">Prezzi</span>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
             Un piano adatto alla dimensione della tua squadra.
           </h2>
@@ -450,8 +446,12 @@ export function Footer() {
           <a href="#funzionalita" className="hover:text-white transition-colors">
             Funzionalità
           </a>
-          <a href="#come-funziona" className="hover:text-white transition-colors">Come funziona</a>
-          <a href="#prezzi" className="hover:text-white transition-colors">Prezzi</a>
+          <a href="#come-funziona" className="hover:text-white transition-colors">
+            Come funziona
+          </a>
+          <a href="#prezzi" className="hover:text-white transition-colors">
+            Prezzi
+          </a>
           <a href="#supporto" className="hover:text-white transition-colors">
             Prova gratuita
           </a>
