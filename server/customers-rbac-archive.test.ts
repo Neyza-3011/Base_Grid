@@ -976,4 +976,14 @@ describe("Customers & Locations Server-Side RBAC, Archive/Reactivate & Tenant Is
     expect(after.status).toBe(200);
     expect(after.data).toEqual(before.data);
   });
+  it("rejects customer-list search values longer than 255 characters", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const response = await apiRequest(`/api/v1/customers?search=${"x".repeat(256)}`, {
+      cookies: auth.cookies,
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.data.detail).toMatch(/255 caratteri/i);
+  });
+
 });
