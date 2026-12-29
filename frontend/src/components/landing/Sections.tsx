@@ -186,16 +186,14 @@ export function TimeSavings() {
               Meno lavoro amministrativo ripetuto. Più tempo per gli interventi.
             </h2>
             <p className="mt-5 text-base leading-relaxed text-white/60">
-              BaseGrid collega le informazioni raccolte sul campo con il lavoro
-              dell’ufficio. Ore, materiali, dati dell’intervento e rapportino
-              restano nello stesso flusso, così il team riduce le ricopiature
-              e le ricerche manuali.
+              BaseGrid collega le informazioni raccolte sul campo con il lavoro dell’ufficio. Ore,
+              materiali, dati dell’intervento e rapportino restano nello stesso flusso, così il team
+              riduce le ricopiature e le ricerche manuali.
             </p>
             <p className="mt-4 text-sm leading-relaxed text-white/50">
-              Il tempo recuperato dipende dai processi attuali, dal volume
-              degli interventi e dall’adozione del team. Non promettiamo un
-              numero fisso di ore: il vantaggio nasce dal ridurre i passaggi
-              ripetuti e dal trovare le informazioni già organizzate.
+              Il tempo recuperato dipende dai processi attuali, dal volume degli interventi e
+              dall’adozione del team. Non promettiamo un numero fisso di ore: il vantaggio nasce dal
+              ridurre i passaggi ripetuti e dal trovare le informazioni già organizzate.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
