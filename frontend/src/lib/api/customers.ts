@@ -69,7 +69,20 @@ function hasValidEntityId(value: unknown): value is { id: string } {
     value !== null &&
     "id" in value &&
     typeof (value as { id?: unknown }).id === "string" &&
-    (value as { id: string }).id.trim().length > 0
+    (value as { id: string }).id.trim().length > 0 &&
+    (!("displayName" in value) ||
+      (typeof (value as { displayName?: unknown }).displayName === "string" &&
+        (value as { displayName: string }).displayName.trim().length > 0)) &&
+    (!("customerId" in value) ||
+      (typeof (value as { customerId?: unknown }).customerId === "string" &&
+        (value as { customerId: string }).customerId.trim().length > 0)) &&
+    (!("isActive" in value) || typeof (value as { isActive?: unknown }).isActive === "boolean") &&
+    (!("createdAt" in value) ||
+      (typeof (value as { createdAt?: unknown }).createdAt === "string" &&
+        Number.isFinite(Date.parse((value as { createdAt: string }).createdAt)))) &&
+    (!("updatedAt" in value) ||
+      (typeof (value as { updatedAt?: unknown }).updatedAt === "string" &&
+        Number.isFinite(Date.parse((value as { updatedAt: string }).updatedAt))))
   );
 }
 
