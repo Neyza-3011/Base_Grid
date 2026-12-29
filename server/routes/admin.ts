@@ -100,6 +100,7 @@ adminRouter.put("/tenants/:companyId/profile", asyncHandler(async (req: any, res
     "address",
     "default_hourly_rate",
     "report_footer_notes",
+    "subscription_plan_id",
   ]);
   const keys = Object.keys(req.body);
   if (keys.length === 0 || keys.some((key) => !allowedFields.has(key))) {
@@ -121,6 +122,12 @@ adminRouter.put("/tenants/:companyId/profile", asyncHandler(async (req: any, res
       input[internalKey] = req.body[externalKey];
     }
   }
+  if (req.body.subscription_plan_id !== undefined) {
+    if (typeof req.body.subscription_plan_id !== "string") {
+      throw new ValidationError("Il campo subscription_plan_id deve essere una stringa.");
+    }
+    input.subscriptionPlanId = req.body.subscription_plan_id;
+  }
   if (req.body.default_hourly_rate !== undefined) {
     if (typeof req.body.default_hourly_rate !== "number" || !Number.isFinite(req.body.default_hourly_rate)) {
       throw new ValidationError("Il campo default_hourly_rate deve essere un numero valido.");
@@ -130,7 +137,7 @@ adminRouter.put("/tenants/:companyId/profile", asyncHandler(async (req: any, res
 
   const updated = await companyService.updateCompanySettings(companyId, input as any, "superadmin", {
     actorUserId: req.user.id,
-    action: "tenant.profile.updated",
+    action: input.subscriptionPlanId ? "tenant.plan.assigned" : "tenant.profile.updated",
     targetType: "company",
     targetId: companyId,
   });
@@ -142,6 +149,8 @@ adminRouter.put("/tenants/:companyId/profile", asyncHandler(async (req: any, res
       address: updated.address,
       default_hourly_rate: updated.defaultHourlyRate,
       report_footer_notes: updated.reportFooterNotes,
+      subscription_plan_id: updated.subscriptionPlanId ?? null,
+      max_users: updated.maxUsers,
       setup_complete: isCompanySetupComplete(updated),
       created_at: updated.createdAt,
       updated_at: updated.updatedAt,
