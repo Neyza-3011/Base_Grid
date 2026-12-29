@@ -119,3 +119,27 @@ describe("fetchAssets query encoding", () => {
     );
   });
 });
+
+describe("fetchAssets response identity validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([undefined, null, "", "   "])(
+    "rejects a missing or blank asset ID in a successful list response (%s)",
+    async (id) => {
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => [{ id }],
+      } as Response);
+
+      await expect(fetchAssets()).rejects.toMatchObject({
+        name: "AssetsApiError",
+        status: 502,
+      });
+    },
+  );
+});
