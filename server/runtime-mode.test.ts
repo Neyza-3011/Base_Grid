@@ -364,4 +364,11 @@ describe("Runtime Mode & Dual-Environment Architecture", () => {
       );
     });
   });
+
+    it("rejects a known placeholder JWT secret in production", () => {
+      expect(() => getJwtSecret({
+        BASEGRID_RUNTIME_MODE: "production",
+        JWT_SECRET: "basegrid-production-secure-jwt-key-2026-auth-authoritative",
+      })).toThrow(/known insecure placeholder/i);
+    });
 });
