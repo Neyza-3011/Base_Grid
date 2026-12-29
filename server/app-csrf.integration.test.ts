@@ -77,4 +77,13 @@ describe("CSRF middleware integration in the real application", () => {
 
     expect(response.status).toBe(401);
   });
+  it("rejects PATCH state changes without a CSRF token", async () => {
+    const response = await request(createApp())
+      .patch("/api/v1/reports/report-test")
+      .send({});
+
+    expect(response.status).toBe(403);
+    expect(response.body.detail).toMatch(/CSRF/i);
+  });
+
 });
