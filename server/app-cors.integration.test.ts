@@ -62,4 +62,13 @@ describe("Production CORS allow-list integration", () => {
     expect(response.headers["access-control-allow-credentials"]).toBe("true");
     expect(response.headers["access-control-allow-headers"]).toContain("x-csrf-token");
   });
+  it("does not grant browser access to the opaque null origin", async () => {
+    const response = await request(createProductionCorsApp())
+      .get("/health")
+      .set("Origin", "null");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
 });
