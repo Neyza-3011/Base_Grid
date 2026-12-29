@@ -19,6 +19,7 @@ describe("server-side plan feature gate", () => {
 
   it("does not apply tenant plan limits to the platform superadmin", () => {
     expect(invoke("starter", "assetRegister", "superadmin").next).toHaveBeenCalledOnce();
+    expect(invoke("starter", "companyBranding", "superadmin").next).toHaveBeenCalledOnce();
   });
 
   it("denies asset register access for Starter", () => {
