@@ -835,3 +835,27 @@ describe("fetchReportPdfBlob minimum payload validation", () => {
     });
   });
 });
+
+describe("mapDtoToReport identity validation", () => {
+  it.each([undefined, null, "", "   "])(
+    "rejects a missing or blank report ID instead of exposing an unusable record (%s)",
+    (id) => {
+      const dto = {
+        id,
+        date: "2026-09-26",
+        time: "15:00",
+        work_hours: 2,
+        travel_hours: 0,
+        status: "submitted" as const,
+        client: { name: "Cliente Test" },
+        technician: { full_name: "Tecnico Test" },
+        materials_used: [],
+        created_at: "2026-09-26T15:00:00.000Z",
+      };
+
+      expect(() =>
+        mapDtoToReport(dto as unknown as Parameters<typeof mapDtoToReport>[0]),
+      ).toThrow(ReportsApiError);
+    },
+  );
+});

@@ -136,6 +136,8 @@ export function mapDtoToReport(dto: ApiReportResponse): Report {
   if (
     !dto ||
     typeof dto !== "object" ||
+    typeof dto.id !== "string" ||
+    dto.id.trim().length === 0 ||
     (dto.status !== "draft" && dto.status !== "submitted" && dto.status !== "approved") ||
     typeof dto.created_at !== "string" ||
     dto.created_at.trim().length === 0 ||
