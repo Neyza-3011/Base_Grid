@@ -121,8 +121,8 @@ function Index() {
       </section>
 
       <HowItWorks />
-      <Features />
       <WorkflowShowcase />
+      <Features />
       <TimeSavings />
       <section className="relative border-t border-white/5 py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
