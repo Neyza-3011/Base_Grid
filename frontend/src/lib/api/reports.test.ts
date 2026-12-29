@@ -860,7 +860,6 @@ describe("mapDtoToReport identity validation", () => {
   );
 });
 
-
 describe("report materials DTO validation", () => {
   const validReport = {
     id: "rep-material-validation",
@@ -875,20 +874,30 @@ describe("report materials DTO validation", () => {
     created_at: "2026-09-26T15:00:00.000Z",
   };
 
-  it.each(["invalid", "", null])("rejects unsupported materials status (%s)", (materialsStatus) => {
-    expect(() => mapDtoToReport({
-      ...validReport,
-      materials_status: materialsStatus,
-    } as unknown as Parameters<typeof mapDtoToReport>[0])).toThrow(ReportsApiError);
-  });
-
-  it.each([null, "not-an-array", [{ name: "", quantity: 1 }], [{ name: "Cavo", quantity: Number.NaN }], [{ name: "Cavo", quantity: -1 }]])(
-    "rejects malformed materials instead of returning an empty list (%o)",
-    (materials) => {
-      expect(() => mapDtoToReport({
-        ...validReport,
-        materials_used: materials,
-      } as unknown as Parameters<typeof mapDtoToReport>[0])).toThrow(ReportsApiError);
+  it.each(["invalid", "", null])(
+    "rejects unsupported materials status (%s)",
+    (materialsStatus) => {
+      expect(() =>
+        mapDtoToReport({
+          ...validReport,
+          materials_status: materialsStatus,
+        } as unknown as Parameters<typeof mapDtoToReport>[0]),
+      ).toThrow(ReportsApiError);
     },
   );
+
+  it.each([
+    null,
+    "not-an-array",
+    [{ name: "", quantity: 1 }],
+    [{ name: "Cavo", quantity: Number.NaN }],
+    [{ name: "Cavo", quantity: -1 }],
+  ])("rejects malformed materials instead of returning an empty list (%o)", (materials) => {
+    expect(() =>
+      mapDtoToReport({
+        ...validReport,
+        materials_used: materials,
+      } as unknown as Parameters<typeof mapDtoToReport>[0]),
+    ).toThrow(ReportsApiError);
+  });
 });
