@@ -121,8 +121,8 @@ function BillingPage() {
               <p className="mt-2 text-xs text-emerald-200">
                 Durante la prova puoi utilizzare BaseGrid e creare o modificare dati operativi fino
                 alla scadenza indicata sopra. Alla scadenza l&apos;azienda passa in sola lettura:
-                per continuare a lavorare è necessario attivare un piano tramite il supporto,
-                perché il checkout online non è configurato.
+                per continuare a lavorare è necessario attivare un piano tramite il supporto, perché
+                il checkout online non è configurato.
               </p>
             </div>
           ) : trialStatus?.status === "expired" ? (
