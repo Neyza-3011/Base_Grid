@@ -94,7 +94,14 @@ function hasValidAssetId(value: unknown): value is { id: string } {
     value !== null &&
     "id" in value &&
     typeof (value as { id?: unknown }).id === "string" &&
-    (value as { id: string }).id.trim().length > 0
+    (value as { id: string }).id.trim().length > 0 &&
+    (!("assetType" in value) ||
+      (typeof (value as { assetType?: unknown }).assetType === "string" &&
+        ASSET_TYPES.includes((value as { assetType: AssetType }).assetType))) &&
+    (!("status" in value) ||
+      (typeof (value as { status?: unknown }).status === "string" &&
+        ASSET_STATUSES.includes((value as { status: AssetStatus }).status))) &&
+    (!("isActive" in value) || typeof (value as { isActive?: unknown }).isActive === "boolean")
   );
 }
 
