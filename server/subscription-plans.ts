@@ -14,7 +14,7 @@ export const SUBSCRIPTION_PLANS = {
     features: { assetRegister: false, companyBranding: false },
     target: "Imprese con un piccolo team operativo",
     includedCapabilities: [
-      "Gestione clienti, sedi e asset",
+      "Gestione clienti e sedi",
       "Pianificazione degli interventi",
       "Registrazione di ore e materiali",
       "Rapportini PDF e firme dove supportate dal flusso",
@@ -30,6 +30,7 @@ export const SUBSCRIPTION_PLANS = {
     target: "Ufficio e tecnici coordinati",
     includedCapabilities: [
       "Tutte le capacità Starter",
+      "Registro asset e impianti collegati",
       "Più utenti per coordinare ufficio e tecnici",
     ],
   },
@@ -42,6 +43,7 @@ export const SUBSCRIPTION_PLANS = {
     target: "Imprese con più squadre e un flusso operativo strutturato",
     includedCapabilities: [
       "Tutte le capacità Team",
+      "Logo aziendale nei rapportini PDF",
       "Capienza team più ampia",
     ],
   },
