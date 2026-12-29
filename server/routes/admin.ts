@@ -67,7 +67,8 @@ adminRouter.get("/tenants", asyncHandler(async (_req: any, res: any): Promise<vo
   const tenants = tenantsList.map((company) => ({
     id: company.id,
     name: company.name,
-    plan: company.stripeSubscriptionStatus || null,
+    plan: company.subscriptionPlanId || null,
+    subscription_status: company.stripeSubscriptionStatus || null,
     created_at: company.createdAt,
     max_users: company.maxUsers,
     is_active: company.isActive ?? true,
@@ -81,7 +82,7 @@ adminRouter.get("/tenants", asyncHandler(async (_req: any, res: any): Promise<vo
 
 /**
  * PUT /api/v1/admin/tenants/:companyId/profile
- * Update only editable company profile fields. Platform/billing controls are intentionally excluded.
+ * Update tenant profile and platform-assigned commercial plan. Payment status remains separate.
  */
 adminRouter.put("/tenants/:companyId/profile", asyncHandler(async (req: any, res: any): Promise<void> => {
   const companyId = typeof req.params.companyId === "string" ? req.params.companyId.trim() : "";
@@ -543,6 +544,7 @@ adminRouter.get("/tenants/:companyId", asyncHandler(async (req: any, res: any): 
       default_hourly_rate: company.defaultHourlyRate,
       report_footer_notes: company.reportFooterNotes,
       subscription_status: company.stripeSubscriptionStatus || null,
+      subscription_plan_id: company.subscriptionPlanId ?? null,
       max_users: company.maxUsers,
       feature_pdf_export: company.featurePdfExport,
       is_active: company.isActive ?? true,
