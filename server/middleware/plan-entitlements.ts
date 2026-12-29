@@ -1,0 +1,35 @@
+import { NextFunction, Request, Response } from "express";
+import { getSubscriptionPlan, SubscriptionPlanFeature } from "../subscription-plans";
+
+/**
+ * Enforces a server-side plan feature when a tenant has an explicit plan.
+ * Legacy/unassigned tenants retain existing behavior until migrated/assigned.
+ */
+export function requirePlanFeature(feature: SubscriptionPlanFeature) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const planId = req.company?.subscriptionPlanId;
+    if (!planId) {
+      next();
+      return;
+    }
+
+    const plan = getSubscriptionPlan(planId);
+    if (!plan) {
+      res.status(403).json({
+        code: "PLAN_CONFIGURATION_INVALID",
+        detail: "Il piano aziendale non è valido. Contatta il supporto.",
+      });
+      return;
+    }
+
+    if (!plan.features[feature]) {
+      res.status(403).json({
+        code: "PLAN_FEATURE_NOT_INCLUDED",
+        detail: "Questa funzione non è inclusa nel piano aziendale assegnato.",
+      });
+      return;
+    }
+
+    next();
+  };
+}
