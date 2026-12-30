@@ -1,0 +1,52 @@
+name: Send OVH MX Plan Drafts
+
+on:
+  schedule:
+    - cron: "15 9 * * 2"
+      timezone: "Europe/Rome"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Safety mode: count drafts only; do not send or modify messages"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ovh-send-drafts
+  cancel-in-progress: false
+
+jobs:
+  send-drafts:
+    name: Process OVH drafts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OVH_EMAIL: \${{ secrets.OVH_EMAIL }}
+      OVH_PASSWORD: \${{ secrets.OVH_PASSWORD }}
+      OVH_IMAP_HOST: ssl0.ovh.net
+      OVH_IMAP_PORT: "993"
+      OVH_SMTP_HOST: ssl0.ovh.net
+      OVH_SMTP_PORT: "465"
+      MAX_MESSAGES_PER_RUN: "500"
+      DRY_RUN: \${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate script syntax
+        run: python -m py_compile scripts/ovh_send_drafts.py
+      - name: Verify required secrets exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$OVH_EMAIL" || { echo "::error::Missing GitHub Actions secret OVH_EMAIL"; exit 1; }
+          test -n "$OVH_PASSWORD" || { echo "::error::Missing GitHub Actions secret OVH_PASSWORD"; exit 1; }
+      - name: Process drafts
+        run: python scripts/ovh_send_drafts.py
