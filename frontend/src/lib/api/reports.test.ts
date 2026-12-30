@@ -898,3 +898,31 @@ describe("report materials DTO validation", () => {
     ).toThrow(ReportsApiError);
   });
 });
+
+describe("report DTO required party validation", () => {
+  const validDto = {
+    id: "report-1",
+    date: "2026-12-30",
+    time: "10:30",
+    work_hours: 1,
+    travel_hours: 0,
+    status: "draft" as const,
+    client: { name: "Cliente Test" },
+    technician: { full_name: "Tecnico Test" },
+    materials_used: [],
+    created_at: "2026-12-30T10:30:00.000Z",
+  };
+
+  it.each(["client", "technician"] as const)(
+    "rejects a DTO with missing %s identity instead of fabricating a placeholder",
+    (field) => {
+      const malformed = { ...validDto, [field]: undefined };
+      expect(() =>
+        mapDtoToReport(malformed as unknown as Parameters<typeof mapDtoToReport>[0]),
+      ).toThrow(ReportsApiError);
+      expect(() =>
+        mapDtoToReport(malformed as unknown as Parameters<typeof mapDtoToReport>[0]),
+      ).toThrow("Risposta non valida dal server dei rapportini.");
+    },
+  );
+});
