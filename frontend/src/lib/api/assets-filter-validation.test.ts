@@ -56,3 +56,32 @@ describe("asset API successful response contract", () => {
     });
   });
 });
+
+describe("asset filter runtime type validation", () => {
+  it("rejects non-string search values before making a request", async () => {
+    globalThis.fetch = vi.fn();
+    await expect(fetchAssets({ search: 42 as unknown as string })).rejects.toMatchObject({
+      name: "AssetsApiError",
+      status: 400,
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-string linked entity filters before making a request", async () => {
+    globalThis.fetch = vi.fn();
+    await expect(fetchAssets({ customerId: 123 as unknown as string })).rejects.toMatchObject({
+      name: "AssetsApiError",
+      status: 400,
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-boolean activeOnly values before making a request", async () => {
+    globalThis.fetch = vi.fn();
+    await expect(fetchAssets({ activeOnly: "false" as unknown as boolean })).rejects.toMatchObject({
+      name: "AssetsApiError",
+      status: 400,
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+});

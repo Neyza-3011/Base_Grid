@@ -167,11 +167,24 @@ export interface FetchAssetsFilters {
 }
 
 export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]> {
-  if (filters?.limit !== undefined && (!Number.isSafeInteger(filters.limit) || filters.limit < 1)) {
-    throw new AssetsApiError("Parametro limit non valido: usare un intero positivo.", 400);
+  if (filters?.search !== undefined && typeof filters.search !== "string") {
+    throw new AssetsApiError("Il filtro di ricerca deve essere testo.", 400);
   }
   if (filters?.search !== undefined && filters.search.length > 255) {
     throw new AssetsApiError("Il filtro di ricerca non può superare 255 caratteri.", 400);
+  }
+  if (
+    [filters?.customerId, filters?.locationId].some(
+      (value) => value !== undefined && typeof value !== "string",
+    )
+  ) {
+    throw new AssetsApiError("Gli identificativi dei filtri devono essere stringhe.", 400);
+  }
+  if (filters?.activeOnly !== undefined && typeof filters.activeOnly !== "boolean") {
+    throw new AssetsApiError("Il filtro activeOnly deve essere booleano.", 400);
+  }
+  if (filters?.limit !== undefined && (!Number.isSafeInteger(filters.limit) || filters.limit < 1)) {
+    throw new AssetsApiError("Parametro limit non valido: usare un intero positivo.", 400);
   }
   if (
     [filters?.customerId, filters?.locationId].some(
