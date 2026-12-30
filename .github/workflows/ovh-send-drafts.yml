@@ -25,14 +25,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      OVH_EMAIL: \${{ secrets.OVH_EMAIL }}
-      OVH_PASSWORD: \${{ secrets.OVH_PASSWORD }}
+      OVH_EMAIL: ${{ secrets.OVH_EMAIL }}
+      OVH_PASSWORD: ${{ secrets.OVH_PASSWORD }}
       OVH_IMAP_HOST: ssl0.ovh.net
       OVH_IMAP_PORT: "993"
       OVH_SMTP_HOST: ssl0.ovh.net
       OVH_SMTP_PORT: "465"
       MAX_MESSAGES_PER_RUN: "500"
-      DRY_RUN: \${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}
+      DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
