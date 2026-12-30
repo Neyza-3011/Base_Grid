@@ -291,7 +291,7 @@ export async function fetchLocations(
   customerId: string,
   searchOrOptions?: string | { search?: string; activeOnly?: boolean },
   activeOnlyParam = true,
-  ): Promise<Location[]> {
+): Promise<Location[]> {
   validateCustomerId(customerId);
   let search: string | undefined;
   let activeOnly = activeOnlyParam;
