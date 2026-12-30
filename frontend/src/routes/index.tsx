@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Nav } from "@/components/landing/Nav";
 import { AuthModal } from "@/components/landing/AuthModal";
@@ -36,6 +36,15 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [modal, setModal] = useState<null | "login" | "signup" | "forgot">(null);
+
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("auth") === "login"
+    ) {
+      setModal("login");
+    }
+  }, []);
 
   return (
     <div id="top" className="min-h-screen bg-[#090D16] text-white overflow-x-hidden">
