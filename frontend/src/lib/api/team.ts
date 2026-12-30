@@ -93,7 +93,7 @@ function validateCreateTeamMemberInput(data: CreateTeamMemberInput): void {
     !data ||
     typeof data !== "object" ||
     typeof data.email !== "string" ||
-    !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.email.trim()) ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim()) ||
     typeof data.fullName !== "string" ||
     !data.fullName.trim() ||
     !TEAM_MEMBER_ROLES.includes(data.role) ||
