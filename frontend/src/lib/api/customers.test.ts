@@ -57,6 +57,8 @@ describe("customer API identifier encoding", () => {
         id: "customer/with?reserved",
         displayName: "Cliente",
         isActive: true,
+        createdAt: "2026-12-30T10:00:00.000Z",
+        updatedAt: "2026-12-30T10:00:00.000Z",
       }),
     } as Response);
 
@@ -113,6 +115,42 @@ describe("customer and location API typed field validation", () => {
     await expect(fetchCustomers()).rejects.toMatchObject({
       name: "CustomersApiError",
       status: 502,
+    });
+  });
+});
+
+describe("customer and location required response fields", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("rejects a customer response missing required fields", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [{ id: "customer-1" }],
+    } as Response);
+
+    await expect(fetchCustomers()).rejects.toMatchObject({
+      name: "CustomersApiError",
+      status: 502,
+      message: "Risposta non valida dal server di clienti e sedi.",
+    });
+  });
+
+  it("rejects a location response missing required fields", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [{ id: "location-1", customerId: "customer-1" }],
+    } as Response);
+
+    await expect(fetchLocations("customer-1")).rejects.toMatchObject({
+      name: "CustomersApiError",
+      status: 502,
+      message: "Risposta non valida dal server di clienti e sedi.",
     });
   });
 });

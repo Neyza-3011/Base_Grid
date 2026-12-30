@@ -86,17 +86,57 @@ function hasValidEntityId(value: unknown): value is { id: string } {
   );
 }
 
-async function parseEntityResponse<T>(res: Response): Promise<T> {
+function hasValidCustomer(value: unknown): value is Customer {
+  if (!hasValidEntityId(value)) return false;
+  const customer = value as Record<string, unknown>;
+  return (
+    typeof customer.displayName === "string" &&
+    customer.displayName.trim().length > 0 &&
+    typeof customer.isActive === "boolean" &&
+    typeof customer.createdAt === "string" &&
+    Number.isFinite(Date.parse(customer.createdAt)) &&
+    typeof customer.updatedAt === "string" &&
+    Number.isFinite(Date.parse(customer.updatedAt))
+  );
+}
+
+function hasValidLocation(value: unknown): value is Location {
+  if (!hasValidEntityId(value)) return false;
+  const location = value as Record<string, unknown>;
+  return (
+    typeof location.customerId === "string" &&
+    location.customerId.trim().length > 0 &&
+    typeof location.name === "string" &&
+    location.name.trim().length > 0 &&
+    typeof location.address === "string" &&
+    location.address.trim().length > 0 &&
+    typeof location.city === "string" &&
+    location.city.trim().length > 0 &&
+    typeof location.isActive === "boolean" &&
+    typeof location.createdAt === "string" &&
+    Number.isFinite(Date.parse(location.createdAt)) &&
+    typeof location.updatedAt === "string" &&
+    Number.isFinite(Date.parse(location.updatedAt))
+  );
+}
+
+async function parseEntityResponse<T>(
+  res: Response,
+  validator: (value: unknown) => value is T,
+): Promise<T> {
   const payload = await parseResponseOrThrow<unknown>(res);
-  if (!hasValidEntityId(payload)) {
+  if (!validator(payload)) {
     throw new CustomersApiError("Risposta non valida dal server di clienti e sedi.", 502);
   }
   return payload as T;
 }
 
-async function parseEntityListResponse<T>(res: Response): Promise<T[]> {
+async function parseEntityListResponse<T>(
+  res: Response,
+  validator: (value: unknown) => value is T,
+): Promise<T[]> {
   const payload = await parseResponseOrThrow<unknown>(res);
-  if (!Array.isArray(payload) || !payload.every(hasValidEntityId)) {
+  if (!Array.isArray(payload) || !payload.every(validator)) {
     throw new CustomersApiError("Risposta non valida dal server di clienti e sedi.", 502);
   }
   return payload as T[];
@@ -162,7 +202,7 @@ export async function fetchCustomers(
     credentials: "include",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
   });
-  return parseEntityListResponse<Customer>(res);
+  return parseEntityListResponse<Customer>(res, hasValidCustomer);
 }
 
 export async function fetchCustomer(id: string): Promise<Customer> {
@@ -171,7 +211,7 @@ export async function fetchCustomer(id: string): Promise<Customer> {
     credentials: "include",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
   });
-  return parseEntityResponse<Customer>(res);
+  return parseEntityResponse<Customer>(res, hasValidCustomer);
 }
 
 export async function createCustomer(payload: CreateCustomerPayload): Promise<Customer> {
@@ -184,7 +224,7 @@ export async function createCustomer(payload: CreateCustomerPayload): Promise<Cu
     }),
     body: JSON.stringify(payload),
   });
-  return parseEntityResponse<Customer>(res);
+  return parseEntityResponse<Customer>(res, hasValidCustomer);
 }
 
 export async function updateCustomer(
@@ -200,7 +240,7 @@ export async function updateCustomer(
     }),
     body: JSON.stringify(payload),
   });
-  return parseEntityResponse<Customer>(res);
+  return parseEntityResponse<Customer>(res, hasValidCustomer);
 }
 
 export async function archiveCustomer(id: string): Promise<Customer> {
@@ -211,7 +251,7 @@ export async function archiveCustomer(id: string): Promise<Customer> {
       Accept: "application/json",
     }),
   });
-  return parseEntityResponse<Customer>(res);
+  return parseEntityResponse<Customer>(res, hasValidCustomer);
 }
 
 export async function reactivateCustomer(id: string): Promise<Customer> {
@@ -222,7 +262,7 @@ export async function reactivateCustomer(id: string): Promise<Customer> {
       Accept: "application/json",
     }),
   });
-  return parseEntityResponse<Customer>(res);
+  return parseEntityResponse<Customer>(res, hasValidCustomer);
 }
 
 export async function fetchLocations(
@@ -253,7 +293,7 @@ export async function fetchLocations(
       headers: appendCsrfHeaders({ Accept: "application/json" }),
     },
   );
-  return parseEntityListResponse<Location>(res);
+  return parseEntityListResponse<Location>(res, hasValidLocation);
 }
 
 export async function fetchLocation(id: string): Promise<Location> {
@@ -262,7 +302,7 @@ export async function fetchLocation(id: string): Promise<Location> {
     credentials: "include",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
   });
-  return parseEntityResponse<Location>(res);
+  return parseEntityResponse<Location>(res, hasValidLocation);
 }
 
 export async function createLocation(
@@ -278,7 +318,7 @@ export async function createLocation(
     }),
     body: JSON.stringify(payload),
   });
-  return parseEntityResponse<Location>(res);
+  return parseEntityResponse<Location>(res, hasValidLocation);
 }
 
 export async function updateLocation(
@@ -294,7 +334,7 @@ export async function updateLocation(
     }),
     body: JSON.stringify(payload),
   });
-  return parseEntityResponse<Location>(res);
+  return parseEntityResponse<Location>(res, hasValidLocation);
 }
 
 export async function archiveLocation(id: string): Promise<Location> {
@@ -305,7 +345,7 @@ export async function archiveLocation(id: string): Promise<Location> {
       Accept: "application/json",
     }),
   });
-  return parseEntityResponse<Location>(res);
+  return parseEntityResponse<Location>(res, hasValidLocation);
 }
 
 export async function reactivateLocation(id: string): Promise<Location> {
@@ -316,5 +356,5 @@ export async function reactivateLocation(id: string): Promise<Location> {
       Accept: "application/json",
     }),
   });
-  return parseEntityResponse<Location>(res);
+  return parseEntityResponse<Location>(res, hasValidLocation);
 }
