@@ -128,7 +128,7 @@ def main() -> int:
                     fail("Impossibile riaprire Bozze per pulizia.")
                 imap.uid("store", uid, "+FLAGS", r"(\Deleted)")
                 skipped_count += 1
-                print("SKIP: Message-ID già presente in Posta inviata; bozza duplicata rimossa.")
+                print("SKIP: Message-ID già presente in Posta inviata; bozza marcata come eliminata.")
                 continue
             from_addrs = [addr.lower() for _, addr in getaddresses(msg.get_all("From", [])) if addr]
             if MAILBOX.lower() not in from_addrs:
