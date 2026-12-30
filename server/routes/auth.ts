@@ -292,7 +292,7 @@ authRouter.post("/forgot-password", [forgotPasswordLimiter, forgotPasswordAccoun
     }
     const user = await db.findUserByEmail(normalized);
 
-    if (user && user.isActive && config.EMAIL_VERIFICATION_ENABLED) {
+    if (user && user.isActive) {
       // Invalidate existing active reset tokens for this user
       await db.revokeActiveAuthTokens(user.id, "password_reset");
 
