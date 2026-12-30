@@ -132,3 +132,38 @@ describe("team member API role validation", () => {
     );
   });
 });
+
+describe("team invitation response contract", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([
+    { role: "unknown-role" },
+    { role: "superadmin" },
+    { email: " " },
+    { fullName: "" },
+    { companyName: " " },
+  ])("rejects invalid invite metadata (%o)", async (overrides) => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        valid: true,
+        email: "member@example.test",
+        fullName: "Test Member",
+        role: "technician",
+        companyName: "Test Company",
+        expiresAt: "2026-12-31T10:00:00.000Z",
+        ...overrides,
+      }),
+    } as Response);
+
+    const { fetchInviteInfo } = await import("./team");
+    await expect(fetchInviteInfo("invite-token")).rejects.toThrow(
+      "Risposta non valida per l'invito.",
+    );
+  });
+});
