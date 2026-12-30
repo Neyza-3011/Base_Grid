@@ -52,3 +52,25 @@ describe("buildProfileUpdatePayload", () => {
     });
   });
 });
+
+
+describe("profile update validation", () => {
+  const validForm = {
+    fullName: "Mario Rossi",
+    email: "mario@example.it",
+    phone: "",
+    newPassword: "",
+    currentPassword: "",
+  };
+
+  it.each([
+    [{ ...validForm, fullName: "   " }, "Il nome completo è obbligatorio."],
+    [{ ...validForm, email: "  " }, "L'email è obbligatoria."],
+    [
+      { ...validForm, newPassword: "NewSecurePassword123!", currentPassword: "   " },
+      "Inserisci la password attuale per impostarne una nuova.",
+    ],
+  ])("rejects incomplete profile updates", (formData, message) => {
+    expect(() => buildProfileUpdatePayload(formData)).toThrow(message);
+  });
+});
