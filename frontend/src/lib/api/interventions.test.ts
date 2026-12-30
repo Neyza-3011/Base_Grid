@@ -475,7 +475,6 @@ describe("intervention API successful response contract", () => {
   });
 });
 
-
 describe("intervention score response validation", () => {
   const originalFetch = globalThis.fetch;
 
@@ -490,13 +489,17 @@ describe("intervention score response validation", () => {
     {
       score: 50,
       readyForBilling: true,
-      checks: [{ id: "check-1", label: "Documenti", passed: true, weight: 1, isMandatory: true }],
+      checks: [
+        { id: "check-1", label: "Documenti", passed: true, weight: 1, isMandatory: true },
+      ],
       missingMandatoryCount: -1,
     },
     {
       score: 50,
       readyForBilling: true,
-      checks: [{ id: "check-1", label: "Documenti", passed: "yes", weight: 1, isMandatory: true }],
+      checks: [
+        { id: "check-1", label: "Documenti", passed: "yes", weight: 1, isMandatory: true },
+      ],
       missingMandatoryCount: 0,
     },
   ])("rejects malformed score DTOs (%o)", async (payload) => {
