@@ -59,7 +59,7 @@ export function loadConfig(env = process.env): ServerConfig {
   const SUPERADMIN_COMPANY_NAME = env.SUPERADMIN_COMPANY_NAME || "BaseGrid Master Platform";
 
   const EMAIL_PROVIDER = env.EMAIL_PROVIDER || (mode === "production" ? (EMAIL_VERIFICATION_ENABLED ? "" : "none") : "dev");
-  const EMAIL_FROM = env.EMAIL_FROM || (mode === "production" ? (EMAIL_VERIFICATION_ENABLED ? "" : "no-reply@basegrid.io") : "no-reply@basegrid.io");
+  const EMAIL_FROM = env.EMAIL_FROM || (mode === "production" ? (EMAIL_VERIFICATION_ENABLED || EMAIL_PROVIDER === "resend" ? "" : "no-reply@basegrid.io") : "no-reply@basegrid.io");
   const EMAIL_API_KEY = env.EMAIL_API_KEY;
   const SMTP_HOST = env.SMTP_HOST;
   const SMTP_PORT = env.SMTP_PORT ? Number(env.SMTP_PORT) : undefined;
@@ -152,25 +152,27 @@ export function loadConfig(env = process.env): ServerConfig {
       }
     }
 
-    if (EMAIL_VERIFICATION_ENABLED) {
-      if (!EMAIL_PROVIDER) {
-        throw new Error(
-          "CRITICAL CONFIG ERROR: EMAIL_PROVIDER must be provided in production when EMAIL_VERIFICATION_ENABLED is true."
-        );
-      }
-      if (EMAIL_PROVIDER !== "resend") {
-        throw new Error(
-          "CRITICAL CONFIG ERROR: EMAIL_PROVIDER must be 'resend' in production when EMAIL_VERIFICATION_ENABLED is true."
-        );
-      }
+    if (EMAIL_VERIFICATION_ENABLED && !EMAIL_PROVIDER) {
+      throw new Error(
+        "CRITICAL CONFIG ERROR: EMAIL_PROVIDER must be provided in production when EMAIL_VERIFICATION_ENABLED is true."
+      );
+    }
+    if (EMAIL_VERIFICATION_ENABLED && EMAIL_PROVIDER !== "resend") {
+      throw new Error(
+        "CRITICAL CONFIG ERROR: EMAIL_PROVIDER must be 'resend' in production when EMAIL_VERIFICATION_ENABLED is true."
+      );
+    }
+    // Password recovery can send transactional mail even when new-account verification
+    // is disabled, so an explicitly configured Resend provider must always be complete.
+    if (EMAIL_PROVIDER === "resend") {
       if (!EMAIL_API_KEY) {
         throw new Error(
-          "CRITICAL CONFIG ERROR: EMAIL_API_KEY must be provided in production when EMAIL_PROVIDER=resend and verification is enabled."
+          "CRITICAL CONFIG ERROR: EMAIL_API_KEY must be provided in production when EMAIL_PROVIDER=resend."
         );
       }
       if (!EMAIL_FROM) {
         throw new Error(
-          "CRITICAL CONFIG ERROR: EMAIL_FROM must be provided in production when EMAIL_VERIFICATION_ENABLED is true."
+          "CRITICAL CONFIG ERROR: EMAIL_FROM must be provided in production when EMAIL_PROVIDER=resend."
         );
       }
     }
