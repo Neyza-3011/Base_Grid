@@ -167,14 +167,11 @@ export interface FetchAssetsFilters {
 }
 
 export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]> {
-  if (
-    filters?.search !== undefined &&
-    (typeof filters.search !== "string" || filters.search.length > 255)
-  ) {
-    throw new AssetsApiError(
-      "Il filtro di ricerca deve essere testo di massimo 255 caratteri.",
-      400,
-    );
+  if (filters?.search !== undefined && typeof filters.search !== "string") {
+    throw new AssetsApiError("Il filtro di ricerca deve essere testo.", 400);
+  }
+  if (filters?.search !== undefined && filters.search.length > 255) {
+    throw new AssetsApiError("Il filtro di ricerca non può superare 255 caratteri.", 400);
   }
   if (
     [filters?.customerId, filters?.locationId].some(
