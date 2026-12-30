@@ -61,7 +61,8 @@ export function summarizeMaterials(reports: Report[], rows: MaterialUsageRow[]):
       (report) =>
         !report.materials_status ||
         report.materials_status === "unverified" ||
-        (report.materials_status === "used" && report.materials_used.length === 0),
+        (report.materials_status === "used" &&
+          (!Array.isArray(report.materials_used) || report.materials_used.length === 0)),
     ).length,
   };
 }
