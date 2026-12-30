@@ -41,6 +41,11 @@ function ResetPasswordPage() {
       return;
     }
 
+    if (password.length > 128) {
+      toast.error("La password non può superare i 128 caratteri.");
+      return;
+    }
+
     if (password !== confirmPassword) {
       toast.error("Le password inserite non coincidono.");
       return;
@@ -101,13 +106,14 @@ function ResetPasswordPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-white/70 mb-1.5">
-                  Nuova Password (min. 8 caratteri)
+                  Nuova Password (8–128 caratteri)
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
                   <input
                     type="password"
                     required
+                    maxLength={128}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
