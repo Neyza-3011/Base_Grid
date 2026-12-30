@@ -53,7 +53,6 @@ describe("buildProfileUpdatePayload", () => {
   });
 });
 
-
 describe("profile update validation", () => {
   const validForm = {
     fullName: "Mario Rossi",
