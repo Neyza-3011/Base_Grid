@@ -178,9 +178,7 @@ export function ProfileSettings({
         navigate({ to: "/dashboard" });
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Errore di connessione con il server.",
-      );
+      toast.error(error instanceof Error ? error.message : "Errore di connessione con il server.");
     } finally {
       setLoading(false);
     }
