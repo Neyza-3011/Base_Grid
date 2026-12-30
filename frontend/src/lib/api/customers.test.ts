@@ -155,7 +155,6 @@ describe("customer and location required response fields", () => {
   });
 });
 
-
 describe("customer and location optional response field validation", () => {
   const originalFetch = globalThis.fetch;
 
