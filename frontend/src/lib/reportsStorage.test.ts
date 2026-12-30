@@ -143,7 +143,6 @@ describe("addReport status validation", () => {
   });
 });
 
-
 describe("addReport required client and linked entity validation", () => {
   it.each(["", "   "])("rejects a blank client name (%j) before calling the API", async (clientName) => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
