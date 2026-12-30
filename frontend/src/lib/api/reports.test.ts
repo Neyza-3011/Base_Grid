@@ -206,7 +206,7 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
         await expect(fetchReports(limit)).rejects.toMatchObject({
           name: "ReportsApiError",
           status: 400,
-          message: "Parametro limit non valido: usare un intero positivo.",
+          message: "Parametro limit non valido: usare un intero tra 1 e 1000.",
         });
         expect(global.fetch).not.toHaveBeenCalled();
       },
@@ -960,12 +960,12 @@ describe("fetchReports limit bounds", () => {
   it.each([0, -1, 1001, Number.MAX_SAFE_INTEGER + 1, 1.5])(
     "rejects an invalid or oversized limit %s before making a request",
     async (limit) => {
-      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      globalThis.fetch = vi.fn();
       await expect(fetchReports(limit)).rejects.toMatchObject({
         name: "ReportsApiError",
         status: 400,
       });
-      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(globalThis.fetch).not.toHaveBeenCalled();
       fetchSpy.mockRestore();
     },
   );
