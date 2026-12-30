@@ -68,3 +68,22 @@ describe("materials usage view model", () => {
     expect(summarizeMaterials(reports, rows).totalQuantity).toBe(5);
   });
 });
+
+
+describe("materials summary malformed legacy records", () => {
+  it("counts a used report with missing or malformed materials as unverified without throwing", () => {
+    const reports = [
+      report({ id: "missing-materials", materials_used: undefined as never }),
+      report({ id: "null-materials", materials_used: null as never }),
+    ];
+    const rows = buildMaterialUsageRows(reports as Report[]);
+
+    expect(rows).toEqual([]);
+    expect(summarizeMaterials(reports as Report[], rows)).toEqual({
+      distinctMaterials: 0,
+      totalQuantity: 0,
+      reportsWithNoMaterials: 0,
+      reportsUnverified: 2,
+    });
+  });
+});
