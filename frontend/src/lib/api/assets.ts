@@ -108,7 +108,16 @@ function hasValidAssetId(value: unknown): value is { id: string } {
     typeof asset.createdAt === "string" &&
     Number.isFinite(Date.parse(asset.createdAt)) &&
     typeof asset.updatedAt === "string" &&
-    Number.isFinite(Date.parse(asset.updatedAt))
+    Number.isFinite(Date.parse(asset.updatedAt)) &&
+    ["manufacturer", "model", "serialNumber", "notes"].every(
+      (key) => asset[key] === undefined || typeof asset[key] === "string",
+    ) &&
+    ["installationDate", "warrantyEndDate"].every(
+      (key) =>
+        asset[key] === undefined ||
+        (typeof asset[key] === "string" &&
+          (asset[key] === "" || Number.isFinite(Date.parse(asset[key] as string)))),
+    )
   );
 }
 
