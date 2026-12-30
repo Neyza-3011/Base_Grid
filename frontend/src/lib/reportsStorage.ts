@@ -153,8 +153,6 @@ export async function addReport(input: AddReportInput): Promise<Report> {
     client_name: input.clientName.trim(),
     client_address: input.clientAddress?.trim() || undefined,
     client_city: input.clientCity?.trim() || undefined,
-    customer_id: input.customerId,
-    location_id: input.locationId,
     ...(input.customerId ? { customer_id: input.customerId.trim() } : {}),
     ...(input.locationId ? { location_id: input.locationId.trim() } : {}),
     work_hours: workHours,
