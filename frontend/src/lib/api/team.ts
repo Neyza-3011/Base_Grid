@@ -30,6 +30,16 @@ export interface InviteResponse {
   inviteToken: string;
 }
 
+const TEAM_MEMBER_ROLES: readonly UserRole[] = [
+  "owner",
+  "admin",
+  "responsabile_tecnico",
+  "dispatcher",
+  "technician",
+  "amministrazione",
+  "commerciale",
+];
+
 function isTeamMember(value: unknown): value is TeamMember {
   if (typeof value !== "object" || value === null) return false;
   const member = value as Record<string, unknown>;
