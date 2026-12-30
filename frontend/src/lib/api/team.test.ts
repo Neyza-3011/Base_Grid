@@ -168,7 +168,6 @@ describe("team invitation response contract", () => {
   });
 });
 
-
 describe("team mutation runtime input validation", () => {
   it.each([
     { email: " ", fullName: "Test Member", role: "technician" },
@@ -176,7 +175,9 @@ describe("team mutation runtime input validation", () => {
     { email: "member@example.test", fullName: " ", role: "technician" },
     { email: "member@example.test", fullName: "Test Member", role: "superadmin" },
     { email: "member@example.test", fullName: "Test Member", role: "technician", phoneNumber: 123 },
-  ])("rejects malformed create input before calling the API (%o)", async (input) => {
+  ])(
+    "rejects malformed create input before calling the API (%o)",
+    async (input) => {
     globalThis.fetch = vi.fn();
     const { createTeamMember } = await import("./team");
     await expect(createTeamMember(input as never)).rejects.toThrow(
