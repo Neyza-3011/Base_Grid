@@ -229,17 +229,14 @@ describe("customer and location runtime filter validation", () => {
     },
   );
 
-  it.each(["false", 1, {}])(
-    "rejects a non-boolean activeOnly filter (%o)",
-    async (activeOnly) => {
-      globalThis.fetch = vi.fn();
-      await expect(fetchCustomers({ activeOnly } as never)).rejects.toMatchObject({
-        name: "CustomersApiError",
-        status: 400,
-      });
-      expect(globalThis.fetch).not.toHaveBeenCalled();
-    },
-  );
+  it.each(["false", 1, {}])("rejects a non-boolean activeOnly filter (%o)", async (activeOnly) => {
+    globalThis.fetch = vi.fn();
+    await expect(fetchCustomers({ activeOnly } as never)).rejects.toMatchObject({
+      name: "CustomersApiError",
+      status: 400,
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
 
   it("rejects a blank customer ID before listing locations", async () => {
     globalThis.fetch = vi.fn();
