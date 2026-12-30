@@ -512,3 +512,23 @@ describe("intervention score response validation", () => {
     });
   });
 });
+
+describe("intervention list filter enum validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([
+    { status: "completed" },
+    { priority: "critical" },
+  ])("rejects unsupported status and priority filters before fetching (%o)", async (filters) => {
+    globalThis.fetch = vi.fn();
+    await expect(getInterventions(filters)).rejects.toMatchObject({
+      name: "InterventionsApiError",
+      status: 400,
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+});
