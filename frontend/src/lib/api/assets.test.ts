@@ -133,17 +133,19 @@ describe("fetchAssets response identity validation", () => {
       globalThis.fetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: async () => [{
-          id,
-          customerId: "customer-1",
-          locationId: "location-1",
-          assetType: "quadro",
-          name: "Asset Test",
-          status: "operativo",
-          isActive: true,
-          createdAt: "2026-12-30T10:00:00.000Z",
-          updatedAt: "2026-12-30T10:00:00.000Z",
-        }],
+        json: async () => [
+          {
+            id,
+            customerId: "customer-1",
+            locationId: "location-1",
+            assetType: "quadro",
+            name: "Asset Test",
+            status: "operativo",
+            isActive: true,
+            createdAt: "2026-12-30T10:00:00.000Z",
+            updatedAt: "2026-12-30T10:00:00.000Z",
+          },
+        ],
       } as Response);
 
       await expect(fetchAssets()).rejects.toMatchObject({
