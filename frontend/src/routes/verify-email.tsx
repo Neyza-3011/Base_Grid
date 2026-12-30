@@ -15,6 +15,7 @@ export const Route = createFileRoute("/verify-email")({
     meta: [
       { title: "Verifica Email · BaseGrid" },
       { name: "description", content: "Verifica il tuo indirizzo email su BaseGrid." },
+      { name: "referrer", content: "no-referrer" },
     ],
   }),
   component: VerifyEmailPage,
@@ -22,8 +23,8 @@ export const Route = createFileRoute("/verify-email")({
 
 function VerifyEmailPage() {
   const { token } = Route.useSearch();
-  const [status, setStatus] = useState<"loading" | "success" | "error">(
-    token ? "loading" : "error",
+  const [status, setStatus] = useState<"ready" | "loading" | "success" | "error">(
+    token ? "ready" : "error",
   );
   const [errorMessage, setErrorMessage] = useState(
     token ? "" : "Nessun token di verifica fornito nella richiesta.",
@@ -33,32 +34,32 @@ function VerifyEmailPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!token) return;
-
-    let mounted = true;
-    async function executeVerification() {
-      try {
-        const res = await verifyEmail(token);
-        if (!mounted) return;
-        if (res.success) {
-          setStatus("success");
-          toast.success("Email verificata con successo!");
-        } else {
-          setStatus("error");
-          setErrorMessage(res.error || "Token di verifica non valido o scaduto.");
-        }
-      } catch {
-        if (!mounted) return;
-        setStatus("error");
-        setErrorMessage("Errore di rete durante la verifica.");
-      }
+    if (!token || typeof window === "undefined" || !window.location.search.includes("token=")) {
+      return;
     }
 
-    executeVerification();
-    return () => {
-      mounted = false;
-    };
+    // Keep the token in router state for this page session, but remove it from the visible URL.
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
   }, [token]);
+
+  const handleVerify = async () => {
+    if (!token || status === "loading") return;
+
+    setStatus("loading");
+    try {
+      const res = await verifyEmail(token);
+      if (res.success) {
+        setStatus("success");
+        toast.success("Email verificata con successo!");
+      } else {
+        setStatus("error");
+        setErrorMessage(res.error || "Token di verifica non valido o scaduto.");
+      }
+    } catch {
+      setStatus("error");
+      setErrorMessage("Errore di rete durante la verifica.");
+    }
+  };
 
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,6 +83,24 @@ function VerifyEmailPage() {
         <div className="flex justify-center mb-6">
           <BaseGridLogo />
         </div>
+
+        {status === "ready" && (
+          <div className="text-center py-6 space-y-4">
+            <Mail className="h-10 w-10 text-primary mx-auto" />
+            <h2 className="text-xl font-semibold">Conferma il tuo indirizzo email</h2>
+            <p className="text-sm text-white/60">
+              Per evitare che i sistemi automatici di scansione dei link consumino il token,
+              premi il pulsante qui sotto per completare la verifica.
+            </p>
+            <button
+              type="button"
+              onClick={handleVerify}
+              className="w-full h-11 rounded-xl bg-primary text-white font-medium hover:bg-primary/90 transition"
+            >
+              Conferma email
+            </button>
+          </div>
+        )}
 
         {status === "loading" && (
           <div className="text-center py-6 space-y-4">
