@@ -76,7 +76,8 @@ export function parseStoredAnalyticsConsent(value: string | null): AnalyticsCons
     if (
       consent.version !== 1 ||
       typeof consent.analytics !== "boolean" ||
-      typeof consent.updatedAt !== "string"
+      typeof consent.updatedAt !== "string" ||
+      !Number.isFinite(Date.parse(consent.updatedAt))
     ) {
       return null;
     }

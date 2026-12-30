@@ -58,6 +58,14 @@ describe("stored analytics consent", () => {
     expect(
       parseStoredAnalyticsConsent(JSON.stringify({ version: 1, analytics: "yes", updatedAt: "x" })),
     ).toBeNull();
+    expect(
+      parseStoredAnalyticsConsent(
+        JSON.stringify({ version: 1, analytics: true, updatedAt: "not-a-timestamp" }),
+      ),
+    ).toBeNull();
+    expect(
+      parseStoredAnalyticsConsent(JSON.stringify({ version: 1, analytics: true, updatedAt: "" })),
+    ).toBeNull();
   });
 });
 
