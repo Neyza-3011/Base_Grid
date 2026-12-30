@@ -248,7 +248,6 @@ describe("fetchAssets optional response field validation", () => {
   });
 });
 
-
 describe("fetchAssets runtime search type validation", () => {
   it.each([123, {}, true])("rejects a non-string search value (%o)", async (search) => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
