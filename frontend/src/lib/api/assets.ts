@@ -171,7 +171,10 @@ export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]
     filters?.search !== undefined &&
     (typeof filters.search !== "string" || filters.search.length > 255)
   ) {
-    throw new AssetsApiError("Il filtro di ricerca deve essere testo di massimo 255 caratteri.", 400);
+    throw new AssetsApiError(
+      "Il filtro di ricerca deve essere testo di massimo 255 caratteri.",
+      400,
+    );
   }
   if (
     [filters?.customerId, filters?.locationId].some(
