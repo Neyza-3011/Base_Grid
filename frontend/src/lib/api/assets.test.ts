@@ -208,3 +208,43 @@ describe("fetchAssets response enum validation", () => {
     });
   });
 });
+
+
+describe("fetchAssets optional response field validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([
+    { manufacturer: 42 },
+    { notes: false },
+    { installationDate: "not-a-date" },
+    { warrantyEndDate: null },
+  ])("rejects malformed optional asset fields (%o)", async (optionalFields) => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          id: "asset-1",
+          customerId: "customer-1",
+          locationId: "location-1",
+          assetType: "quadro",
+          name: "Asset Test",
+          status: "operativo",
+          isActive: true,
+          createdAt: "2026-12-30T10:00:00.000Z",
+          updatedAt: "2026-12-30T10:00:00.000Z",
+          ...optionalFields,
+        },
+      ],
+    } as Response);
+
+    await expect(fetchAssets()).rejects.toMatchObject({
+      name: "AssetsApiError",
+      status: 502,
+    });
+  });
+});
