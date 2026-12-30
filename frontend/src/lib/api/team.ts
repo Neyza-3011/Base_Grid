@@ -108,8 +108,7 @@ function validateUpdateTeamMemberInput(data: UpdateTeamMemberInput): void {
   if (
     !data ||
     typeof data !== "object" ||
-    (data.fullName !== undefined &&
-      (typeof data.fullName !== "string" || !data.fullName.trim())) ||
+    (data.fullName !== undefined && (typeof data.fullName !== "string" || !data.fullName.trim())) ||
     (data.role !== undefined && !TEAM_MEMBER_ROLES.includes(data.role)) ||
     (data.phoneNumber !== undefined &&
       (typeof data.phoneNumber !== "string" || data.phoneNumber.length > 50))
