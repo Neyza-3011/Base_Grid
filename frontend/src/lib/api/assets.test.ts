@@ -133,7 +133,19 @@ describe("fetchAssets response identity validation", () => {
       globalThis.fetch = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: async () => [{ id }],
+        json: async () => [
+          {
+            id,
+            customerId: "customer-1",
+            locationId: "location-1",
+            assetType: "quadro",
+            name: "Asset Test",
+            status: "operativo",
+            isActive: true,
+            createdAt: "2026-12-30T10:00:00.000Z",
+            updatedAt: "2026-12-30T10:00:00.000Z",
+          },
+        ],
       } as Response);
 
       await expect(fetchAssets()).rejects.toMatchObject({
@@ -151,9 +163,39 @@ describe("fetchAssets response enum validation", () => {
   });
 
   it.each([
-    { id: "asset-1", status: "unknown-status" },
-    { id: "asset-1", assetType: "unknown-type" },
-    { id: "asset-1", isActive: "yes" },
+    {
+      id: "asset-1",
+      customerId: "customer-1",
+      locationId: "location-1",
+      assetType: "quadro",
+      name: "Asset Test",
+      status: "unknown-status",
+      isActive: true,
+      createdAt: "2026-12-30T10:00:00.000Z",
+      updatedAt: "2026-12-30T10:00:00.000Z",
+    },
+    {
+      id: "asset-1",
+      customerId: "customer-1",
+      locationId: "location-1",
+      assetType: "unknown-type",
+      name: "Asset Test",
+      status: "operativo",
+      isActive: true,
+      createdAt: "2026-12-30T10:00:00.000Z",
+      updatedAt: "2026-12-30T10:00:00.000Z",
+    },
+    {
+      id: "asset-1",
+      customerId: "customer-1",
+      locationId: "location-1",
+      assetType: "quadro",
+      name: "Asset Test",
+      status: "operativo",
+      isActive: "yes",
+      createdAt: "2026-12-30T10:00:00.000Z",
+      updatedAt: "2026-12-30T10:00:00.000Z",
+    },
   ])("rejects invalid typed fields in a successful response (%o)", async (asset) => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
