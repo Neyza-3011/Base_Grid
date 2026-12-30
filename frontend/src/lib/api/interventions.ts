@@ -230,6 +230,19 @@ async function parseInterventionsListResponse(
 export async function getInterventions(
   params?: GetInterventionsParams,
 ): Promise<PaginatedInterventionsResponse> {
+  if (
+    params?.status !== undefined &&
+    !INTERVENTION_STATUSES.includes(params.status as InterventionStatus)
+  ) {
+    throw new InterventionsApiError("Stato intervento non valido.", 400);
+  }
+  if (
+    params?.priority !== undefined &&
+    !INTERVENTION_PRIORITIES.includes(params.priority as InterventionPriority)
+  ) {
+    throw new InterventionsApiError("Priorità intervento non valida.", 400);
+  }
+
   const boundedFilters: Array<[string, string | undefined, number]> = [
     ["search", params?.search, 255],
     ["technicianId", params?.technicianId, 100],
