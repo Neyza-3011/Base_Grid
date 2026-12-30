@@ -425,3 +425,19 @@ describe("intervention API workflow enum validation", () => {
     });
   });
 });
+
+describe("intervention API successful response contract", () => {
+  it("rejects an incomplete intervention list item", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [{ id: "int-1" }], totalCount: 1 }),
+    } as Response);
+
+    await expect(getInterventions()).rejects.toMatchObject({
+      name: "InterventionsApiError",
+      status: 502,
+      message: "Risposta non valida dal server degli interventi.",
+    });
+  });
+});
