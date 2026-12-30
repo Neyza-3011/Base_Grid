@@ -210,7 +210,6 @@ describe("customer and location optional response field validation", () => {
   });
 });
 
-
 describe("customer and location runtime filter validation", () => {
   const originalFetch = globalThis.fetch;
 
@@ -218,23 +217,29 @@ describe("customer and location runtime filter validation", () => {
     globalThis.fetch = originalFetch;
   });
 
-  it.each([123, {}, true])("rejects a non-string search before requesting data (%o)", async (search) => {
-    globalThis.fetch = vi.fn();
-    await expect(fetchCustomers({ search } as never)).rejects.toMatchObject({
-      name: "CustomersApiError",
-      status: 400,
-    });
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  });
+  it.each([123, {}, true])(
+    "rejects a non-string search before requesting data (%o)",
+    async (search) => {
+      globalThis.fetch = vi.fn();
+      await expect(fetchCustomers({ search } as never)).rejects.toMatchObject({
+        name: "CustomersApiError",
+        status: 400,
+      });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
 
-  it.each(["false", 1, {}])("rejects a non-boolean activeOnly filter (%o)", async (activeOnly) => {
-    globalThis.fetch = vi.fn();
-    await expect(fetchCustomers({ activeOnly } as never)).rejects.toMatchObject({
-      name: "CustomersApiError",
-      status: 400,
-    });
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  });
+  it.each(["false", 1, {}])(
+    "rejects a non-boolean activeOnly filter (%o)",
+    async (activeOnly) => {
+      globalThis.fetch = vi.fn();
+      await expect(fetchCustomers({ activeOnly } as never)).rejects.toMatchObject({
+        name: "CustomersApiError",
+        status: 400,
+      });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects a blank customer ID before listing locations", async () => {
     globalThis.fetch = vi.fn();
