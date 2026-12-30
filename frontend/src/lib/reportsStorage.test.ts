@@ -156,17 +156,13 @@ describe("addReport required client and linked entity validation", () => {
     },
   );
 
-  it.each([
-    { customerId: " " },
-    { locationId: "  " },
-    { interventionId: "" },
-  ])(
+  it.each([{ customerId: " " }, { locationId: "  " }, { interventionId: "" }])(
     "rejects a supplied blank linked entity identifier (%o)",
     async (fields) => {
       const fetchSpy = vi.spyOn(globalThis, "fetch");
-      await expect(
-        addReport({ clientName: "Cliente Test", hours: 1, ...fields }),
-      ).rejects.toThrow(/identificativo/i);
+      await expect(addReport({ clientName: "Cliente Test", hours: 1, ...fields })).rejects.toThrow(
+        /identificativo/i,
+      );
       expect(fetchSpy).not.toHaveBeenCalled();
       fetchSpy.mockRestore();
     },
