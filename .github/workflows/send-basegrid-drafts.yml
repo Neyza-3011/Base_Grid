@@ -1,0 +1,44 @@
+name: Send OVH MX Plan drafts
+
+on:
+  # Run at 07:15 and 08:15 UTC; the script's Europe/Rome time gate ensures
+  # only the run that corresponds to Tuesday 09:15 local time can send.
+  schedule:
+    - cron: "15 7 * * 2"
+    - cron: "15 8 * * 2"
+  workflow_dispatch:
+    inputs:
+      confirm_send:
+        description: "Actually send drafts now (otherwise dry-run)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ovh-draft-email-sender
+  cancel-in-progress: false
+
+jobs:
+  send-drafts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OVH_EMAIL_USER: ${{ secrets.OVH_EMAIL_USER }}
+      OVH_EMAIL_PASSWORD: ${{ secrets.OVH_EMAIL_PASSWORD }}
+      OVH_IMAP_HOST: ssl0.ovh.net
+      OVH_SMTP_HOST: ssl0.ovh.net
+      ENABLE_EMAIL_SENDING: ${{ vars.ENABLE_EMAIL_SENDING }}
+      CONFIRM_SEND: ${{ inputs.confirm_send }}
+      GITHUB_EVENT_NAME: ${{ github.event_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate secrets and run sender
+        run: python scripts/send_drafts.py
