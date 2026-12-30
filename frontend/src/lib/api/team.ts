@@ -82,6 +82,41 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
   return typeof detail === "string" && detail.trim() ? detail : fallback;
 }
 
+function validateTeamMemberId(id: unknown): asserts id is string {
+  if (typeof id !== "string" || !id.trim() || id.length > 100) {
+    throw new Error("Identificativo membro del team non valido.");
+  }
+}
+
+function validateCreateTeamMemberInput(data: CreateTeamMemberInput): void {
+  if (
+    !data ||
+    typeof data !== "object" ||
+    typeof data.email !== "string" ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim()) ||
+    typeof data.fullName !== "string" ||
+    !data.fullName.trim() ||
+    !TEAM_MEMBER_ROLES.includes(data.role) ||
+    (data.phoneNumber !== undefined &&
+      (typeof data.phoneNumber !== "string" || data.phoneNumber.length > 50))
+  ) {
+    throw new Error("Dati del membro del team non validi.");
+  }
+}
+
+function validateUpdateTeamMemberInput(data: UpdateTeamMemberInput): void {
+  if (
+    !data ||
+    typeof data !== "object" ||
+    (data.fullName !== undefined && (typeof data.fullName !== "string" || !data.fullName.trim())) ||
+    (data.role !== undefined && !TEAM_MEMBER_ROLES.includes(data.role)) ||
+    (data.phoneNumber !== undefined &&
+      (typeof data.phoneNumber !== "string" || data.phoneNumber.length > 50))
+  ) {
+    throw new Error("Dati di aggiornamento del membro non validi.");
+  }
+}
+
 export async function fetchTeamMembers(): Promise<TeamMember[]> {
   const res = await fetch("/api/v1/users/team", {
     headers: appendCsrfHeaders({ Accept: "application/json" }),
@@ -98,6 +133,7 @@ export async function fetchTeamMembers(): Promise<TeamMember[]> {
 }
 
 export async function createTeamMember(data: CreateTeamMemberInput): Promise<InviteResponse> {
+  validateCreateTeamMemberInput(data);
   const res = await fetch("/api/v1/users/team", {
     method: "POST",
     headers: appendCsrfHeaders({
@@ -128,6 +164,8 @@ export async function updateTeamMember(
   id: string,
   data: UpdateTeamMemberInput,
 ): Promise<TeamMember> {
+  validateTeamMemberId(id);
+  validateUpdateTeamMemberInput(data);
   const res = await fetch(`/api/v1/users/team/${encodeURIComponent(id)}`, {
     method: "PUT",
     headers: appendCsrfHeaders({
@@ -144,6 +182,7 @@ export async function updateTeamMember(
 }
 
 export async function activateTeamMember(id: string): Promise<TeamMember> {
+  validateTeamMemberId(id);
   const res = await fetch(`/api/v1/users/team/${encodeURIComponent(id)}/activate`, {
     method: "POST",
     headers: appendCsrfHeaders({ Accept: "application/json" }),
@@ -156,6 +195,7 @@ export async function activateTeamMember(id: string): Promise<TeamMember> {
 }
 
 export async function deactivateTeamMember(id: string): Promise<TeamMember> {
+  validateTeamMemberId(id);
   const res = await fetch(`/api/v1/users/team/${encodeURIComponent(id)}/deactivate`, {
     method: "POST",
     headers: appendCsrfHeaders({ Accept: "application/json" }),

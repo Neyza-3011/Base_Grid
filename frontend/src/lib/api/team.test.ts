@@ -167,3 +167,31 @@ describe("team invitation response contract", () => {
     );
   });
 });
+
+describe("team mutation runtime input validation", () => {
+  it.each([
+    { email: " ", fullName: "Test Member", role: "technician" },
+    { email: "not-an-email", fullName: "Test Member", role: "technician" },
+    { email: "member@example.test", fullName: " ", role: "technician" },
+    { email: "member@example.test", fullName: "Test Member", role: "superadmin" },
+    { email: "member@example.test", fullName: "Test Member", role: "technician", phoneNumber: 123 },
+  ])("rejects malformed create input before calling the API (%o)", async (input) => {
+    globalThis.fetch = vi.fn();
+    const { createTeamMember } = await import("./team");
+    await expect(createTeamMember(input as never)).rejects.toThrow(
+      "Dati del membro del team non validi.",
+    );
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [" ", { fullName: "Test Member" }],
+    ["member-1", { role: "superadmin" }],
+    ["member-1", { fullName: " " }],
+    ["member-1", { phoneNumber: 123 }],
+  ])("rejects malformed update input before calling the API (%s, %o)", async (id, input) => {
+    globalThis.fetch = vi.fn();
+    await expect(updateTeamMember(id as string, input as never)).rejects.toThrow();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+});
