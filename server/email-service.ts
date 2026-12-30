@@ -192,10 +192,8 @@ export class ProductionEmailService implements IEmailService {
   }
 
   public async sendEmail(options: SendEmailOptions): Promise<{ success: boolean; messageId?: string; error?: string }> {
-    const verificationEnabled = process.env.EMAIL_VERIFICATION_ENABLED === "true" || config.EMAIL_VERIFICATION_ENABLED;
-    if (!verificationEnabled) {
-      return { success: true, messageId: "disabled-by-flag" };
-    }
+    // Email delivery is controlled by provider configuration. Registration verification
+    // is a separate policy flag and must not silently disable password recovery.
 
     const provider = process.env.EMAIL_PROVIDER || config.EMAIL_PROVIDER || "resend";
     const apiKey = process.env.EMAIL_API_KEY || config.EMAIL_API_KEY;
