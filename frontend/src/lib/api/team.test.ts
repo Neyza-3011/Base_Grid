@@ -133,7 +133,6 @@ describe("team member API role validation", () => {
   });
 });
 
-
 describe("team invitation response contract", () => {
   const originalFetch = globalThis.fetch;
 
