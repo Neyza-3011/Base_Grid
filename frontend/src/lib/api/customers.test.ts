@@ -154,3 +154,58 @@ describe("customer and location required response fields", () => {
     });
   });
 });
+
+describe("customer and location optional response field validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("rejects a customer with a non-string optional contact field", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          id: "customer-1",
+          displayName: "Cliente Test",
+          email: 123,
+          isActive: true,
+          createdAt: "2026-12-30T10:00:00.000Z",
+          updatedAt: "2026-12-30T10:00:00.000Z",
+        },
+      ],
+    } as Response);
+
+    await expect(fetchCustomers()).rejects.toMatchObject({
+      name: "CustomersApiError",
+      status: 502,
+    });
+  });
+
+  it("rejects a location with a non-string optional address field", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          id: "location-1",
+          customerId: "customer-1",
+          name: "Sede",
+          address: "Via Roma 1",
+          city: "Roma",
+          province: 12,
+          isActive: true,
+          createdAt: "2026-12-30T10:00:00.000Z",
+          updatedAt: "2026-12-30T10:00:00.000Z",
+        },
+      ],
+    } as Response);
+
+    await expect(fetchLocations("customer-1")).rejects.toMatchObject({
+      name: "CustomersApiError",
+      status: 502,
+    });
+  });
+});
