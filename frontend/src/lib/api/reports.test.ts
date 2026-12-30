@@ -955,3 +955,34 @@ describe("report optional DTO field validation", () => {
     ).toThrow(ReportsApiError);
   });
 });
+
+
+describe("fetchReports limit bounds", () => {
+  it.each([0, -1, 1001, Number.MAX_SAFE_INTEGER + 1, 1.5])(
+    "rejects an invalid or oversized limit %s before making a request",
+    async (limit) => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      await expect(fetchReports(limit)).rejects.toMatchObject({
+        name: "ReportsApiError",
+        status: 400,
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    },
+  );
+
+  it("allows the maximum supported report list limit", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+
+    await expect(fetchReports(1000)).resolves.toEqual([]);
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/v1/reports?limit=1000",
+      expect.any(Object),
+    );
+    fetchSpy.mockRestore();
+  });
+});
