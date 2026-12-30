@@ -480,7 +480,7 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
           clientName: "",
           hours: 2,
         }),
-      ).rejects.toThrow("Nome cliente non valido o vuoto.");
+      ).rejects.toThrow("Il nome del cliente è obbligatorio per il rapportino.");
     });
 
     it("sends intervention_id in backend payload when interventionId is specified in AddReportInput", async () => {

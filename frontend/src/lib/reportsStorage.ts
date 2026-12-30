@@ -117,6 +117,18 @@ export async function getReports(limit: number = 1000): Promise<Report[]> {
  * Throws if the backend call fails; does NOT write to local storage or mock responses.
  */
 export async function addReport(input: AddReportInput): Promise<Report> {
+  if (typeof input.clientName !== "string" || input.clientName.trim().length === 0) {
+    throw new Error("Il nome del cliente è obbligatorio per il rapportino.");
+  }
+  for (const [label, value] of [
+    ["cliente", input.customerId],
+    ["sede", input.locationId],
+    ["intervento", input.interventionId],
+  ] as const) {
+    if (value !== undefined && value.trim().length === 0) {
+      throw new Error(`L'identificativo di ${label} non può essere vuoto.`);
+    }
+  }
   if (input.status !== undefined && input.status !== "draft" && input.status !== "submitted") {
     throw new Error("Stato rapportino non valido per la creazione. Usa draft oppure submitted.");
   }
@@ -141,8 +153,8 @@ export async function addReport(input: AddReportInput): Promise<Report> {
     client_name: input.clientName.trim(),
     client_address: input.clientAddress?.trim() || undefined,
     client_city: input.clientCity?.trim() || undefined,
-    customer_id: input.customerId,
-    location_id: input.locationId,
+    ...(input.customerId ? { customer_id: input.customerId.trim() } : {}),
+    ...(input.locationId ? { location_id: input.locationId.trim() } : {}),
     work_hours: workHours,
     travel_hours: travelHours,
     date: dateYYYYMMDD,
