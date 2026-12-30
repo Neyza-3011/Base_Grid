@@ -142,3 +142,60 @@ describe("addReport status validation", () => {
     fetchSpy.mockRestore();
   });
 });
+
+
+describe("addReport required client and linked entity validation", () => {
+  it.each(["", "   "])("rejects a blank client name (%j) before calling the API", async (clientName) => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await expect(addReport({ clientName, hours: 1 })).rejects.toThrow(
+      "Il nome del cliente è obbligatorio per il rapportino.",
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it.each([
+    { customerId: " " },
+    { locationId: "  " },
+    { interventionId: "" },
+  ])("rejects a supplied blank linked entity identifier (%o)", async (fields) => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await expect(
+      addReport({ clientName: "Cliente Test", hours: 1, ...fields }),
+    ).rejects.toThrow(/identificativo/i);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it("includes valid customer and location IDs in the create request", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        id: "report-linked",
+        date: "2026-12-30",
+        time: "10:00",
+        work_hours: 1,
+        travel_hours: 0,
+        status: "submitted",
+        client: { name: "Cliente Test" },
+        technician: { full_name: "Tecnico Test" },
+        materials_used: [],
+        created_at: "2026-12-30T10:00:00.000Z",
+      }),
+    } as Response);
+
+    await addReport({
+      clientName: "Cliente Test",
+      customerId: " customer-1 ",
+      locationId: " location-1 ",
+      hours: 1,
+    });
+
+    const [, options] = fetchSpy.mock.calls[0];
+    const payload = JSON.parse(String(options?.body));
+    expect(payload.customer_id).toBe("customer-1");
+    expect(payload.location_id).toBe("location-1");
+    fetchSpy.mockRestore();
+  });
+});
