@@ -247,96 +247,98 @@ export function AuthModal({
           </div>
         )}
 
-        {!verificationPendingEmail && <form onSubmit={submit} noValidate className="space-y-4 mt-6">
-          {mode === "signup" && (
-            <label className="block">
-              <span className="sr-only">Nome e Cognome</span>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
-                <input
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nome e cognome"
-                  className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                />
-              </div>
-            </label>
-          )}
-          {mode === "signup" && (
-            <label className="block">
-              <span className="sr-only">Nome azienda</span>
-              <div className="relative">
-                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
-                <input
-                  maxLength={100}
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="Nome azienda (facoltativo)"
-                  className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                />
-              </div>
-            </label>
-          )}
-
-          <label className="block">
-            <span className="sr-only">Email</span>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="email@azienda.it"
-                className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-            </div>
-          </label>
-
-          {mode !== "forgot" && (
-            <div>
+        {!verificationPendingEmail && (
+          <form onSubmit={submit} noValidate className="space-y-4 mt-6">
+            {mode === "signup" && (
               <label className="block">
-                <span className="sr-only">Password</span>
+                <span className="sr-only">Nome e Cognome</span>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
                   <input
-                    type="password"
                     required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nome e cognome"
                     className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                   />
                 </div>
               </label>
-              {mode === "login" && (
-                <div className="flex justify-end mt-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onSwitch("forgot")}
-                    className="text-xs text-white/60 hover:text-white transition"
-                  >
-                    Password dimenticata?
-                  </button>
+            )}
+            {mode === "signup" && (
+              <label className="block">
+                <span className="sr-only">Nome azienda</span>
+                <div className="relative">
+                  <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                  <input
+                    maxLength={100}
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="Nome azienda (facoltativo)"
+                    className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
                 </div>
-              )}
-            </div>
-          )}
-
-          <button
-            disabled={loading || googleLoading}
-            className="w-full h-11 rounded-xl bg-primary text-white font-medium btn-glow hover:bg-primary/90 active:scale-[0.98] transition disabled:opacity-60"
-          >
-            {loading
-              ? "Attendere..."
-              : mode === "signup"
-                ? "Registrati & Invia Email Conferma"
-                : mode === "forgot"
-                  ? "Invia Istruzioni di Reset"
-                  : "Accedi"}
-          </button>
-        </form>}
+              </label>
+            )}
+  
+            <label className="block">
+              <span className="sr-only">Email</span>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="email@azienda.it"
+                  className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+            </label>
+  
+            {mode !== "forgot" && (
+              <div>
+                <label className="block">
+                  <span className="sr-only">Password</span>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                    <input
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Password"
+                      className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    />
+                  </div>
+                </label>
+                {mode === "login" && (
+                  <div className="flex justify-end mt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onSwitch("forgot")}
+                      className="text-xs text-white/60 hover:text-white transition"
+                    >
+                      Password dimenticata?
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+  
+            <button
+              disabled={loading || googleLoading}
+              className="w-full h-11 rounded-xl bg-primary text-white font-medium btn-glow hover:bg-primary/90 active:scale-[0.98] transition disabled:opacity-60"
+            >
+              {loading
+                ? "Attendere..."
+                : mode === "signup"
+                  ? "Registrati & Invia Email Conferma"
+                  : mode === "forgot"
+                    ? "Invia Istruzioni di Reset"
+                    : "Accedi"}
+            </button>
+          </form>
+        )}
 
         {!verificationPendingEmail && mode !== "forgot" && googleAuthConfigured && (
           <div className="mt-5">
