@@ -50,7 +50,7 @@ function isTeamMember(value: unknown): value is TeamMember {
     member.fullName.trim().length > 0 &&
     typeof member.email === "string" &&
     member.email.trim().length > 0 &&
-    typeof member.role === "string" &&
+    TEAM_MEMBER_ROLES.includes(member.role as UserRole) &&
     typeof member.phoneNumber === "string" &&
     typeof member.isActive === "boolean" &&
     typeof member.provider === "string" &&
