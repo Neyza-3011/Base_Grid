@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Nav } from "@/components/landing/Nav";
 import { AuthModal } from "@/components/landing/AuthModal";
@@ -15,6 +15,9 @@ import {
 } from "@/components/landing/Sections";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    auth: search.auth === "login" ? ("login" as const) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "BaseGrid — Gestionale operativo per imprese elettriche" },
@@ -35,7 +38,14 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const [modal, setModal] = useState<null | "login" | "signup" | "forgot">(null);
+  const { auth } = Route.useSearch();
+  const [modal, setModal] = useState<null | "login" | "signup" | "forgot">(
+    auth === "login" ? "login" : null,
+  );
+
+  useEffect(() => {
+    if (auth === "login") setModal("login");
+  }, [auth]);
 
   return (
     <div id="top" className="min-h-screen bg-[#090D16] text-white overflow-x-hidden">
