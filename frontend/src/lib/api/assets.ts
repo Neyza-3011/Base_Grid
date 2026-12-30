@@ -89,19 +89,26 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
 }
 
 function hasValidAssetId(value: unknown): value is { id: string } {
+  if (typeof value !== "object" || value === null) return false;
+  const asset = value as Record<string, unknown>;
   return (
-    typeof value === "object" &&
-    value !== null &&
-    "id" in value &&
-    typeof (value as { id?: unknown }).id === "string" &&
-    (value as { id: string }).id.trim().length > 0 &&
-    (!("assetType" in value) ||
-      (typeof (value as { assetType?: unknown }).assetType === "string" &&
-        ASSET_TYPES.includes((value as { assetType: AssetType }).assetType))) &&
-    (!("status" in value) ||
-      (typeof (value as { status?: unknown }).status === "string" &&
-        ASSET_STATUSES.includes((value as { status: AssetStatus }).status))) &&
-    (!("isActive" in value) || typeof (value as { isActive?: unknown }).isActive === "boolean")
+    typeof asset.id === "string" &&
+    asset.id.trim().length > 0 &&
+    typeof asset.customerId === "string" &&
+    asset.customerId.trim().length > 0 &&
+    typeof asset.locationId === "string" &&
+    asset.locationId.trim().length > 0 &&
+    typeof asset.assetType === "string" &&
+    ASSET_TYPES.includes(asset.assetType as AssetType) &&
+    typeof asset.name === "string" &&
+    asset.name.trim().length > 0 &&
+    typeof asset.status === "string" &&
+    ASSET_STATUSES.includes(asset.status as AssetStatus) &&
+    typeof asset.isActive === "boolean" &&
+    typeof asset.createdAt === "string" &&
+    Number.isFinite(Date.parse(asset.createdAt)) &&
+    typeof asset.updatedAt === "string" &&
+    Number.isFinite(Date.parse(asset.updatedAt))
   );
 }
 
