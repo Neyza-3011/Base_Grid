@@ -956,7 +956,6 @@ describe("report optional DTO field validation", () => {
   });
 });
 
-
 describe("fetchReports limit bounds", () => {
   it.each([0, -1, 1001, Number.MAX_SAFE_INTEGER + 1, 1.5])(
     "rejects an invalid or oversized limit %s before making a request",
