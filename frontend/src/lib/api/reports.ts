@@ -155,7 +155,16 @@ export function mapDtoToReport(dto: ApiReportResponse): Report {
     typeof dto.technician !== "object" ||
     dto.technician === null ||
     typeof dto.technician.full_name !== "string" ||
-    dto.technician.full_name.trim().length === 0
+    dto.technician.full_name.trim().length === 0 ||
+    (dto.client.address !== undefined && typeof dto.client.address !== "string") ||
+    (dto.client.city !== undefined && typeof dto.client.city !== "string") ||
+    (dto.notes !== undefined && typeof dto.notes !== "string") ||
+    ["customer_id", "location_id", "intervention_id"].some(
+      (key) =>
+        dto[key as keyof ApiReportResponse] !== undefined &&
+        (typeof dto[key as keyof ApiReportResponse] !== "string" ||
+          (dto[key as keyof ApiReportResponse] as string).trim().length === 0),
+    )
   ) {
     throw new ReportsApiError("Risposta non valida dal server dei rapportini.", 502);
   }

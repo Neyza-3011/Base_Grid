@@ -926,3 +926,32 @@ describe("report DTO required party validation", () => {
     },
   );
 });
+
+describe("report optional DTO field validation", () => {
+  const validDto = {
+    id: "report-optional-fields",
+    date: "2026-12-30",
+    time: "10:30",
+    work_hours: 1,
+    travel_hours: 0,
+    status: "draft" as const,
+    client: { name: "Cliente Test" },
+    technician: { full_name: "Tecnico Test" },
+    materials_used: [],
+    created_at: "2026-12-30T10:30:00.000Z",
+  };
+
+  it.each([
+    { notes: 42 },
+    { customer_id: "   " },
+    { location_id: 7 },
+    { intervention_id: null },
+    { client: { name: "Cliente Test", address: 123 } },
+    { client: { name: "Cliente Test", city: false } },
+  ])("rejects malformed optional report fields (%o)", (fields) => {
+    const malformed = { ...validDto, ...fields };
+    expect(() =>
+      mapDtoToReport(malformed as unknown as Parameters<typeof mapDtoToReport>[0]),
+    ).toThrow(ReportsApiError);
+  });
+});
