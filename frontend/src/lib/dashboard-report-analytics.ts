@@ -86,6 +86,13 @@ export function buildDashboardReportAnalytics(
   range: DashboardTimeRange,
   now: Date = new Date(),
 ): DashboardReportAnalytics {
+  if (range !== "30d" && range !== "month" && range !== "quarter") {
+    throw new RangeError("Intervallo temporale del dashboard non valido.");
+  }
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
+    throw new RangeError("Data di riferimento del dashboard non valida.");
+  }
+
   const endDate = startOfDay(now);
   const startDate = periodStart(range, endDate);
   const parsedReports = reports
