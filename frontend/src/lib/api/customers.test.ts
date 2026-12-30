@@ -16,7 +16,7 @@ describe("customer and location search validation", () => {
     await expect(fetchCustomers("x".repeat(256))).rejects.toMatchObject({
       name: "CustomersApiError",
       status: 400,
-      message: "Il filtro di ricerca non può superare 255 caratteri.",
+      message: "Il filtro di ricerca deve essere testo di massimo 255 caratteri.",
     });
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
@@ -25,7 +25,7 @@ describe("customer and location search validation", () => {
     await expect(fetchLocations("customer-1", { search: "x".repeat(256) })).rejects.toMatchObject({
       name: "CustomersApiError",
       status: 400,
-      message: "Il filtro di ricerca non può superare 255 caratteri.",
+      message: "Il filtro di ricerca deve essere testo di massimo 255 caratteri.",
     });
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
@@ -207,5 +207,43 @@ describe("customer and location optional response field validation", () => {
       name: "CustomersApiError",
       status: 502,
     });
+  });
+});
+
+describe("customer and location runtime filter validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([123, {}, true])(
+    "rejects a non-string search before requesting data (%o)",
+    async (search) => {
+      globalThis.fetch = vi.fn();
+      await expect(fetchCustomers({ search } as never)).rejects.toMatchObject({
+        name: "CustomersApiError",
+        status: 400,
+      });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["false", 1, {}])("rejects a non-boolean activeOnly filter (%o)", async (activeOnly) => {
+    globalThis.fetch = vi.fn();
+    await expect(fetchCustomers({ activeOnly } as never)).rejects.toMatchObject({
+      name: "CustomersApiError",
+      status: 400,
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects a blank customer ID before listing locations", async () => {
+    globalThis.fetch = vi.fn();
+    await expect(fetchLocations("   ")).rejects.toMatchObject({
+      name: "CustomersApiError",
+      status: 400,
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 });
