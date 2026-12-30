@@ -105,13 +105,12 @@ function VerifyEmailPage() {
                 credenziali.
               </p>
             </div>
-            <Link
-              to="/"
-              search={{ auth: "login" }}
+            <a
+              href="/?auth=login"
               className="inline-flex items-center justify-center gap-2 w-full h-11 rounded-xl bg-primary text-white font-medium hover:bg-primary/90 transition shadow-lg shadow-primary/25"
             >
               Accedi a BaseGrid <ArrowRight className="h-4 w-4" />
-            </Link>
+            </a>
           </div>
         )}
 
