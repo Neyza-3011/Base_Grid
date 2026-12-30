@@ -475,7 +475,6 @@ describe("intervention API successful response contract", () => {
   });
 });
 
-
 describe("intervention list filter enum validation", () => {
   const originalFetch = globalThis.fetch;
 
