@@ -15,9 +15,6 @@ import {
 } from "@/components/landing/Sections";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    auth: search.auth === "login" ? ("login" as const) : undefined,
-  }),
   head: () => ({
     meta: [
       { title: "BaseGrid — Gestionale operativo per imprese elettriche" },
@@ -38,14 +35,16 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { auth } = Route.useSearch();
-  const [modal, setModal] = useState<null | "login" | "signup" | "forgot">(
-    auth === "login" ? "login" : null,
-  );
+  const [modal, setModal] = useState<null | "login" | "signup" | "forgot">(null);
 
   useEffect(() => {
-    if (auth === "login") setModal("login");
-  }, [auth]);
+    if (
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("auth") === "login"
+    ) {
+      setModal("login");
+    }
+  }, []);
 
   return (
     <div id="top" className="min-h-screen bg-[#090D16] text-white overflow-x-hidden">
