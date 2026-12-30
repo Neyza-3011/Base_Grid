@@ -69,7 +69,6 @@ describe("materials usage view model", () => {
   });
 });
 
-
 describe("materials summary malformed legacy records", () => {
   it("counts a used report with missing or malformed materials as unverified without throwing", () => {
     const reports = [
