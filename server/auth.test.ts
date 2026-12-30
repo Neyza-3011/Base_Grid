@@ -1487,6 +1487,26 @@ describe("Production-Grade Server-Authoritative Auth Suite (server/*)", async ()
       }
     });
 
+    it("initiates password recovery when registration email verification is disabled", async () => {
+      const { config } = await import("./config");
+      const { emailService } = await import("./email-service");
+      config.EMAIL_VERIFICATION_ENABLED = false;
+      const sendSpy = vi.spyOn(emailService, "sendPasswordResetEmail").mockResolvedValue({ success: true });
+
+      try {
+        const res = await apiRequest("/api/v1/auth/forgot-password", {
+          method: "POST",
+          body: { email: "admin@rossi.it" },
+        });
+
+        expect(res.status).toBe(200);
+        expect(sendSpy).toHaveBeenCalledOnce();
+        expect(sendSpy).toHaveBeenCalledWith("admin@rossi.it", expect.any(String), "Marco Rossi");
+      } finally {
+        sendSpy.mockRestore();
+      }
+    });
+
     it("does not query the database for malformed password-reset email input", async () => {
       const findUserSpy = vi.spyOn(db, "findUserByEmail");
       try {
