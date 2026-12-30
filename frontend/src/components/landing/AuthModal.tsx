@@ -31,6 +31,7 @@ export function AuthModal({
   const [companyName, setCompanyName] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
   const [verificationPendingEmail, setVerificationPendingEmail] = useState("");
+  const [verificationEmailSent, setVerificationEmailSent] = useState(true);
   const [resendingVerification, setResendingVerification] = useState(false);
   const previousTrackedMode = useRef<"login" | "signup" | null>(null);
   const navigate = useNavigate();
@@ -108,11 +109,18 @@ export function AuthModal({
         const res = await signupUser(email, password, fullName, companyName);
         if (res.success && res.verificationRequired) {
           trackAnalyticsEvent("sign_up");
-          toast.success(
-            res.message || "Controlla la tua email per verificare l'account prima di accedere.",
-          );
           setVerificationPendingEmail(email.trim());
+          setVerificationEmailSent(res.verificationEmailSent !== false);
           setPassword("");
+          if (res.verificationEmailSent === false) {
+            toast.error(
+              res.message || "Account creato, ma non è stato possibile inviare l'email di verifica.",
+            );
+          } else {
+            toast.success(
+              res.message || "Controlla la tua email per verificare l'account prima di accedere.",
+            );
+          }
         } else if (res.success && res.user) {
           trackAnalyticsEvent("sign_up");
           toast.success("Account registrato. Completa ora la configurazione aziendale.");
@@ -144,6 +152,7 @@ export function AuthModal({
     try {
       const res = await resendVerificationEmail(verificationPendingEmail);
       if (res.success) {
+        setVerificationEmailSent(true);
         toast.success(res.message);
       } else {
         toast.error(res.error || "Impossibile inviare l'email di verifica.");
@@ -219,11 +228,14 @@ export function AuthModal({
           <div className="mt-6 space-y-4" role="status" aria-live="polite">
             <div className="rounded-xl border border-primary/20 bg-primary/10 p-4 text-center">
               <Mail className="mx-auto h-8 w-8 text-primary" />
-              <p className="mt-3 text-sm font-medium text-white">Email di verifica richiesta</p>
+              <p className="mt-3 text-sm font-medium text-white">
+                {verificationEmailSent ? "Email di verifica richiesta" : "Email di verifica non inviata"}
+              </p>
               <p className="mt-1 break-all text-sm text-white/75">{verificationPendingEmail}</p>
               <p className="mt-3 text-sm leading-relaxed text-white/60">
-                Apri il messaggio ricevuto e usa il link entro 24 ore. Se non lo trovi, controlla
-                anche la cartella spam.
+                {verificationEmailSent
+                  ? "Apri il messaggio ricevuto e usa il link entro 24 ore. Se non lo trovi, controlla anche la cartella spam."
+                  : "L'account è stato creato, ma l'invio è fallito. Premi il pulsante qui sotto per richiedere un nuovo messaggio."}
               </p>
             </div>
             <button
