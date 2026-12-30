@@ -978,10 +978,7 @@ describe("fetchReports limit bounds", () => {
     } as Response);
 
     await expect(fetchReports(1000)).resolves.toEqual([]);
-    expect(fetchSpy).toHaveBeenCalledWith(
-      "/api/v1/reports?limit=1000",
-      expect.any(Object),
-    );
+    expect(fetchSpy).toHaveBeenCalledWith("/api/v1/reports?limit=1000", expect.any(Object));
     fetchSpy.mockRestore();
   });
 });
