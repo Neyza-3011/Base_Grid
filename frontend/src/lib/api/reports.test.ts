@@ -927,7 +927,6 @@ describe("report DTO required party validation", () => {
   );
 });
 
-
 describe("report optional DTO field validation", () => {
   const validDto = {
     id: "report-optional-fields",
