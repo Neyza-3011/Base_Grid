@@ -96,7 +96,10 @@ function hasValidCustomer(value: unknown): value is Customer {
     typeof customer.createdAt === "string" &&
     Number.isFinite(Date.parse(customer.createdAt)) &&
     typeof customer.updatedAt === "string" &&
-    Number.isFinite(Date.parse(customer.updatedAt))
+    Number.isFinite(Date.parse(customer.updatedAt)) &&
+    ["legalName", "vatNumber", "taxCode", "email", "phoneNumber", "pec", "notes"].every(
+      (key) => customer[key] === undefined || typeof customer[key] === "string",
+    )
   );
 }
 
@@ -116,7 +119,10 @@ function hasValidLocation(value: unknown): value is Location {
     typeof location.createdAt === "string" &&
     Number.isFinite(Date.parse(location.createdAt)) &&
     typeof location.updatedAt === "string" &&
-    Number.isFinite(Date.parse(location.updatedAt))
+    Number.isFinite(Date.parse(location.updatedAt)) &&
+    ["province", "postalCode", "notes"].every(
+      (key) => location[key] === undefined || typeof location[key] === "string",
+    )
   );
 }
 
