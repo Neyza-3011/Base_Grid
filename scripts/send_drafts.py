@@ -157,7 +157,7 @@ def main() -> int:
                     f"SMTP accepted draft UID {uid.decode()}, but moving it to Sent failed. "
                     "Do not blindly rerun: verify the message in Sent first to avoid a duplicate."
                 )
-            status, _ = imap.uid("STORE", uid, "+FLAGS", r"(\\Deleted)")
+            status, _ = imap.uid("STORE", uid, "+FLAGS", r"(\Deleted)")
             if status != "OK":
                 raise RuntimeError(f"Sent draft UID {uid.decode()} but could not mark original for deletion.")
             imap.expunge()
