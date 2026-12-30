@@ -195,9 +195,12 @@ export async function fetchInviteInfo(token: string): Promise<InviteInfo> {
       "fullName" in value &&
       typeof (value as { fullName: unknown }).fullName === "string" &&
       "role" in value &&
-      typeof (value as { role: unknown }).role === "string" &&
+      TEAM_MEMBER_ROLES.includes((value as { role: UserRole }).role) &&
       "companyName" in value &&
       typeof (value as { companyName: unknown }).companyName === "string" &&
+      (value as { email: string }).email.trim().length > 0 &&
+      (value as { fullName: string }).fullName.trim().length > 0 &&
+      (value as { companyName: string }).companyName.trim().length > 0 &&
       "expiresAt" in value &&
       typeof (value as { expiresAt: unknown }).expiresAt === "string" &&
       Number.isFinite(Date.parse((value as { expiresAt: string }).expiresAt)),
