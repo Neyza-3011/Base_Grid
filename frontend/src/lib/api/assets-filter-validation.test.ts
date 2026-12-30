@@ -57,7 +57,6 @@ describe("asset API successful response contract", () => {
   });
 });
 
-
 describe("asset filter runtime type validation", () => {
   it("rejects non-string search values before making a request", async () => {
     globalThis.fetch = vi.fn();
