@@ -206,7 +206,7 @@ describe("Frontend Reports API Client (frontend/src/lib/api/reports.ts & reports
         await expect(fetchReports(limit)).rejects.toMatchObject({
           name: "ReportsApiError",
           status: 400,
-          message: "Parametro limit non valido: usare un intero positivo.",
+          message: "Parametro limit non valido: usare un intero tra 1 e 1000.",
         });
         expect(global.fetch).not.toHaveBeenCalled();
       },
@@ -953,5 +953,31 @@ describe("report optional DTO field validation", () => {
     expect(() =>
       mapDtoToReport(malformed as unknown as Parameters<typeof mapDtoToReport>[0]),
     ).toThrow(ReportsApiError);
+  });
+});
+
+describe("fetchReports limit bounds", () => {
+  it.each([0, -1, 1001, Number.MAX_SAFE_INTEGER + 1, 1.5])(
+    "rejects an invalid or oversized limit %s before making a request",
+    async (limit) => {
+      globalThis.fetch = vi.fn();
+      await expect(fetchReports(limit)).rejects.toMatchObject({
+        name: "ReportsApiError",
+        status: 400,
+      });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("allows the maximum supported report list limit", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+
+    await expect(fetchReports(1000)).resolves.toEqual([]);
+    expect(fetchSpy).toHaveBeenCalledWith("/api/v1/reports?limit=1000", expect.any(Object));
+    fetchSpy.mockRestore();
   });
 });
