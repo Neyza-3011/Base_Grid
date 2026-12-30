@@ -917,10 +917,12 @@ describe("report DTO required party validation", () => {
     "rejects a DTO with missing %s identity instead of fabricating a placeholder",
     (field) => {
       const malformed = { ...validDto, [field]: undefined };
-      expect(() => mapDtoToReport(malformed as unknown as Parameters<typeof mapDtoToReport>[0])).toThrow(ReportsApiError);
-      expect(() => mapDtoToReport(malformed as unknown as Parameters<typeof mapDtoToReport>[0])).toThrow(
-        "Risposta non valida dal server dei rapportini.",
-      );
+      expect(() =>
+        mapDtoToReport(malformed as unknown as Parameters<typeof mapDtoToReport>[0]),
+      ).toThrow(ReportsApiError);
+      expect(() =>
+        mapDtoToReport(malformed as unknown as Parameters<typeof mapDtoToReport>[0]),
+      ).toThrow("Risposta non valida dal server dei rapportini.");
     },
   );
 });
