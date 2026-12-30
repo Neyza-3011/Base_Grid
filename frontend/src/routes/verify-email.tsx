@@ -39,7 +39,11 @@ function VerifyEmailPage() {
     }
 
     // Keep the token in router state for this page session, but remove it from the visible URL.
-    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + window.location.hash,
+    );
   }, [token]);
 
   const handleVerify = async () => {
