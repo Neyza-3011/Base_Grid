@@ -247,3 +247,17 @@ describe("fetchAssets optional response field validation", () => {
     });
   });
 });
+
+
+describe("fetchAssets runtime search type validation", () => {
+  it.each([123, {}, true])("rejects a non-string search value (%o)", async (search) => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await expect(fetchAssets({ search } as never)).rejects.toMatchObject({
+      name: "AssetsApiError",
+      status: 400,
+      message: "Il filtro di ricerca deve essere testo.",
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+});
