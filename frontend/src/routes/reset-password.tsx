@@ -36,7 +36,11 @@ function ResetPasswordPage() {
 
     // Keep the token in React Router state for this page session, but remove it from
     // the visible URL and subsequent browser-history entries as early as possible.
-    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + window.location.hash,
+    );
   }, [token]);
 
   const handleSubmit = async (e: React.FormEvent) => {
