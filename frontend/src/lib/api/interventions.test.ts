@@ -279,7 +279,18 @@ describe("Frontend Interventions API Client (frontend/src/lib/api/interventions.
     globalThis.fetch = vi.fn().mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ id: unusualId }),
+      json: async () => ({
+        id: unusualId,
+        customerId: "cust-1",
+        locationId: "loc-1",
+        description: "Test intervention",
+        priority: "media",
+        status: "nuovo",
+        createdBy: "usr-1",
+        updatedBy: "usr-1",
+        createdAt: "2026-10-01T10:00:00.000Z",
+        updatedAt: "2026-10-01T10:00:00.000Z",
+      }),
     } as Response);
 
     await getInterventionById(unusualId);
@@ -411,8 +422,30 @@ describe("intervention API workflow enum validation", () => {
   });
 
   it.each([
-    { id: "int-1", status: "completed" },
-    { id: "int-1", priority: "critical" },
+    {
+      id: "int-1",
+      customerId: "cust-1",
+      locationId: "loc-1",
+      description: "Test intervention",
+      priority: "media",
+      status: "completed",
+      createdBy: "usr-1",
+      updatedBy: "usr-1",
+      createdAt: "2026-10-01T10:00:00.000Z",
+      updatedAt: "2026-10-01T10:00:00.000Z",
+    },
+    {
+      id: "int-1",
+      customerId: "cust-1",
+      locationId: "loc-1",
+      description: "Test intervention",
+      priority: "critical",
+      status: "nuovo",
+      createdBy: "usr-1",
+      updatedBy: "usr-1",
+      createdAt: "2026-10-01T10:00:00.000Z",
+      updatedAt: "2026-10-01T10:00:00.000Z",
+    },
   ])("rejects unknown workflow enum values (%o)", async (item) => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -422,6 +455,22 @@ describe("intervention API workflow enum validation", () => {
     await expect(getInterventions()).rejects.toMatchObject({
       name: "InterventionsApiError",
       status: 502,
+    });
+  });
+});
+
+describe("intervention API successful response contract", () => {
+  it("rejects an incomplete intervention list item", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [{ id: "int-1" }], totalCount: 1 }),
+    } as Response);
+
+    await expect(getInterventions()).rejects.toMatchObject({
+      name: "InterventionsApiError",
+      status: 502,
+      message: "Risposta non valida dal server degli interventi.",
     });
   });
 });

@@ -174,18 +174,29 @@ const INTERVENTION_PRIORITIES: readonly InterventionPriority[] = [
 ];
 
 function hasValidInterventionId(value: unknown): value is { id: string } {
+  if (typeof value !== "object" || value === null) return false;
+  const intervention = value as Record<string, unknown>;
   return (
-    typeof value === "object" &&
-    value !== null &&
-    "id" in value &&
-    typeof (value as { id?: unknown }).id === "string" &&
-    (value as { id: string }).id.trim().length > 0 &&
-    (!("status" in value) ||
-      (typeof (value as { status?: unknown }).status === "string" &&
-        INTERVENTION_STATUSES.includes((value as { status: InterventionStatus }).status))) &&
-    (!("priority" in value) ||
-      (typeof (value as { priority?: unknown }).priority === "string" &&
-        INTERVENTION_PRIORITIES.includes((value as { priority: InterventionPriority }).priority)))
+    typeof intervention.id === "string" &&
+    intervention.id.trim().length > 0 &&
+    typeof intervention.customerId === "string" &&
+    intervention.customerId.trim().length > 0 &&
+    typeof intervention.locationId === "string" &&
+    intervention.locationId.trim().length > 0 &&
+    typeof intervention.description === "string" &&
+    intervention.description.trim().length > 0 &&
+    typeof intervention.priority === "string" &&
+    INTERVENTION_PRIORITIES.includes(intervention.priority as InterventionPriority) &&
+    typeof intervention.status === "string" &&
+    INTERVENTION_STATUSES.includes(intervention.status as InterventionStatus) &&
+    typeof intervention.createdBy === "string" &&
+    intervention.createdBy.trim().length > 0 &&
+    typeof intervention.updatedBy === "string" &&
+    intervention.updatedBy.trim().length > 0 &&
+    typeof intervention.createdAt === "string" &&
+    Number.isFinite(Date.parse(intervention.createdAt)) &&
+    typeof intervention.updatedAt === "string" &&
+    Number.isFinite(Date.parse(intervention.updatedAt))
   );
 }
 
