@@ -40,3 +40,19 @@ describe("asset filter enum validation", () => {
     );
   });
 });
+
+describe("asset API successful response contract", () => {
+  it("rejects an incomplete asset object instead of casting it to Asset", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [{ id: "asset-1" }],
+    } as Response);
+
+    await expect(fetchAssets()).rejects.toMatchObject({
+      name: "AssetsApiError",
+      status: 502,
+      message: "Risposta non valida dal server degli asset.",
+    });
+  });
+});
