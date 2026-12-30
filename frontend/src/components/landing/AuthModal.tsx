@@ -102,6 +102,10 @@ export function AuthModal({
           toast.success(`Accesso effettuato! Benvenuto ${res.user.fullName}`);
           onClose();
           navigateAfterAuth(res.user);
+        } else if (res.error && /conferma l'indirizzo email/i.test(res.error)) {
+          setVerificationPendingEmail(email.trim());
+          setVerificationEmailSent(true);
+          toast.error("Verifica l'indirizzo email prima di accedere. Puoi inviare di nuovo il link.");
         } else {
           toast.error(res.error || "Credenziali non valide.");
         }
