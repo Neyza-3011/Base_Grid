@@ -282,6 +282,28 @@ describe("Configuration Security", () => {
     ).toThrow(/CRITICAL CONFIG ERROR: EMAIL_FROM must be provided/i);
   });
 
+  it("requires complete Resend configuration when recovery email is enabled without signup verification", () => {
+    const base = {
+      NODE_ENV: "production",
+      JWT_SECRET: "secure-long-jwt-secret-key-that-is-at-least-32-chars",
+      REDIS_URL: "redis://127.0.0.1:6379",
+      DATABASE_URL: "postgres://user:pass@localhost:5432/db",
+      FRONTEND_URL: "https://example.com",
+      CORS_ORIGINS: "https://example.com",
+      SUPERADMIN_EMAIL: "jack.cardinali15@gmail.com",
+      SUPERADMIN_PASSWORD: "super-secure-password",
+      EMAIL_PROVIDER: "resend",
+      EMAIL_VERIFICATION_ENABLED: "false",
+    };
+
+    expect(() => loadConfig({ ...base } as any)).toThrow(
+      /EMAIL_API_KEY must be provided in production when EMAIL_PROVIDER=resend/i,
+    );
+    expect(() =>
+      loadConfig({ ...base, EMAIL_API_KEY: "re_123456789_test_key" } as any),
+    ).toThrow(/EMAIL_FROM must be provided in production when EMAIL_PROVIDER=resend/i);
+  });
+
   it("allows production startup without email config when EMAIL_VERIFICATION_ENABLED is false", () => {
     const config = loadConfig({
       NODE_ENV: "production",
