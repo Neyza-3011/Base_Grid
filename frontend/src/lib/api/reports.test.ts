@@ -966,7 +966,6 @@ describe("fetchReports limit bounds", () => {
         status: 400,
       });
       expect(globalThis.fetch).not.toHaveBeenCalled();
-      fetchSpy.mockRestore();
     },
   );
 
