@@ -209,7 +209,6 @@ describe("fetchAssets response enum validation", () => {
   });
 });
 
-
 describe("fetchAssets optional response field validation", () => {
   const originalFetch = globalThis.fetch;
 
