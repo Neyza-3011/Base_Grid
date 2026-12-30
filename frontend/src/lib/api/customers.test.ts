@@ -120,6 +120,8 @@ describe("customer and location API typed field validation", () => {
 });
 
 describe("customer and location required response fields", () => {
+  const originalFetch = globalThis.fetch;
+
   afterEach(() => {
     globalThis.fetch = originalFetch;
   });
