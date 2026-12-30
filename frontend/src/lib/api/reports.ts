@@ -263,8 +263,8 @@ async function parseResponseOrThrow<T>(res: Response): Promise<T> {
  * Fetch all reports from the backend for the current authenticated tenant.
  */
 export async function fetchReports(limit: number = 1000): Promise<Report[]> {
-  if (!Number.isSafeInteger(limit) || limit < 1) {
-    throw new ReportsApiError("Parametro limit non valido: usare un intero positivo.", 400);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
+    throw new ReportsApiError("Parametro limit non valido: usare un intero tra 1 e 1000.", 400);
   }
 
   try {
