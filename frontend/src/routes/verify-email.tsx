@@ -101,7 +101,8 @@ function VerifyEmailPage() {
             <div>
               <h2 className="text-2xl font-bold tracking-tight">Email Verificata!</h2>
               <p className="text-sm text-white/70 mt-2">
-                Il tuo indirizzo è stato verificato. Ora puoi accedere a BaseGrid con le tue credenziali.
+                Il tuo indirizzo è stato verificato. Ora puoi accedere a BaseGrid con le tue
+                credenziali.
               </p>
             </div>
             <Link
