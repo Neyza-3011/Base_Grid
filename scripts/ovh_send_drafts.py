@@ -100,7 +100,7 @@ def main() -> int:
         status, _ = imap.select(drafts_folder, readonly=DRY_RUN)
         if status != "OK":
             fail("Impossibile aprire la cartella Bozze.")
-        status, rows = imap.uid("search", None, "ALL")
+        status, rows = imap.uid("search", None, "UNDELETED")
         if status != "OK":
             fail("Impossibile elencare le bozze.")
         uids = rows[0].split() if rows and rows[0] else []
@@ -112,6 +112,9 @@ def main() -> int:
             return 0
 
         for uid in uids:
+            status, _ = imap.select(drafts_folder, readonly=False)
+            if status != "OK":
+                fail("Impossibile riaprire Bozze prima di elaborare il messaggio.")
             raw = fetch_raw(imap, uid)
             msg = BytesParser(policy=email.policy.default).parsebytes(raw)
             message_id = str(msg.get("Message-ID", "")).strip()
