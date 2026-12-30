@@ -279,7 +279,7 @@ export function AuthModal({
                 </div>
               </label>
             )}
-  
+
             <label className="block">
               <span className="sr-only">Email</span>
               <div className="relative">
@@ -294,7 +294,7 @@ export function AuthModal({
                 />
               </div>
             </label>
-  
+
             {mode !== "forgot" && (
               <div>
                 <label className="block">
@@ -324,7 +324,7 @@ export function AuthModal({
                 )}
               </div>
             )}
-  
+
             <button
               disabled={loading || googleLoading}
               className="w-full h-11 rounded-xl bg-primary text-white font-medium btn-glow hover:bg-primary/90 active:scale-[0.98] transition disabled:opacity-60"
@@ -356,28 +356,29 @@ export function AuthModal({
           </div>
         )}
 
-        {!verificationPendingEmail && (mode === "forgot" ? (
-          <p className="mt-5 text-center text-sm text-white/60">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 text-white hover:underline font-medium"
-              onClick={() => onSwitch("login")}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> Torna al Login
-            </button>
-          </p>
-        ) : (
-          <p className="mt-5 text-center text-sm text-white/60">
-            {mode === "signup" ? "Hai già un account?" : "Non hai un account?"}{" "}
-            <button
-              type="button"
-              className="text-white hover:underline font-medium"
-              onClick={() => onSwitch(mode === "signup" ? "login" : "signup")}
-            >
-              {mode === "signup" ? "Accedi" : "Prova gratis"}
-            </button>
-          </p>
-        ))}
+        {!verificationPendingEmail &&
+          (mode === "forgot" ? (
+            <p className="mt-5 text-center text-sm text-white/60">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 text-white hover:underline font-medium"
+                onClick={() => onSwitch("login")}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Torna al Login
+              </button>
+            </p>
+          ) : (
+            <p className="mt-5 text-center text-sm text-white/60">
+              {mode === "signup" ? "Hai già un account?" : "Non hai un account?"}{" "}
+              <button
+                type="button"
+                className="text-white hover:underline font-medium"
+                onClick={() => onSwitch(mode === "signup" ? "login" : "signup")}
+              >
+                {mode === "signup" ? "Accedi" : "Prova gratis"}
+              </button>
+            </p>
+          ))}
       </div>
     </div>
   );
