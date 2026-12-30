@@ -114,7 +114,8 @@ export function AuthModal({
           setPassword("");
           if (res.verificationEmailSent === false) {
             toast.error(
-              res.message || "Account creato, ma non è stato possibile inviare l'email di verifica.",
+              res.message ||
+                "Account creato, ma non è stato possibile inviare l'email di verifica.",
             );
           } else {
             toast.success(
@@ -229,7 +230,9 @@ export function AuthModal({
             <div className="rounded-xl border border-primary/20 bg-primary/10 p-4 text-center">
               <Mail className="mx-auto h-8 w-8 text-primary" />
               <p className="mt-3 text-sm font-medium text-white">
-                {verificationEmailSent ? "Email di verifica richiesta" : "Email di verifica non inviata"}
+                {verificationEmailSent
+                  ? "Email di verifica richiesta"
+                  : "Email di verifica non inviata"}
               </p>
               <p className="mt-1 break-all text-sm text-white/75">{verificationPendingEmail}</p>
               <p className="mt-3 text-sm leading-relaxed text-white/60">
