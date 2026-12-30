@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { config } from "./config";
 
 /**
@@ -230,6 +231,13 @@ export class ProductionEmailService implements IEmailService {
         headers: {
           "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json",
+          ...(options.token && options.type
+            ? {
+                "Idempotency-Key": `${options.type}-${createHash("sha256")
+                  .update(`${options.type}:${options.token}`)
+                  .digest("hex")}`,
+              }
+            : {}),
         },
         body: JSON.stringify({
           from,

@@ -1419,6 +1419,41 @@ describe("Production-Grade Server-Authoritative Auth Suite (server/*)", async ()
       }
     });
 
+    it("uses a stable hashed idempotency key for repeated auth email requests", async () => {
+      const { ProductionEmailService } = await import("./email-service");
+      const service = new ProductionEmailService();
+      const originalFetch = globalThis.fetch;
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ id: "email-idempotency-test" }),
+      } as Response);
+      globalThis.fetch = fetchMock as typeof fetch;
+
+      try {
+        const message = {
+          to: "cliente@azienda.it",
+          subject: "Reset password",
+          text: "Reset instructions",
+          html: "<p>Reset instructions</p>",
+          type: "password_reset",
+          token: "unit-test-token",
+        };
+
+        expect((await service.sendEmail(message)).success).toBe(true);
+        expect((await service.sendEmail(message)).success).toBe(true);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+
+        const firstHeaders = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+        const secondHeaders = fetchMock.mock.calls[1][1]?.headers as Record<string, string>;
+        expect(firstHeaders["Idempotency-Key"]).toMatch(/^password_reset-[a-f0-9]{64}$/);
+        expect(secondHeaders["Idempotency-Key"]).toBe(firstHeaders["Idempotency-Key"]);
+        expect(firstHeaders["Idempotency-Key"]).not.toContain("unit-test-token");
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
     it("fails when provider HTTP returns 4xx/5xx status error", async () => {
       const { ProductionEmailService } = await import("./email-service");
       const service = new ProductionEmailService();
