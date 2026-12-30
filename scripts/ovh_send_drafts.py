@@ -127,7 +127,6 @@ def main() -> int:
                 if status != "OK":
                     fail("Impossibile riaprire Bozze per pulizia.")
                 imap.uid("store", uid, "+FLAGS", r"(\Deleted)")
-                imap.expunge()
                 skipped_count += 1
                 print("SKIP: Message-ID già presente in Posta inviata; bozza duplicata rimossa.")
                 continue
@@ -168,7 +167,6 @@ def main() -> int:
             status, _ = imap.uid("store", uid, "+FLAGS", r"(\Deleted)")
             if status != "OK":
                 fail("Email inviata e salvata, ma bozza non rimossa; verifica manuale.")
-            imap.expunge()
             sent_count += 1
             print(f"INVIO OK: UID {uid.decode(errors='replace')}.")
         print(f"Completato. Inviate: {sent_count}; saltate/da verificare: {skipped_count}.")
