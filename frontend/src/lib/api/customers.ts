@@ -150,7 +150,10 @@ async function parseEntityListResponse<T>(
 
 function validateCustomerSearch(search: unknown): asserts search is string | undefined {
   if (search !== undefined && (typeof search !== "string" || search.length > 255)) {
-    throw new CustomersApiError("Il filtro di ricerca deve essere testo di massimo 255 caratteri.", 400);
+    throw new CustomersApiError(
+      "Il filtro di ricerca deve essere testo di massimo 255 caratteri.",
+      400,
+    );
   }
 }
 
@@ -288,7 +291,7 @@ export async function fetchLocations(
   customerId: string,
   searchOrOptions?: string | { search?: string; activeOnly?: boolean },
   activeOnlyParam = true,
- ): Promise<Location[]> {
+  ): Promise<Location[]> {
   validateCustomerId(customerId);
   let search: string | undefined;
   let activeOnly = activeOnlyParam;
@@ -301,6 +304,7 @@ export async function fetchLocations(
     search = searchOrOptions;
   }
   validateCustomerSearch(search);
+  validateActiveOnly(activeOnly);
   const query = new URLSearchParams();
   if (search) query.append("search", search);
   query.append("activeOnly", String(activeOnly));
