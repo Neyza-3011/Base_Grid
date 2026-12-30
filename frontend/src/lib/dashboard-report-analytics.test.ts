@@ -90,15 +90,15 @@ describe("dashboard report analytics", () => {
   });
 
   it("rejects unsupported runtime time ranges instead of silently using the 30-day range", () => {
-    expect(() =>
-      buildDashboardReportAnalytics([], "year" as never, now),
-    ).toThrow("Intervallo temporale del dashboard non valido.");
+    expect(() => buildDashboardReportAnalytics([], "year" as never, now)).toThrow(
+      "Intervallo temporale del dashboard non valido.",
+    );
   });
 
   it("rejects an invalid reference date instead of returning misleading empty analytics", () => {
-    expect(() =>
-      buildDashboardReportAnalytics([], "month", new Date("not-a-date")),
-    ).toThrow("Data di riferimento del dashboard non valida.");
+    expect(() => buildDashboardReportAnalytics([], "month", new Date("not-a-date"))).toThrow(
+      "Data di riferimento del dashboard non valida.",
+    );
   });
 });
 
