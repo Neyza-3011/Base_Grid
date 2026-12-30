@@ -57,6 +57,8 @@ describe("customer API identifier encoding", () => {
         id: "customer/with?reserved",
         displayName: "Cliente",
         isActive: true,
+        createdAt: "2026-12-30T10:00:00.000Z",
+        updatedAt: "2026-12-30T10:00:00.000Z",
       }),
     } as Response);
 
