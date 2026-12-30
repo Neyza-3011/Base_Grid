@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Lock, CheckCircle2, XCircle, ArrowRight, KeyRound } from "lucide-react";
 import { resetPassword } from "@/lib/auth";
 import { BaseGridLogo } from "@/components/common/BaseGridLogo";
@@ -15,6 +15,7 @@ export const Route = createFileRoute("/reset-password")({
     meta: [
       { title: "Reimposta Password · BaseGrid" },
       { name: "description", content: "Reimposta la password del tuo account BaseGrid." },
+      { name: "referrer", content: "no-referrer" },
     ],
   }),
   component: ResetPasswordPage,
@@ -27,6 +28,16 @@ function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!token || typeof window === "undefined" || !window.location.search.includes("token=")) {
+      return;
+    }
+
+    // Keep the token in React Router state for this page session, but remove it from
+    // the visible URL and subsequent browser-history entries as early as possible.
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
+  }, [token]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
