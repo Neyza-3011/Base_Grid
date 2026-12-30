@@ -118,3 +118,17 @@ describe("team API successful response validation", () => {
     ).rejects.toThrow("Risposta non valida durante la creazione dell'invito.");
   });
 });
+
+describe("team member API role validation", () => {
+  it("rejects a successful response with an unsupported role", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ...member, role: "unknown-role" }),
+    } as Response);
+
+    await expect(updateTeamMember(member.id, { fullName: "Test Member" })).rejects.toThrow(
+      "Risposta non valida dal server del team.",
+    );
+  });
+});
