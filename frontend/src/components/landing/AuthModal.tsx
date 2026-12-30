@@ -6,6 +6,7 @@ import {
   loginUser,
   signupUser,
   requestPasswordReset,
+  resendVerificationEmail,
   googleAuthUser,
   googleAuthConfigured,
 } from "@/lib/auth";
@@ -29,6 +30,8 @@ export function AuthModal({
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [verificationPendingEmail, setVerificationPendingEmail] = useState("");
+  const [resendingVerification, setResendingVerification] = useState(false);
   const previousTrackedMode = useRef<"login" | "signup" | null>(null);
   const navigate = useNavigate();
   const navigateAfterAuth = (
@@ -108,8 +111,8 @@ export function AuthModal({
           toast.success(
             res.message || "Controlla la tua email per verificare l'account prima di accedere.",
           );
-          onClose();
-          onSwitch("login");
+          setVerificationPendingEmail(email.trim());
+          setPassword("");
         } else if (res.success && res.user) {
           trackAnalyticsEvent("sign_up");
           toast.success("Account registrato. Completa ora la configurazione aziendale.");
@@ -131,6 +134,24 @@ export function AuthModal({
       toast.error("Si è verificato un errore di connessione.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!verificationPendingEmail || resendingVerification) return;
+
+    setResendingVerification(true);
+    try {
+      const res = await resendVerificationEmail(verificationPendingEmail);
+      if (res.success) {
+        toast.success(res.message);
+      } else {
+        toast.error(res.error || "Impossibile inviare l'email di verifica.");
+      }
+    } catch {
+      toast.error("Errore di rete durante l'invio dell'email di verifica.");
+    } finally {
+      setResendingVerification(false);
     }
   };
 
@@ -176,21 +197,57 @@ export function AuthModal({
         </button>
 
         <h2 className="text-2xl font-semibold tracking-tight">
-          {mode === "signup"
-            ? "Prova Rapportini gratis"
-            : mode === "forgot"
-              ? "Recupera Password"
-              : "Bentornato"}
+          {verificationPendingEmail
+            ? "Controlla la tua email"
+            : mode === "signup"
+              ? "Prova Rapportini gratis"
+              : mode === "forgot"
+                ? "Recupera Password"
+                : "Bentornato"}
         </h2>
         <p className="mt-1 text-sm text-white/60">
-          {mode === "signup"
-            ? "Crea il tuo account aziendale con email o Google."
-            : mode === "forgot"
-              ? "Inserisci la tua email per ricevere le istruzioni di reimpostazione."
-              : "Accedi con le tue credenziali aziendali."}
+          {verificationPendingEmail
+            ? "Per sicurezza, verifica l'indirizzo prima di accedere a BaseGrid."
+            : mode === "signup"
+              ? "Crea il tuo account aziendale con email o Google."
+              : mode === "forgot"
+                ? "Inserisci la tua email per ricevere le istruzioni di reimpostazione."
+                : "Accedi con le tue credenziali aziendali."}
         </p>
 
-        <form onSubmit={submit} noValidate className="space-y-4 mt-6">
+        {verificationPendingEmail && (
+          <div className="mt-6 space-y-4" role="status" aria-live="polite">
+            <div className="rounded-xl border border-primary/20 bg-primary/10 p-4 text-center">
+              <Mail className="mx-auto h-8 w-8 text-primary" />
+              <p className="mt-3 text-sm font-medium text-white">Email di verifica richiesta</p>
+              <p className="mt-1 break-all text-sm text-white/75">{verificationPendingEmail}</p>
+              <p className="mt-3 text-sm leading-relaxed text-white/60">
+                Apri il messaggio ricevuto e usa il link entro 24 ore. Se non lo trovi, controlla
+                anche la cartella spam.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={resendingVerification}
+              className="w-full h-11 rounded-xl border border-white/15 bg-white/5 text-white font-medium text-sm hover:bg-white/10 transition disabled:opacity-60"
+            >
+              {resendingVerification ? "Invio in corso..." : "Invia di nuovo l'email"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setVerificationPendingEmail("");
+                onSwitch("login");
+              }}
+              className="w-full h-11 rounded-xl bg-primary text-white font-medium text-sm hover:bg-primary/90 transition"
+            >
+              Torna al login
+            </button>
+          </div>
+        )}
+
+        {!verificationPendingEmail && <form onSubmit={submit} noValidate className="space-y-4 mt-6">
           {mode === "signup" && (
             <label className="block">
               <span className="sr-only">Nome e Cognome</span>
@@ -279,9 +336,9 @@ export function AuthModal({
                   ? "Invia Istruzioni di Reset"
                   : "Accedi"}
           </button>
-        </form>
+        </form>}
 
-        {mode !== "forgot" && googleAuthConfigured && (
+        {!verificationPendingEmail && mode !== "forgot" && googleAuthConfigured && (
           <div className="mt-5">
             <div className="flex items-center gap-3 text-xs text-white/40">
               <span className="h-px flex-1 bg-white/10" />
@@ -297,7 +354,7 @@ export function AuthModal({
           </div>
         )}
 
-        {mode === "forgot" ? (
+        {!verificationPendingEmail && (mode === "forgot" ? (
           <p className="mt-5 text-center text-sm text-white/60">
             <button
               type="button"
@@ -318,7 +375,7 @@ export function AuthModal({
               {mode === "signup" ? "Accedi" : "Prova gratis"}
             </button>
           </p>
-        )}
+        ))}
       </div>
     </div>
   );
