@@ -144,27 +144,33 @@ describe("addReport status validation", () => {
 });
 
 describe("addReport required client and linked entity validation", () => {
-  it.each(["", "   "])("rejects a blank client name (%j) before calling the API", async (clientName) => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
-    await expect(addReport({ clientName, hours: 1 })).rejects.toThrow(
-      "Il nome del cliente è obbligatorio per il rapportino.",
-    );
-    expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
-  });
+  it.each(["", "   "])(
+    "rejects a blank client name (%j) before calling the API",
+    async (clientName) => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      await expect(addReport({ clientName, hours: 1 })).rejects.toThrow(
+        "Il nome del cliente è obbligatorio per il rapportino.",
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    },
+  );
 
   it.each([
     { customerId: " " },
     { locationId: "  " },
     { interventionId: "" },
-  ])("rejects a supplied blank linked entity identifier (%o)", async (fields) => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
-    await expect(
-      addReport({ clientName: "Cliente Test", hours: 1, ...fields }),
-    ).rejects.toThrow(/identificativo/i);
-    expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
-  });
+  ])(
+    "rejects a supplied blank linked entity identifier (%o)",
+    async (fields) => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      await expect(
+        addReport({ clientName: "Cliente Test", hours: 1, ...fields }),
+      ).rejects.toThrow(/identificativo/i);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    },
+  );
 
   it("includes valid customer and location IDs in the create request", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
