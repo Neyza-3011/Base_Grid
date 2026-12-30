@@ -101,14 +101,15 @@ function VerifyEmailPage() {
             <div>
               <h2 className="text-2xl font-bold tracking-tight">Email Verificata!</h2>
               <p className="text-sm text-white/70 mt-2">
-                Il tuo account BaseGrid è ora completamente verificato e attivo.
+                Il tuo indirizzo è stato verificato. Ora puoi accedere a BaseGrid con le tue credenziali.
               </p>
             </div>
             <Link
-              to="/dashboard"
+              to="/"
+              search={{ auth: "login" }}
               className="inline-flex items-center justify-center gap-2 w-full h-11 rounded-xl bg-primary text-white font-medium hover:bg-primary/90 transition shadow-lg shadow-primary/25"
             >
-              Vai alla Dashboard <ArrowRight className="h-4 w-4" />
+              Accedi a BaseGrid <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         )}
