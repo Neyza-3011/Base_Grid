@@ -350,6 +350,41 @@ export async function transitionInterventionStatus(
 /**
  * Fetch Job Complete Score and billing readiness checks for a single intervention
  */
+function isJobCompleteScoreResult(value: unknown): value is JobCompleteScoreResult {
+  if (typeof value !== "object" || value === null) return false;
+  const result = value as Record<string, unknown>;
+  if (
+    typeof result.score !== "number" ||
+    !Number.isFinite(result.score) ||
+    result.score < 0 ||
+    result.score > 100 ||
+    typeof result.readyForBilling !== "boolean" ||
+    !Number.isSafeInteger(result.missingMandatoryCount) ||
+    (result.missingMandatoryCount as number) < 0 ||
+    !Array.isArray(result.checks)
+  ) {
+    return false;
+  }
+
+  return result.checks.every((item: unknown) => {
+    if (typeof item !== "object" || item === null) return false;
+    const check = item as Record<string, unknown>;
+    return (
+      typeof check.id === "string" &&
+      check.id.trim().length > 0 &&
+      typeof check.label === "string" &&
+      check.label.trim().length > 0 &&
+      typeof check.passed === "boolean" &&
+      typeof check.weight === "number" &&
+      Number.isFinite(check.weight) &&
+      check.weight >= 0 &&
+      typeof check.isMandatory === "boolean" &&
+      (check.missingDataReason === undefined || typeof check.missingDataReason === "string") &&
+      (check.details === undefined || typeof check.details === "string")
+    );
+  });
+}
+
 export async function getInterventionScore(id: string): Promise<JobCompleteScoreResult> {
   const res = await fetch(`/api/v1/interventions/${encodeURIComponent(id)}/score`, {
     method: "GET",
@@ -357,5 +392,9 @@ export async function getInterventionScore(id: string): Promise<JobCompleteScore
     credentials: "include",
   });
 
-  return parseResponseOrThrow<JobCompleteScoreResult>(res);
+  const payload = await parseResponseOrThrow<unknown>(res);
+  if (!isJobCompleteScoreResult(payload)) {
+    throw new InterventionsApiError("Risposta non valida del punteggio di completamento.", 502);
+  }
+  return payload;
 }

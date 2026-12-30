@@ -474,3 +474,41 @@ describe("intervention API successful response contract", () => {
     });
   });
 });
+
+describe("intervention score response validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([
+    { score: "100", readyForBilling: true, checks: [], missingMandatoryCount: 0 },
+    { score: 101, readyForBilling: true, checks: [], missingMandatoryCount: 0 },
+    { score: 50, readyForBilling: "yes", checks: [], missingMandatoryCount: 0 },
+    {
+      score: 50,
+      readyForBilling: true,
+      checks: [{ id: "check-1", label: "Documenti", passed: true, weight: 1, isMandatory: true }],
+      missingMandatoryCount: -1,
+    },
+    {
+      score: 50,
+      readyForBilling: true,
+      checks: [{ id: "check-1", label: "Documenti", passed: "yes", weight: 1, isMandatory: true }],
+      missingMandatoryCount: 0,
+    },
+  ])("rejects malformed score DTOs (%o)", async (payload) => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => payload,
+    } as Response);
+
+    await expect(getInterventionScore("intervention-1")).rejects.toMatchObject({
+      name: "InterventionsApiError",
+      status: 502,
+      message: "Risposta non valida del punteggio di completamento.",
+    });
+  });
+});
