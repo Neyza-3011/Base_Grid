@@ -69,4 +69,28 @@ describe("ProductionEmailService Resend adapter", () => {
       }),
     ).resolves.toEqual({ success: false, error: "provider_error_429" });
   });
+  it("builds a reset link on the configured frontend origin with a query token", async () => {
+    configureResend();
+    vi.stubEnv("FRONTEND_URL", "https://basegrid.it/");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "email_reset_link_test" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new ProductionEmailService().sendPasswordResetEmail(
+      "user@example.com",
+      "reset-token-123",
+      "Test User",
+    );
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const payload = JSON.parse(String(init.body));
+    const links = String(payload.text).split(/[\r\n]+/).map((value: string) => value.trim());
+    const resetLink = links.find((value: string) => value.includes("/reset-password"));
+    expect(resetLink).toBe("https://basegrid.it/reset-password?token=reset-token-123");
+    expect(payload.html).toContain('href="https://basegrid.it/reset-password?token=reset-token-123"');
+  });
+
+
 });
