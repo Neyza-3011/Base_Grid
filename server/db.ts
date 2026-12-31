@@ -10,6 +10,7 @@ import {
   ReportRecord,
   UserRecord,
   UserRole,
+  ADMIN_OWNER_ROLES,
   CustomerRecord,
   LocationRecord,
   AssetRecord,
@@ -353,6 +354,108 @@ export class DatabaseStore implements IDatabaseAdapter {
     this.users.set(userId, newUser);
 
     return { user: newUser, company: newCompany };
+  }
+
+  public async setUserBanWithAudit(
+    userId: string,
+    companyId: string,
+    isBanned: boolean,
+    reason: string | null,
+    actorUserId: string,
+  ): Promise<UserRecord | null> {
+    const target = this.users.get(userId);
+    if (!target || target.companyId !== companyId) return null;
+    if (target.platformRole === "ceo" || target.role === "superadmin") {
+      throw new ForbiddenError("L'account CEO/piattaforma non può essere bannato o sbloccato.");
+    }
+    if (Boolean(target.isBanned) === isBanned) return { ...target };
+
+    if (isBanned && ADMIN_OWNER_ROLES.includes(target.role) && target.isActive) {
+      const remainingAdmins = Array.from(this.users.values()).filter((candidate) =>
+        candidate.id !== userId &&
+        candidate.companyId === companyId &&
+        candidate.isActive &&
+        !candidate.isBanned &&
+        ADMIN_OWNER_ROLES.includes(candidate.role),
+      );
+      if (remainingAdmins.length === 0) {
+        throw new ForbiddenError("Impossibile bannare l'ultimo amministratore attivo dell'azienda.");
+      }
+    }
+
+    // Validate and persist the audit event before changing state. In-memory operations
+    // are synchronous after this point, so no partial update can occur from a DB error.
+    await this.createAdminAuditEvent({
+      actorUserId,
+      action: isBanned ? "user.banned" : "user.unbanned",
+      targetType: "user",
+      targetId: userId,
+      metadata: { companyId, isBanned },
+    });
+    const updated: UserRecord = {
+      ...target,
+      isBanned,
+      banReason: isBanned ? reason : null,
+      bannedAt: isBanned ? new Date().toISOString() : null,
+      isActive: isBanned ? false : target.isActive,
+      authVersion: (target.authVersion || 0) + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    this.users.set(userId, updated);
+    return { ...updated };
+  }
+
+  public async deleteUserAccountWithAudit(
+    userId: string,
+    companyId: string,
+    actorUserId: string,
+  ): Promise<"deleted" | "not_found" | "protected" | "last_admin" | "referenced"> {
+    const target = this.users.get(userId);
+    if (!target || target.companyId !== companyId) return "not_found";
+    if (target.platformRole === "ceo" || target.role === "superadmin" || userId === actorUserId) {
+      return "protected";
+    }
+
+    if (ADMIN_OWNER_ROLES.includes(target.role)) {
+      const remainingAdmins = Array.from(this.users.values()).filter((candidate) =>
+        candidate.id !== userId &&
+        candidate.companyId === companyId &&
+        candidate.isActive &&
+        !candidate.isBanned &&
+        ADMIN_OWNER_ROLES.includes(candidate.role),
+      );
+      if (remainingAdmins.length === 0) return "last_admin";
+    }
+
+    // Intervention creator/updater references are historical records and cannot be
+    // deleted safely. Assigned-technician references are nullable and are cleared.
+    for (const intervention of this.interventions.values()) {
+      if (intervention.createdBy === userId || intervention.updatedBy === userId) {
+        return "referenced";
+      }
+    }
+
+    await this.createAdminAuditEvent({
+      actorUserId,
+      action: "user.account.permanently_deleted",
+      targetType: "user",
+      targetId: userId,
+      metadata: { companyId, deletedAccount: true },
+    });
+
+    for (const [key, token] of this.authTokens.entries()) {
+      if (token.userId === userId) this.authTokens.delete(key);
+    }
+    for (const [key, invite] of this.inviteTokens.entries()) {
+      if (invite.invitedBy === userId) this.inviteTokens.delete(key);
+    }
+    for (const [id, intervention] of this.interventions.entries()) {
+      if (intervention.technicianId === userId) {
+        this.interventions.set(id, { ...intervention, technicianId: undefined, updatedAt: new Date().toISOString() });
+      }
+    }
+    this.users.delete(userId);
+    return "deleted";
   }
 
   public async updateUser(id: string, updates: Partial<UserRecord>): Promise<UserRecord | null> {
