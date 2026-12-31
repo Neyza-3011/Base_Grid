@@ -8,6 +8,7 @@ describe("HTTP security headers middleware", () => {
     const app = express();
     app.use(createSecurityHeadersMiddleware({ isProduction }));
     app.get("/api/v1/private", (_req, res) => res.status(200).json({ ok: true }));
+    app.get("/api/v1/failure", (_req, res) => res.status(500).json({ detail: "Errore interno del server." }));
     app.get("/public", (_req, res) => res.status(200).json({ ok: true }));
     return app;
   }
@@ -26,6 +27,17 @@ describe("HTTP security headers middleware", () => {
     expect(response.headers.pragma).toBe("no-cache");
     expect(response.headers.expires).toBe("0");
     expect(response.headers["strict-transport-security"]).toBeUndefined();
+  });
+
+  it("keeps API cache protections and baseline headers on 500 responses", async () => {
+    const response = await request(appWithHeaders(false)).get("/api/v1/failure");
+
+    expect(response.status).toBe(500);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.headers.pragma).toBe("no-cache");
+    expect(response.headers.expires).toBe("0");
+    expect(response.headers["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers["x-frame-options"]).toBe("DENY");
   });
 
   it("adds HSTS only when production HTTPS handling is explicitly enabled", async () => {
