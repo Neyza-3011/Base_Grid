@@ -86,7 +86,7 @@ describe("ProductionEmailService Resend adapter", () => {
 
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     const payload = JSON.parse(String(init.body));
-    const links = String(payload.text).split(/\\s+/);
+    const links = String(payload.text).split(/[\r\n]+/).map((value: string) => value.trim());
     const resetLink = links.find((value: string) => value.includes("/reset-password"));
     expect(resetLink).toBe("https://basegrid.it/reset-password?token=reset-token-123");
     expect(payload.html).toContain('href="https://basegrid.it/reset-password?token=reset-token-123"');
