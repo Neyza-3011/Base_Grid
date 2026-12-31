@@ -1032,4 +1032,15 @@ describe("P1.3 Assets / Site Equipment Suite", () => {
     expect(response.data.detail).toMatch(/valori singoli/i);
   });
 
+
+  it("rejects an unsafe integer list limit before querying assets", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const response = await apiRequest("/api/v1/assets?limit=9007199254740992", {
+      cookies: auth.cookies,
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.data.detail).toMatch(/limit non valido/i);
+  });
+
 });
