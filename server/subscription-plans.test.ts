@@ -38,7 +38,7 @@ describe("commercial subscription plan catalogue", () => {
     expect(Object.isFrozen(plan?.features)).toBe(true);
     expect(Object.isFrozen(plan?.includedCapabilities)).toBe(true);
 
-    expect(Reflect.set(plan as object, "maxUsers", 999)).toBe(false);
+    expect(Reflect.set(plan!, "maxUsers", 999)).toBe(false);
     expect(Reflect.set(plan!.features, "assetRegister", true)).toBe(false);
     expect(Reflect.set(plan!.includedCapabilities, "0", "Injected capability")).toBe(false);
 
