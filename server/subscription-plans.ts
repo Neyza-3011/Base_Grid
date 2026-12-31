@@ -5,7 +5,17 @@
  * activate billing or grant entitlements by itself: plan assignment must remain
  * server-authoritative and must not be inferred from free-form subscription status.
  */
-export const SUBSCRIPTION_PLANS = {
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const nestedValue of Object.values(value as unknown as Record<string, unknown>)) {
+      deepFreeze(nestedValue);
+    }
+  }
+  return value;
+}
+
+export const SUBSCRIPTION_PLANS = deepFreeze({
   starter: {
     id: "starter",
     name: "Starter",
@@ -59,7 +69,7 @@ export const SUBSCRIPTION_PLANS = {
       "Capienza fino a 20 utenti",
     ],
   },
-} as const;
+} as const);
 
 export type SubscriptionPlanId = keyof typeof SUBSCRIPTION_PLANS;
 export type SubscriptionPlan = (typeof SUBSCRIPTION_PLANS)[SubscriptionPlanId];
