@@ -32,6 +32,19 @@ describe("P0.4.4-H1 — Production Readiness & Liveness (/health vs /ready)", ()
       expect(res.body.service).toBe("BaseGrid Server-Authoritative Backend");
     });
 
+    it("exposes the deployed commit SHA for release verification", async () => {
+      const originalCommit = process.env.RENDER_GIT_COMMIT;
+      process.env.RENDER_GIT_COMMIT = "test-commit-sha";
+      try {
+        const res = await request(app).get("/health");
+        expect(res.status).toBe(200);
+        expect(res.body.commit).toBe("test-commit-sha");
+      } finally {
+        if (originalCommit === undefined) delete process.env.RENDER_GIT_COMMIT;
+        else process.env.RENDER_GIT_COMMIT = originalCommit;
+      }
+    });
+
     it("returns 200 OK even when DB is completely unavailable", async () => {
       if (typeof db.setAvailability === "function") {
         db.setAvailability(false);
