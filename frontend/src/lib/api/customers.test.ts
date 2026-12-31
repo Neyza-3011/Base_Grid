@@ -259,5 +259,4 @@ describe("customer and location runtime filter validation", () => {
       status: 502,
     });
   });
-
 });
