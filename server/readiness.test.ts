@@ -283,4 +283,17 @@ describe("P0.4.4-H1 — Production Readiness & Liveness (/health vs /ready)", ()
       expect(response.headers["expires"]).toBe("0");
     }
   });
+
+    it("marks HTTP 503 readiness responses as non-cacheable when PostgreSQL is unavailable", async () => {
+      vi.spyOn(db, "ping").mockResolvedValueOnce(false);
+
+      const res = await request(app).get("/ready");
+
+      expect(res.status).toBe(503);
+      expect(res.body).toEqual({ status: "not_ready" });
+      expect(res.headers["cache-control"]).toContain("no-store");
+      expect(res.headers["pragma"]).toBe("no-cache");
+      expect(res.headers["expires"]).toBe("0");
+    });
+
 });
