@@ -50,6 +50,27 @@ describe("ProductionEmailService Resend adapter", () => {
     });
   });
 
+  it("builds the production verification URL on the configured frontend origin", async () => {
+    configureResend();
+    vi.stubEnv("FRONTEND_URL", "https://basegrid.it/");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "email_verification_link_test" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new ProductionEmailService().sendVerificationEmail(
+      "user@example.com",
+      "verify-token-123",
+      "Test User",
+    );
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const payload = JSON.parse(String(init.body));
+    expect(payload.text).toContain("https://basegrid.it/verify-email?token=verify-token-123");
+    expect(payload.html).toContain('href="https://basegrid.it/verify-email?token=verify-token-123"');
+  });
+
   it("returns a provider status error when Resend rejects the request", async () => {
     configureResend();
     vi.stubGlobal(
