@@ -8,12 +8,12 @@ Baseline repository verificata: `cfd6f7a575a2a9da1a57a734b07f22bd603607e1` (24 d
 
 ## Evidenze repository
 
-- `frontend/src/components/analytics/AnalyticsConsent.tsx` in `main` consente di rifiutare gli analytics facoltativi, salvare la preferenza o accettarli; il pannello include una scelta per gli analytics e descrive i cookie tecnici come sempre attivi. La verifica end-to-end del consenso resta distinta dalla presenza di queste opzioni UI.
+- La PR #645 ha rimosso da `main` il componente `AnalyticsConsent.tsx` e il loader applicativo Google Analytics/GTM. Questa modifica del codice non dimostra da sola che la build live sia priva di script, cookie o richieste Google aggiunti da configurazioni esterne.
 - La PR #341 ha compattato il banner e mantenuto le scelte di rifiuto, personalizzazione e accettazione. Questo intervento UX non completa il gate legale e non sostituisce le prove browser/network sul comportamento effettivo del consenso.
 - `frontend/src/components/landing/Sections.tsx` contiene link Privacy Policy, Cookie Policy e Termini di Servizio con `href="#"`.
 - `frontend/src/routes/__root.tsx` imposta già `<html lang="it">`; questa parte del requisito è presente nel codice, ma va mantenuta coerente con le lingue effettivamente offerte.
-- `frontend/src/lib/analytics.ts` usa il container `GTM-WG2JP3NB`, limita gli eventi a una allowlist di route e carica GTM soltanto dopo consenso esplicito. Queste verifiche del codice non dimostrano quali tag siano pubblicati nel container GTM né quali cookie o richieste siano effettivamente generati.
-- La PR #295 sulle preferenze analytics è già stata integrata in `main`; la presenza di controlli UI non completa le informative e non dimostra che i tag del container GTM live rispettino il consenso.
+- Il precedente `frontend/src/lib/analytics.ts` è stato eliminato dalla PR #645. Il root frontend ora integra Vercel Speed Insights con etichette di route limitate; resta necessario verificare la build distribuita e il traffico di rete per confermare che nessun tag GTM/GA sia iniettato da configurazioni esterne.
+- Le vecchie preferenze analytics della PR #295 non descrivono più il comportamento del frontend corrente dopo la rimozione in #645. Le informative e la verifica live dei provider restano gate separati.
 - La configurazione live di Google Analytics/GTM, i cookie reali e i flussi di dati dei provider restano `UNVERIFIED`.
 
 ## Dati necessari dal soggetto che offrirà BaseGrid
@@ -72,7 +72,7 @@ Preparare e sottoporre a revisione un'informativa basata sui flussi effettivi. A
 
 - [ ] Privacy Policy, Cookie Policy e Termini accessibili da tutte le pagine e senza segnaposto.
 - [ ] Informative coerenti con il codice e con i provider realmente attivi.
-- [ ] Rifiuto e revoca impediscono ulteriori eventi analytics applicativi; i tag nel container sono configurati per rispettare lo stato di consenso.
+- [ ] Dopo un deploy autorizzato, verificare tramite browser/network e ispezione cookie che il frontend non carichi Google Analytics/GTM da codice applicativo, bundle, provider o configurazioni esterne. Registrare separatamente gli esiti e non dedurre la verifica live dalla sola assenza dei vecchi file.
 - [ ] Nessun tracciamento facoltativo prima del consenso, dimostrato con network trace in browser pulito.
 - [ ] Scelta persistente e modificabile; nessun banner riproposto a ogni navigazione senza motivo.
 - [ ] Verifica mobile, tastiera, focus, contrasto e screen reader del banner.
