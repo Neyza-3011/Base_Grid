@@ -115,7 +115,7 @@ describe("platform-admin user lifecycle controls", () => {
     ]));
   });
 
-  it("erases account identity and credentials, preserves audit identity, and frees the email for registration", async () => {
+  it("permanently deletes the account, preserves audit history, and frees the email for registration", async () => {
     const { owner, technician } = await createTechnician();
     const originalEmail = technician.email;
     const originalHash = technician.passwordHash;
@@ -127,24 +127,14 @@ describe("platform-admin user lifecycle controls", () => {
     });
     expect(erased.status).toBe(200);
     expect(erased.body).toMatchObject({
-      erased: true,
+      deleted: true,
       account_email_reusable: true,
       operational_records_retained: true,
     });
 
     expect(await db.findUserByEmail(originalEmail)).toBeNull();
-    const tombstone = await db.findUserById(technician.id);
-    expect(tombstone).toMatchObject({
-      isDeleted: true,
-      isActive: false,
-      fullName: "Account eliminato",
-      emailConfirmed: false,
-      phoneNumber: "",
-      avatarDataUrl: null,
-    });
-    expect(tombstone?.email).not.toBe(originalEmail);
-    expect(tombstone?.passwordHash).not.toBe(originalHash);
-    expect(await db.getUserByIdAndCompany(technician.id, owner.companyId)).not.toBeNull();
+    expect(await db.findUserById(technician.id)).toBeNull();
+    expect(await db.getUserByIdAndCompany(technician.id, owner.companyId)).toBeNull();
     expect((await db.getUsersByCompany(owner.companyId)).some((user) => user.id === technician.id)).toBe(false);
 
     const oldSession = await requestAs(
@@ -167,8 +157,27 @@ describe("platform-admin user lifecycle controls", () => {
     expect(recreated.user.email).toBe(originalEmail);
     expect(recreated.user.id).not.toBe(technician.id);
     expect(await db.getAdminAuditEvents(20)).toEqual(expect.arrayContaining([
-      expect.objectContaining({ action: "user.identity.erased", targetId: technician.id }),
+      expect.objectContaining({ action: "user.account.permanently_deleted", targetId: technician.id }),
     ]));
+  });
+
+  it("refuses to delete the last active owner/admin", async () => {
+    const { user: owner } = await db.createUser({
+      email: "last-owner@example.test",
+      fullName: "Last Owner",
+      password: "A-strong-test-password-123!",
+      companyName: "Last Owner Company",
+      role: "owner",
+      emailConfirmed: true,
+    });
+    const response = await requestAs(
+      "jack.cardinali15@gmail.com",
+      `/api/v1/admin/tenants/${owner.companyId}/users/${owner.id}`,
+      "DELETE",
+      { confirmation_email: owner.email },
+    );
+    expect(response.status).toBe(409);
+    expect(await db.findUserById(owner.id)).not.toBeNull();
   });
 
   it("rejects account erasure without exact email confirmation and protects the platform CEO", async () => {
