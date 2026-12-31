@@ -31,6 +31,14 @@ describe("authentication email-flow API clients", () => {
     );
   });
 
+  it("returns a safe fallback when verification fails with a non-string detail", async () => {
+    stubFetch(false, { detail: { internal: "unexpected object" } });
+    await expect(verifyEmail("fake-token")).resolves.toMatchObject({
+      success: false,
+      error: "Token di verifica non valido o scaduto.",
+    });
+  });
+
   it("posts the email address to the resend endpoint", async () => {
     const fetchMock = stubFetch(true, { message: "queued" });
     await expect(resendVerificationEmail("user@example.com")).resolves.toMatchObject({
