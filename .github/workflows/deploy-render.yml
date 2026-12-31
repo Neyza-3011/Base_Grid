@@ -71,9 +71,9 @@ jobs:
           fi
           response_file="$(mktemp)"
           trap 'rm -f "${response_file}"' EXIT
-          http_code="$(curl --silent --show-error --location --max-time 30 \
+          http_code="$(curl --silent --max-time 30 \
             --output "${response_file}" --write-out '%{http_code}' \
-            --request POST "${RENDER_DEPLOY_HOOK_URL}${separator}ref=${EXPECTED_SHA}")"
+            --request POST "${RENDER_DEPLOY_HOOK_URL}${separator}ref=${EXPECTED_SHA}" 2>/dev/null || true)"
           if [[ "${http_code}" != "200" && "${http_code}" != "202" ]]; then
             echo "::error::Render deploy hook failed with HTTP ${http_code}."
             exit 1
