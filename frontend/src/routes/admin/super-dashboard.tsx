@@ -546,10 +546,7 @@ export function SuperDashboard() {
     }
   };
 
-  const changeTenantUserBan = async (
-    member: TenantDetails["users"][number],
-    isBanned: boolean,
-  ) => {
+  const changeTenantUserBan = async (member: TenantDetails["users"][number], isBanned: boolean) => {
     if (!selectedTenant || userActionId) return;
     let reason: string | null = null;
     if (isBanned) {
@@ -595,7 +592,11 @@ export function SuperDashboard() {
               ...current,
               users: current.users.map((item) =>
                 item.id === member.id
-                  ? { ...item, is_banned: payload.user.is_banned, ban_reason: payload.user.ban_reason }
+                  ? {
+                      ...item,
+                      is_banned: payload.user.is_banned,
+                      ban_reason: payload.user.ban_reason,
+                    }
                   : item,
               ),
               active_user_count: current.users.filter((item) =>
@@ -606,10 +607,16 @@ export function SuperDashboard() {
             }
           : current,
       );
-      toast.success(isBanned ? "Account bannato." : "Ban rimosso; le sessioni precedenti restano invalidate.");
+      toast.success(
+        isBanned
+          ? "Account bannato."
+          : "Ban rimosso; le sessioni precedenti restano invalidate.",
+      );
       void loadAuditEvents();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Errore durante l'aggiornamento del ban.");
+      toast.error(
+        error instanceof Error ? error.message : "Errore durante l'aggiornamento del ban.",
+      );
     } finally {
       setUserActionId(null);
     }
@@ -617,7 +624,15 @@ export function SuperDashboard() {
 
   const eraseTenantUser = async (member: TenantDetails["users"][number]) => {
     if (!selectedTenant || userActionId) return;
-    if (window.prompt(`Per eliminare definitivamente l'identità di ${member.email}, inserisci esattamente questa email:`, "")?.trim().toLowerCase() !== member.email.trim().toLowerCase()) {
+    if (
+      window
+        .prompt(
+          `Per eliminare definitivamente l'identità di ${member.email}, inserisci esattamente questa email:`,
+          "",
+        )
+        ?.trim()
+        .toLowerCase() !== member.email.trim().toLowerCase()
+    ) {
       toast.info("Eliminazione account annullata: email di conferma non corrispondente.");
       return;
     }
@@ -653,7 +668,10 @@ export function SuperDashboard() {
               ...current,
               users: current.users.filter((item) => item.id !== member.id),
               user_count: Math.max(0, current.user_count - 1),
-              active_user_count: Math.max(0, current.active_user_count - (member.is_active && !member.is_banned ? 1 : 0)),
+              active_user_count: Math.max(
+                0,
+                current.active_user_count - (member.is_active && !member.is_banned ? 1 : 0),
+              ),
             }
           : current,
       );
@@ -662,10 +680,14 @@ export function SuperDashboard() {
         delete next[member.id];
         return next;
       });
-      toast.success("Account eliminato; email riutilizzabile. I riferimenti operativi e di audit sono conservati in forma anonimizzata.");
+      toast.success(
+        "Account eliminato; email riutilizzabile. I riferimenti operativi e di audit sono conservati in forma anonimizzata.",
+      );
       void loadAuditEvents();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Errore durante l'eliminazione dell'account.");
+      toast.error(
+        error instanceof Error ? error.message : "Errore durante l'eliminazione dell'account.",
+      );
     } finally {
       setUserActionId(null);
     }
@@ -1515,7 +1537,13 @@ export function SuperDashboard() {
                                 <div className="text-white/50">{member.email}</div>
                               </td>
                               <td className="p-3 text-white/70">{member.role}</td>
-                              <td className="p-3">{member.is_banned ? "Bannato" : member.is_active ? "Attivo" : "Disattivato"}</td>
+                              <td className="p-3">
+                                {member.is_banned
+                                  ? "Bannato"
+                                  : member.is_active
+                                    ? "Attivo"
+                                    : "Disattivato"}
+                              </td>
                               <td className="p-3">{member.email_confirmed ? "Sì" : "No"}</td>
                               <td className="p-3">
                                 {member.role === "superadmin" ? (
@@ -1578,11 +1606,15 @@ export function SuperDashboard() {
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => void changeTenantUserBan(member, !member.is_banned)}
+                                      onClick={() =>
+                                        void changeTenantUserBan(member, !member.is_banned)
+                                      }
                                       disabled={userActionId !== null}
-                                      className={member.is_banned
-                                        ? "rounded-md border border-emerald-400/20 px-2 py-1.5 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-400/10 disabled:opacity-40"
-                                        : "rounded-md border border-amber-400/20 px-2 py-1.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-400/10 disabled:opacity-40"}
+                                      className={
+                                        member.is_banned
+                                          ? "rounded-md border border-emerald-400/20 px-2 py-1.5 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-400/10 disabled:opacity-40"
+                                          : "rounded-md border border-amber-400/20 px-2 py-1.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-400/10 disabled:opacity-40"
+                                      }
                                     >
                                       {member.is_banned ? "Rimuovi ban" : "Banna account"}
                                     </button>
