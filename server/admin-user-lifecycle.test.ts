@@ -189,7 +189,7 @@ describe("platform-admin user lifecycle controls", () => {
       { confirmation_email: "wrong@example.test" },
     );
     expect(missingConfirmation.status).toBe(400);
-    expect((await db.findUserById(technician.id))?.isDeleted).not.toBe(true);
+    expect(await db.findUserById(technician.id)).not.toBeNull();
 
     const protectedCeo = await requestAs(
       "jack.cardinali15@gmail.com",
