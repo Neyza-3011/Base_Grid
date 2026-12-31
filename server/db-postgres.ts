@@ -14,6 +14,7 @@ import {
   ReportMaterialsStatus,
   UserRecord,
   UserRole,
+  ADMIN_OWNER_ROLES,
   CustomerRecord,
   LocationRecord,
   AssetRecord,
@@ -77,6 +78,9 @@ function mapUserRow(row: any): UserRecord {
     passwordHash: row.passwordHash,
     salt: row.salt,
     isActive: Boolean(row.isActive),
+    isBanned: Boolean(row.isBanned),
+    banReason: typeof row.banReason === "string" && row.banReason ? row.banReason : null,
+    bannedAt: row.bannedAt ? (row.bannedAt instanceof Date ? row.bannedAt.toISOString() : String(row.bannedAt)) : null,
     provider: row.provider as "local" | "google",
     emailConfirmed: Boolean(row.emailConfirmed),
     phoneNumber: row.phoneNumber || "",
@@ -387,6 +391,8 @@ export interface IDatabaseAdapter extends DeleteReportAtomicOperation {
   findUserByEmail(email: string): Promise<UserRecord | null>;
   createUser(params: any): Promise<{ user: UserRecord; company: CompanyRecord }>;
   updateUser(id: string, updates: Partial<UserRecord>): Promise<UserRecord | null>;
+  setUserBanWithAudit(userId: string, companyId: string, isBanned: boolean, reason: string | null, actorUserId: string): Promise<UserRecord | null>;
+  deleteUserAccountWithAudit(userId: string, companyId: string, actorUserId: string): Promise<"deleted" | "not_found" | "protected" | "last_admin" | "referenced">;
   updateUserAndIncrementAuthVersion(id: string, updates: Partial<UserRecord>): Promise<UserRecord | null>;
   incrementUserAuthVersion(userId: string): Promise<number | null>;
   updatePasswordAndIncrementAuthVersion(
@@ -1137,6 +1143,102 @@ export class PostgresAdapter implements IDatabaseAdapter {
     }
   }
 
+  public async setUserBanWithAudit(
+    userId: string,
+    companyId: string,
+    isBanned: boolean,
+    reason: string | null,
+    actorUserId: string,
+  ): Promise<UserRecord | null> {
+    return this.withTransaction(async (client) => {
+      const companyResult = await client.query("SELECT id FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
+      if (!companyResult.rows[0]) return null;
+
+      const existingResult = await client.query(
+        'SELECT * FROM users WHERE id = $1 AND "companyId" = $2 FOR UPDATE',
+        [userId, companyId],
+      );
+      if (!existingResult.rows[0]) return null;
+      const target = mapUserRow(existingResult.rows[0]);
+      if (target.platformRole === "ceo" || target.role === "superadmin") {
+        throw new ForbiddenError("L'account CEO/piattaforma non può essere bannato o sbloccato.");
+      }
+      if (target.isBanned === isBanned) return target;
+
+      if (isBanned && ADMIN_OWNER_ROLES.includes(target.role) && target.isActive) {
+        const admins = await client.query(
+          'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = true AND COALESCE("isBanned", false) = false AND role = ANY($3::text[])',
+          [companyId, userId, [...ADMIN_OWNER_ROLES]],
+        );
+        if (Number(admins.rows[0]?.count ?? 0) < 1) {
+          throw new ForbiddenError("Impossibile bannare l'ultimo amministratore attivo dell'azienda.");
+        }
+      }
+
+      const now = new Date().toISOString();
+      const updatedResult = await client.query(
+        'UPDATE users SET "isBanned" = $1, "banReason" = $2, "bannedAt" = $3, "isActive" = CASE WHEN $1 THEN false ELSE "isActive" END, "authVersion" = COALESCE("authVersion", 0) + 1, "updatedAt" = $4 WHERE id = $5 AND "companyId" = $6 RETURNING *',
+        [isBanned, isBanned ? reason : null, isBanned ? now : null, now, userId, companyId],
+      );
+      if (!updatedResult.rows[0]) return null;
+
+      const auditId = `audit-${randomUUID()}`;
+      await client.query(
+        'INSERT INTO admin_audit_events (id, "actorUserId", action, "targetType", "targetId", metadata) VALUES ($1, $2, $3, $4, $5, $6::jsonb)',
+        [auditId, actorUserId, isBanned ? "user.banned" : "user.unbanned", "user", userId, JSON.stringify({ companyId, isBanned })],
+      );
+      return mapUserRow(updatedResult.rows[0]);
+    });
+  }
+
+  public async deleteUserAccountWithAudit(
+    userId: string,
+    companyId: string,
+    actorUserId: string,
+  ): Promise<"deleted" | "not_found" | "protected" | "last_admin" | "referenced"> {
+    try {
+      return await this.withTransaction(async (client) => {
+        const companyResult = await client.query("SELECT id FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
+        if (!companyResult.rows[0]) return "not_found";
+
+        const existingResult = await client.query(
+          'SELECT * FROM users WHERE id = $1 AND "companyId" = $2 FOR UPDATE',
+          [userId, companyId],
+        );
+        if (!existingResult.rows[0]) return "not_found";
+        const target = mapUserRow(existingResult.rows[0]);
+        if (target.platformRole === "ceo" || target.role === "superadmin" || userId === actorUserId) {
+          return "protected";
+        }
+
+        if (ADMIN_OWNER_ROLES.includes(target.role)) {
+          const admins = await client.query(
+            'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = true AND COALESCE("isBanned", false) = false AND role = ANY($3::text[])',
+            [companyId, userId, [...ADMIN_OWNER_ROLES]],
+          );
+          if (Number(admins.rows[0]?.count ?? 0) < 1) return "last_admin";
+        }
+
+        const auditId = `audit-${randomUUID()}`;
+        await client.query(
+          'INSERT INTO admin_audit_events (id, "actorUserId", action, "targetType", "targetId", metadata) VALUES ($1, $2, $3, $4, $5, $6::jsonb)',
+          [auditId, actorUserId, "user.account.permanently_deleted", "user", userId, JSON.stringify({ companyId, deletedAccount: true })],
+        );
+        await client.query('DELETE FROM invite_tokens WHERE "invitedBy" = $1', [userId]);
+        const deleted = await client.query(
+          'DELETE FROM users WHERE id = $1 AND "companyId" = $2 RETURNING id',
+          [userId, companyId],
+        );
+        return deleted.rows[0] ? "deleted" : "not_found";
+      });
+    } catch (error) {
+      if (error && typeof error === "object" && (error as { code?: unknown }).code === "23503") {
+        return "referenced";
+      }
+      throw error;
+    }
+  }
+
   public async updateUser(id: string, updates: Partial<UserRecord>): Promise<UserRecord | null> {
     // Apply only explicitly supplied fields. Read-modify-write of the full user row can
     // overwrite concurrent password, role, or activation changes with stale values.
@@ -1148,6 +1250,9 @@ export class PostgresAdapter implements IDatabaseAdapter {
       ["passwordHash", '"passwordHash"'],
       ["salt", "salt"],
       ["isActive", '"isActive"'],
+      ["isBanned", '"isBanned"'],
+      ["banReason", '"banReason"'],
+      ["bannedAt", '"bannedAt"'],
       ["emailConfirmed", '"emailConfirmed"'],
       ["phoneNumber", '"phoneNumber"'],
       ["avatarDataUrl", '"avatarDataUrl"'],
