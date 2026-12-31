@@ -6,6 +6,7 @@ import {
   loginUser,
   signupUser,
   requestPasswordReset,
+  resendVerificationEmail,
   googleAuthUser,
   googleAuthConfigured,
 } from "@/lib/auth";
@@ -29,6 +30,9 @@ export function AuthModal({
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [verificationPendingEmail, setVerificationPendingEmail] = useState("");
+  const [verificationEmailSent, setVerificationEmailSent] = useState(true);
+  const [resendingVerification, setResendingVerification] = useState(false);
   const previousTrackedMode = useRef<"login" | "signup" | null>(null);
   const navigate = useNavigate();
   const navigateAfterAuth = (
@@ -98,6 +102,12 @@ export function AuthModal({
           toast.success(`Accesso effettuato! Benvenuto ${res.user.fullName}`);
           onClose();
           navigateAfterAuth(res.user);
+        } else if (res.error && /conferma l'indirizzo email/i.test(res.error)) {
+          setVerificationPendingEmail(email.trim());
+          setVerificationEmailSent(true);
+          toast.error(
+            "Verifica l'indirizzo email prima di accedere. Puoi inviare di nuovo il link.",
+          );
         } else {
           toast.error(res.error || "Credenziali non valide.");
         }
@@ -105,11 +115,19 @@ export function AuthModal({
         const res = await signupUser(email, password, fullName, companyName);
         if (res.success && res.verificationRequired) {
           trackAnalyticsEvent("sign_up");
-          toast.success(
-            res.message || "Controlla la tua email per verificare l'account prima di accedere.",
-          );
-          onClose();
-          onSwitch("login");
+          setVerificationPendingEmail(email.trim());
+          setVerificationEmailSent(res.verificationEmailSent !== false);
+          setPassword("");
+          if (res.verificationEmailSent === false) {
+            toast.error(
+              res.message ||
+                "Account creato, ma non è stato possibile inviare l'email di verifica.",
+            );
+          } else {
+            toast.success(
+              res.message || "Controlla la tua email per verificare l'account prima di accedere.",
+            );
+          }
         } else if (res.success && res.user) {
           trackAnalyticsEvent("sign_up");
           toast.success("Account registrato. Completa ora la configurazione aziendale.");
@@ -131,6 +149,25 @@ export function AuthModal({
       toast.error("Si è verificato un errore di connessione.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!verificationPendingEmail || resendingVerification) return;
+
+    setResendingVerification(true);
+    try {
+      const res = await resendVerificationEmail(verificationPendingEmail);
+      if (res.success) {
+        setVerificationEmailSent(true);
+        toast.success(res.message);
+      } else {
+        toast.error(res.error || "Impossibile inviare l'email di verifica.");
+      }
+    } catch {
+      toast.error("Errore di rete durante l'invio dell'email di verifica.");
+    } finally {
+      setResendingVerification(false);
     }
   };
 
@@ -176,112 +213,155 @@ export function AuthModal({
         </button>
 
         <h2 className="text-2xl font-semibold tracking-tight">
-          {mode === "signup"
-            ? "Prova Rapportini gratis"
-            : mode === "forgot"
-              ? "Recupera Password"
-              : "Bentornato"}
+          {verificationPendingEmail
+            ? "Controlla la tua email"
+            : mode === "signup"
+              ? "Prova Rapportini gratis"
+              : mode === "forgot"
+                ? "Recupera Password"
+                : "Bentornato"}
         </h2>
         <p className="mt-1 text-sm text-white/60">
-          {mode === "signup"
-            ? "Crea il tuo account aziendale con email o Google."
-            : mode === "forgot"
-              ? "Inserisci la tua email per ricevere le istruzioni di reimpostazione."
-              : "Accedi con le tue credenziali aziendali."}
+          {verificationPendingEmail
+            ? "Per sicurezza, verifica l'indirizzo prima di accedere a BaseGrid."
+            : mode === "signup"
+              ? "Crea il tuo account aziendale con email o Google."
+              : mode === "forgot"
+                ? "Inserisci la tua email per ricevere le istruzioni di reimpostazione."
+                : "Accedi con le tue credenziali aziendali."}
         </p>
 
-        <form onSubmit={submit} noValidate className="space-y-4 mt-6">
-          {mode === "signup" && (
-            <label className="block">
-              <span className="sr-only">Nome e Cognome</span>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
-                <input
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nome e cognome"
-                  className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                />
-              </div>
-            </label>
-          )}
-          {mode === "signup" && (
-            <label className="block">
-              <span className="sr-only">Nome azienda</span>
-              <div className="relative">
-                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
-                <input
-                  maxLength={100}
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="Nome azienda (facoltativo)"
-                  className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                />
-              </div>
-            </label>
-          )}
-
-          <label className="block">
-            <span className="sr-only">Email</span>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="email@azienda.it"
-                className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
+        {verificationPendingEmail && (
+          <div className="mt-6 space-y-4" role="status" aria-live="polite">
+            <div className="rounded-xl border border-primary/20 bg-primary/10 p-4 text-center">
+              <Mail className="mx-auto h-8 w-8 text-primary" />
+              <p className="mt-3 text-sm font-medium text-white">
+                {verificationEmailSent
+                  ? "Email di verifica richiesta"
+                  : "Email di verifica non inviata"}
+              </p>
+              <p className="mt-1 break-all text-sm text-white/75">{verificationPendingEmail}</p>
+              <p className="mt-3 text-sm leading-relaxed text-white/60">
+                {verificationEmailSent
+                  ? "Apri il messaggio ricevuto e usa il link entro 24 ore. Se non lo trovi, controlla anche la cartella spam."
+                  : "L'account è stato creato, ma l'invio è fallito. Premi il pulsante qui sotto per richiedere un nuovo messaggio."}
+              </p>
             </div>
-          </label>
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={resendingVerification}
+              className="w-full h-11 rounded-xl border border-white/15 bg-white/5 text-white font-medium text-sm hover:bg-white/10 transition disabled:opacity-60"
+            >
+              {resendingVerification ? "Invio in corso..." : "Invia di nuovo l'email"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setVerificationPendingEmail("");
+                onSwitch("login");
+              }}
+              className="w-full h-11 rounded-xl bg-primary text-white font-medium text-sm hover:bg-primary/90 transition"
+            >
+              Torna al login
+            </button>
+          </div>
+        )}
 
-          {mode !== "forgot" && (
-            <div>
+        {!verificationPendingEmail && (
+          <form onSubmit={submit} noValidate className="space-y-4 mt-6">
+            {mode === "signup" && (
               <label className="block">
-                <span className="sr-only">Password</span>
+                <span className="sr-only">Nome e Cognome</span>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
                   <input
-                    type="password"
                     required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nome e cognome"
                     className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                   />
                 </div>
               </label>
-              {mode === "login" && (
-                <div className="flex justify-end mt-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onSwitch("forgot")}
-                    className="text-xs text-white/60 hover:text-white transition"
-                  >
-                    Password dimenticata?
-                  </button>
+            )}
+            {mode === "signup" && (
+              <label className="block">
+                <span className="sr-only">Nome azienda</span>
+                <div className="relative">
+                  <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                  <input
+                    maxLength={100}
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="Nome azienda (facoltativo)"
+                    className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
                 </div>
-              )}
-            </div>
-          )}
+              </label>
+            )}
 
-          <button
-            disabled={loading || googleLoading}
-            className="w-full h-11 rounded-xl bg-primary text-white font-medium btn-glow hover:bg-primary/90 active:scale-[0.98] transition disabled:opacity-60"
-          >
-            {loading
-              ? "Attendere..."
-              : mode === "signup"
-                ? "Registrati & Invia Email Conferma"
-                : mode === "forgot"
-                  ? "Invia Istruzioni di Reset"
-                  : "Accedi"}
-          </button>
-        </form>
+            <label className="block">
+              <span className="sr-only">Email</span>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="email@azienda.it"
+                  className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+            </label>
 
-        {mode !== "forgot" && googleAuthConfigured && (
+            {mode !== "forgot" && (
+              <div>
+                <label className="block">
+                  <span className="sr-only">Password</span>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                    <input
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Password"
+                      className="w-full h-11 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    />
+                  </div>
+                </label>
+                {mode === "login" && (
+                  <div className="flex justify-end mt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onSwitch("forgot")}
+                      className="text-xs text-white/60 hover:text-white transition"
+                    >
+                      Password dimenticata?
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <button
+              disabled={loading || googleLoading}
+              className="w-full h-11 rounded-xl bg-primary text-white font-medium btn-glow hover:bg-primary/90 active:scale-[0.98] transition disabled:opacity-60"
+            >
+              {loading
+                ? "Attendere..."
+                : mode === "signup"
+                  ? "Registrati & Invia Email Conferma"
+                  : mode === "forgot"
+                    ? "Invia Istruzioni di Reset"
+                    : "Accedi"}
+            </button>
+          </form>
+        )}
+
+        {!verificationPendingEmail && mode !== "forgot" && googleAuthConfigured && (
           <div className="mt-5">
             <div className="flex items-center gap-3 text-xs text-white/40">
               <span className="h-px flex-1 bg-white/10" />
@@ -297,28 +377,29 @@ export function AuthModal({
           </div>
         )}
 
-        {mode === "forgot" ? (
-          <p className="mt-5 text-center text-sm text-white/60">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 text-white hover:underline font-medium"
-              onClick={() => onSwitch("login")}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> Torna al Login
-            </button>
-          </p>
-        ) : (
-          <p className="mt-5 text-center text-sm text-white/60">
-            {mode === "signup" ? "Hai già un account?" : "Non hai un account?"}{" "}
-            <button
-              type="button"
-              className="text-white hover:underline font-medium"
-              onClick={() => onSwitch(mode === "signup" ? "login" : "signup")}
-            >
-              {mode === "signup" ? "Accedi" : "Prova gratis"}
-            </button>
-          </p>
-        )}
+        {!verificationPendingEmail &&
+          (mode === "forgot" ? (
+            <p className="mt-5 text-center text-sm text-white/60">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 text-white hover:underline font-medium"
+                onClick={() => onSwitch("login")}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Torna al Login
+              </button>
+            </p>
+          ) : (
+            <p className="mt-5 text-center text-sm text-white/60">
+              {mode === "signup" ? "Hai già un account?" : "Non hai un account?"}{" "}
+              <button
+                type="button"
+                className="text-white hover:underline font-medium"
+                onClick={() => onSwitch(mode === "signup" ? "login" : "signup")}
+              >
+                {mode === "signup" ? "Accedi" : "Prova gratis"}
+              </button>
+            </p>
+          ))}
       </div>
     </div>
   );

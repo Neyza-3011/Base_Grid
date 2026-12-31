@@ -211,6 +211,7 @@ export async function signupUser(
   success: boolean;
   user?: UserSession;
   verificationRequired?: boolean;
+  verificationEmailSent?: boolean;
   message?: string;
   error?: string;
 }> {
@@ -242,6 +243,18 @@ export async function signupUser(
       const errorData = await res
         .json()
         .catch(() => ({ detail: "Errore durante la registrazione." }));
+      if (
+        res.status === 503 &&
+        typeof errorData.detail === "string" &&
+        /account creato.*email di verifica/i.test(errorData.detail)
+      ) {
+        return {
+          success: true,
+          verificationRequired: true,
+          verificationEmailSent: false,
+          message: errorData.detail,
+        };
+      }
       return {
         success: false,
         error: errorData.detail || "Email già registrata o non valida.",
