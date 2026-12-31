@@ -9,6 +9,18 @@ describe("deployment configuration contract", () => {
     expect(renderConfig).toMatch(/^\s+autoDeploy:\s*false\s*$/m);
   });
 
+  it("guards the CI-gated Render deployment workflow", () => {
+    const workflow = readFileSync(
+      path.resolve(process.cwd(), ".github/workflows/deploy-render.yml"),
+      "utf8",
+    );
+    expect(workflow).toContain('workflows: ["CI"]');
+    expect(workflow).toContain("RENDER_DEPLOY_HOOK_URL");
+    expect(workflow).toContain("ref=\u0024{EXPECTED_SHA}");
+    expect(workflow).toContain("RENDER_GIT_COMMIT");
+    expect(workflow).toContain("/ready");
+  });
+
   it("keeps Vercel Git auto-deploy disabled and routes API calls to the Render backend", () => {
     const vercelConfig = JSON.parse(
       readFileSync(path.resolve(process.cwd(), "frontend/vercel.json"), "utf8"),
