@@ -11,7 +11,6 @@ import {
   googleAuthConfigured,
 } from "@/lib/auth";
 import { GoogleAuthButton } from "./GoogleAuthButton";
-import { trackAnalyticsEvent } from "@/lib/analytics";
 
 export function AuthModal({
   open,
@@ -33,7 +32,6 @@ export function AuthModal({
   const [verificationPendingEmail, setVerificationPendingEmail] = useState("");
   const [verificationEmailSent, setVerificationEmailSent] = useState(true);
   const [resendingVerification, setResendingVerification] = useState(false);
-  const previousTrackedMode = useRef<"login" | "signup" | null>(null);
   const navigate = useNavigate();
   const navigateAfterAuth = (
     user: { platformRole?: "ceo" | null; role: string },
@@ -57,18 +55,6 @@ export function AuthModal({
       document.body.style.overflow = previousOverflow;
     };
   }, [open]);
-
-  useEffect(() => {
-    if (!open || mode === "forgot") {
-      previousTrackedMode.current = null;
-      return;
-    }
-
-    if (previousTrackedMode.current !== mode) {
-      trackAnalyticsEvent(mode === "signup" ? "sign_up_start" : "login_start");
-      previousTrackedMode.current = mode;
-    }
-  }, [open, mode]);
 
   if (!open) return null;
 
@@ -98,7 +84,6 @@ export function AuthModal({
       if (mode === "login") {
         const res = await loginUser(email, password);
         if (res.success && res.user) {
-          trackAnalyticsEvent("login");
           toast.success(`Accesso effettuato! Benvenuto ${res.user.fullName}`);
           onClose();
           navigateAfterAuth(res.user);
@@ -114,7 +99,6 @@ export function AuthModal({
       } else if (mode === "signup") {
         const res = await signupUser(email, password, fullName, companyName);
         if (res.success && res.verificationRequired) {
-          trackAnalyticsEvent("sign_up");
           setVerificationPendingEmail(email.trim());
           setVerificationEmailSent(res.verificationEmailSent !== false);
           setPassword("");
@@ -129,7 +113,6 @@ export function AuthModal({
             );
           }
         } else if (res.success && res.user) {
-          trackAnalyticsEvent("sign_up");
           toast.success("Account registrato. Completa ora la configurazione aziendale.");
           onClose();
           navigateAfterAuth(res.user, true);
@@ -182,7 +165,6 @@ export function AuthModal({
         intent === "signup" ? companyName.trim() : undefined,
       );
       if (res.success && res.user) {
-        trackAnalyticsEvent(intent === "signup" ? "sign_up" : "login");
         toast.success(
           intent === "signup"
             ? "Registrazione con Google completata."
