@@ -1107,7 +1107,6 @@ export class DatabaseStore implements IDatabaseAdapter {
         candidate.companyId === companyId &&
         candidate.isActive &&
         candidate.isBanned !== true &&
-        candidate.isDeleted !== true &&
         (candidate.role === "owner" || candidate.role === "admin"),
       );
       if (remainingAdmins.length === 0) return "last_admin";
