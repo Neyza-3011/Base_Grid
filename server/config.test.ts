@@ -402,6 +402,23 @@ describe("Configuration Security", () => {
       ).toThrow(/CRITICAL CONFIG ERROR: GOOGLE_CLIENT_ID must be provided in production when GOOGLE_AUTH_ENABLED is true/i);
     });
 
+    it("fails in production when GOOGLE_AUTH_ENABLED is true and GOOGLE_CLIENT_ID is whitespace only", () => {
+      expect(() =>
+        loadConfig({
+          NODE_ENV: "production",
+          JWT_SECRET: "production-test-jwt-secret-that-is-long-enough-123456",
+          DATABASE_URL: "postgres://user:pass@db.example.com:5432/basegrid",
+          REDIS_URL: "redis://redis.example.com:6379",
+          FRONTEND_URL: "https://example.com",
+          CORS_ORIGINS: "https://example.com",
+          SUPERADMIN_EMAIL: "jack.cardinali15@gmail.com",
+          SUPERADMIN_PASSWORD: "test-password-long-enough",
+          GOOGLE_AUTH_ENABLED: "true",
+          GOOGLE_CLIENT_ID: "   ",
+        } as any),
+      ).toThrow(/GOOGLE_CLIENT_ID must be provided in production when GOOGLE_AUTH_ENABLED is true/i);
+    });
+
     it("succeeds in production when GOOGLE_AUTH_ENABLED is true and GOOGLE_CLIENT_ID is provided", () => {
       const config = loadConfig({
         NODE_ENV: "production",
