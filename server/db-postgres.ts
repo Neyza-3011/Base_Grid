@@ -2233,7 +2233,15 @@ export class PostgresAdapter implements IDatabaseAdapter {
         return "deleted";
       });
     } catch (error) {
-      if ((error as any)?.code === "23503") return "referenced";
+      const databaseError = error as { code?: string; constraint?: string };
+      if (
+        databaseError.code === "23503" &&
+        ["fk_interventions_createdby_tenant_consistency", "fk_interventions_updatedby_tenant_consistency"].includes(
+          databaseError.constraint ?? "",
+        )
+      ) {
+        return "referenced";
+      }
       throw error;
     }
   }
