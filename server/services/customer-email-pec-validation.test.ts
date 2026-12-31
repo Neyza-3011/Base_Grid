@@ -111,3 +111,26 @@ describe("CustomerService email and PEC runtime type validation", () => {
     expect(unchanged.pec).toBe("cliente@pec.example.it");
   });
 });
+
+
+describe("CustomerService email and PEC length limits", () => {
+  it("rejects email and PEC values longer than the persistence limit", async () => {
+    const service = new CustomerService(new DatabaseStore());
+    const tooLongEmail = `${"a".repeat(244)}@example.it`;
+    const tooLongPec = `${"b".repeat(244)}@pec.example.it`;
+
+    await expect(
+      service.createCustomer("company-email-length", {
+        displayName: "Cliente Test",
+        email: tooLongEmail,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestError);
+
+    await expect(
+      service.createCustomer("company-email-length", {
+        displayName: "Cliente Test",
+        pec: tooLongPec,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestError);
+  });
+});
