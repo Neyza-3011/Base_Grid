@@ -21,7 +21,7 @@ describe("CustomerService rejects updates without editable fields", () => {
     await expect(
       service.updateLocation("company-1", "location-1", {
         companyId: "company-attacker",
-        customerId: "customer-attacker",
+        id: "location-attacker",
       } as any),
     ).rejects.toBeInstanceOf(BadRequestError);
     expect(db.updateLocation).not.toHaveBeenCalled();
