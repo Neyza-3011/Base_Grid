@@ -58,6 +58,12 @@ export class AssetsApiError extends Error {
   }
 }
 
+function validateAssetId(id: unknown): asserts id is string {
+  if (typeof id !== "string" || id.trim().length === 0 || id.length > 100) {
+    throw new AssetsApiError("Identificativo impianto non valido.", 400);
+  }
+}
+
 async function parseResponseOrThrow<T>(res: Response): Promise<T> {
   if (res.ok) {
     return (await res.json()) as T;
@@ -222,6 +228,7 @@ export async function fetchAssets(filters?: FetchAssetsFilters): Promise<Asset[]
 }
 
 export async function fetchAsset(id: string): Promise<Asset> {
+  validateAssetId(id);
   const res = await fetch(`/api/v1/assets/${encodeURIComponent(id)}`, {
     method: "GET",
     credentials: "include",
@@ -244,6 +251,7 @@ export async function createAsset(payload: CreateAssetPayload): Promise<Asset> {
 }
 
 export async function updateAsset(id: string, payload: UpdateAssetPayload): Promise<Asset> {
+  validateAssetId(id);
   const res = await fetch(`/api/v1/assets/${encodeURIComponent(id)}`, {
     method: "PUT",
     credentials: "include",
@@ -257,6 +265,7 @@ export async function updateAsset(id: string, payload: UpdateAssetPayload): Prom
 }
 
 export async function archiveAsset(id: string): Promise<Asset> {
+  validateAssetId(id);
   const res = await fetch(`/api/v1/assets/${encodeURIComponent(id)}/archive`, {
     method: "POST",
     credentials: "include",
@@ -266,6 +275,7 @@ export async function archiveAsset(id: string): Promise<Asset> {
 }
 
 export async function reactivateAsset(id: string): Promise<Asset> {
+  validateAssetId(id);
   const res = await fetch(`/api/v1/assets/${encodeURIComponent(id)}/reactivate`, {
     method: "POST",
     credentials: "include",
