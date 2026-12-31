@@ -262,7 +262,9 @@ describe("customer and location runtime filter validation", () => {
 });
 
 describe("customer API malformed successful JSON", () => {
+  const originalFetch = globalThis.fetch;
   afterEach(() => {
+    globalThis.fetch = originalFetch;
     vi.restoreAllMocks();
   });
 
