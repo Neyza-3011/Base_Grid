@@ -35,4 +35,25 @@ describe("team API malformed error bodies", () => {
     } as Response);
     await expect(fetchTeamMembers()).rejects.toThrow("Accesso negato");
   });
+  
+  it("uses the endpoint fallback when parsing an error response rejects", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 502,
+      json: async () => { throw new SyntaxError("upstream body was not JSON"); },
+    } as Response);
+
+    await expect(fetchTeamMembers()).rejects.toThrow("Impossibile caricare il team.");
+  });
+
+  it("uses a safe fallback when a successful response body cannot be parsed", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => { throw new SyntaxError("unexpected upstream response"); },
+    } as Response);
+
+    await expect(fetchTeamMembers()).rejects.toThrow("Risposta non valida dal server del team.");
+  });
+
 });
