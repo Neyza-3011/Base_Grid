@@ -1085,57 +1085,72 @@ export class DatabaseStore implements IDatabaseAdapter {
     return { ...updated };
   }
 
-  public async eraseUserIdentityWithAudit(
+  public async deleteUserAccountWithAudit(
     userId: string,
     companyId: string,
     audit: CreateAdminAuditEventInput,
-  ): Promise<UserRecord | null> {
+  ): Promise<"deleted" | "not_found" | "protected" | "last_admin" | "referenced"> {
     const target = this.users.get(userId);
-    if (!target || target.companyId !== companyId || target.isDeleted === true) return null;
-    if (target.platformRole === "ceo" || target.role === "superadmin") {
-      throw new ForbiddenError("L'account CEO/piattaforma non può essere eliminato.");
+    if (!target || target.companyId !== companyId || target.isDeleted === true) return "not_found";
+    if (target.platformRole === "ceo" || target.role === "superadmin" || userId === audit.actorUserId) {
+      return "protected";
     }
-    if (target.isActive && target.isBanned !== true && (target.role === "owner" || target.role === "admin")) {
-      const otherAdmins = Array.from(this.users.values()).filter((user) =>
-        user.companyId === companyId && user.id !== userId && user.isActive &&
-        user.isBanned !== true && user.isDeleted !== true && (user.role === "owner" || user.role === "admin"),
+    if (
+      target.isActive &&
+      target.isBanned !== true &&
+      (target.role === "owner" || target.role === "admin")
+    ) {
+      const remainingAdmins = Array.from(this.users.values()).filter((candidate) =>
+        candidate.id !== userId &&
+        candidate.companyId === companyId &&
+        candidate.isActive &&
+        candidate.isBanned !== true &&
+        candidate.isDeleted !== true &&
+        (candidate.role === "owner" || candidate.role === "admin"),
       );
-      if (otherAdmins.length === 0) {
-        throw new ForbiddenError("Impossibile eliminare l'ultimo amministratore attivo dell'azienda.");
+      if (remainingAdmins.length === 0) return "last_admin";
+    }
+
+    // Historical author/updater references are not silently rewritten or discarded.
+    for (const intervention of this.interventions.values()) {
+      if (intervention.createdBy === userId || intervention.updatedBy === userId) {
+        return "referenced";
       }
     }
+
     await this.createAdminAuditEvent({
       ...audit,
+      action: audit.action || "user.account.permanently_deleted",
       targetType: "user",
       targetId: userId,
-      metadata: { ...(audit.metadata ?? {}), companyId, identityErased: true, operationalRecordsRetained: true },
+      metadata: {
+        ...(audit.metadata ?? {}),
+        companyId,
+        accountPermanentlyDeleted: true,
+        operationalRecordsRetained: true,
+      },
     });
-    const updated: UserRecord = {
-      ...target,
-      email: `deleted-${randomUUID()}@deleted.invalid`,
-      fullName: "Account eliminato",
-      passwordHash: `revoked-${randomUUID()}`,
-      salt: randomUUID(),
-      isActive: false,
-      isBanned: false,
-      banReason: null,
-      isDeleted: true,
-      emailConfirmed: false,
-      phoneNumber: "",
-      avatarDataUrl: null,
-      authVersion: (target.authVersion || 0) + 1,
-      updatedAt: new Date().toISOString(),
-    };
-    this.users.set(userId, updated);
-    for (const [hash, token] of this.authTokens.entries()) {
-      if (token.userId === userId) this.authTokens.delete(hash);
+
+    for (const [key, token] of this.authTokens.entries()) {
+      if (token.userId === userId) this.authTokens.delete(key);
     }
-    for (const [hash, invite] of this.inviteTokens.entries()) {
-      if (invite.invitedBy === userId && !invite.consumed) {
-        this.inviteTokens.set(hash, { ...invite, revoked: true });
+    for (const [key, invite] of this.inviteTokens.entries()) {
+      if (invite.invitedBy === userId) this.inviteTokens.delete(key);
+    }
+    for (const [id, intervention] of this.interventions.entries()) {
+      if (intervention.technicianId === userId) {
+        this.interventions.set(id, { ...intervention, technicianId: undefined });
       }
     }
-    return { ...updated };
+    // Preserve audit events but anonymize the actor reference when the deleted user
+    // previously performed an administrative action.
+    for (const [id, event] of this.adminAuditEvents.entries()) {
+      if (event.actorUserId === userId) {
+        this.adminAuditEvents.set(id, { ...event, actorUserId: null });
+      }
+    }
+    this.users.delete(userId);
+    return "deleted";
   }
 
   // --- Team Management Operations ---
