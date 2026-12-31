@@ -10,10 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as GuidaRouteImport } from './routes/guida'
 import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
 import { Route as BillingRouteImport } from './routes/billing'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as GuidaRouteImport } from './routes/guida'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
@@ -23,11 +23,6 @@ import { Route as AdminSuperDashboardRouteImport } from './routes/admin/super-da
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GuidaRoute = GuidaRouteImport.update({
-  id: '/guida',
-  path: '/guida',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AcceptInviteRoute = AcceptInviteRouteImport.update({
@@ -43,6 +38,11 @@ const BillingRoute = BillingRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidaRoute = GuidaRouteImport.update({
+  id: '/guida',
+  path: '/guida',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -72,11 +72,11 @@ const AdminSuperDashboardRoute = AdminSuperDashboardRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/guida': typeof GuidaRoute
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
   '/billing': typeof BillingRoute
   '/dashboard': typeof DashboardRoute
+  '/guida': typeof GuidaRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -84,11 +84,11 @@ export interface FileRoutesByFullPath {
   '/admin/super-dashboard': typeof AdminSuperDashboardRoute
 }
 export interface FileRoutesByTo {
-  '/guida': typeof GuidaRoute
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
   '/billing': typeof BillingRoute
   '/dashboard': typeof DashboardRoute
+  '/guida': typeof GuidaRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -96,12 +96,12 @@ export interface FileRoutesByTo {
   '/admin/super-dashboard': typeof AdminSuperDashboardRoute
 }
 export interface FileRoutesById {
-  '/guida': typeof GuidaRoute
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
   '/billing': typeof BillingRoute
   '/dashboard': typeof DashboardRoute
+  '/guida': typeof GuidaRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -111,11 +111,11 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/guida'
     | '/'
     | '/accept-invite'
     | '/billing'
     | '/dashboard'
+    | '/guida'
     | '/onboarding'
     | '/reset-password'
     | '/verify-email'
@@ -123,23 +123,23 @@ export interface FileRouteTypes {
     | '/admin/super-dashboard'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/guida'
     | '/'
     | '/accept-invite'
     | '/billing'
     | '/dashboard'
+    | '/guida'
     | '/onboarding'
     | '/reset-password'
     | '/verify-email'
     | '/wizard'
     | '/admin/super-dashboard'
   id:
-    | '/guida'
     | '__root__'
     | '/'
     | '/accept-invite'
     | '/billing'
     | '/dashboard'
+    | '/guida'
     | '/onboarding'
     | '/reset-password'
     | '/verify-email'
@@ -148,11 +148,11 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  GuidaRoute: typeof GuidaRoute
   IndexRoute: typeof IndexRoute
   AcceptInviteRoute: typeof AcceptInviteRoute
   BillingRoute: typeof BillingRoute
   DashboardRoute: typeof DashboardRoute
+  GuidaRoute: typeof GuidaRoute
   OnboardingRoute: typeof OnboardingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
@@ -162,13 +162,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/guida': {
-      id: '/guida'
-      path: '/guida'
-      fullPath: '/guida'
-      preLoaderRoute: typeof GuidaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
@@ -195,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guida': {
+      id: '/guida'
+      path: '/guida'
+      fullPath: '/guida'
+      preLoaderRoute: typeof GuidaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -236,11 +236,11 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
-  GuidaRoute: GuidaRoute,
   IndexRoute: IndexRoute,
   AcceptInviteRoute: AcceptInviteRoute,
   BillingRoute: BillingRoute,
   DashboardRoute: DashboardRoute,
+  GuidaRoute: GuidaRoute,
   OnboardingRoute: OnboardingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   VerifyEmailRoute: VerifyEmailRoute,
