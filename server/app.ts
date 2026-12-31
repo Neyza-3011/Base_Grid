@@ -63,6 +63,8 @@ export function createApp(): Express {
       status: "healthy",
       timestamp: new Date().toISOString(),
       service: "BaseGrid Server-Authoritative Backend",
+      // Expose the deployed revision so CI can prove the intended commit is live.
+      commit: process.env.RENDER_GIT_COMMIT || null,
     });
   });
 
