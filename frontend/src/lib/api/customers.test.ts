@@ -260,3 +260,25 @@ describe("customer and location runtime filter validation", () => {
     });
   });
 });
+
+describe("customer API malformed successful JSON", () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
+  it("normalizes an unreadable successful response to a safe 502 API error", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockRejectedValue(new SyntaxError("internal parser detail")),
+    } as unknown as Response);
+
+    await expect(fetchCustomers()).rejects.toMatchObject({
+      name: "CustomersApiError",
+      status: 502,
+      message: "Risposta non valida dal server di clienti e sedi.",
+    });
+  });
+});
