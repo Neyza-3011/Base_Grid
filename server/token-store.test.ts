@@ -265,4 +265,51 @@ describe("Redis token revocation failure handling", () => {
     expect(mockRedisClient.del).not.toHaveBeenCalled();
     expect(mockRedisClient.flushdb).not.toHaveBeenCalled();
   });
+
+  it("uses the scoped KEYS fallback without deleting unrelated Redis keys when SCAN is unavailable", async () => {
+    const redisKeys = new Set([
+      "token:refresh-hash",
+      "family:family-123:tokens",
+      "user:user-123:tokens",
+      "ratelimit:login:ip",
+      "family:family-123:metadata",
+      "tokenized:unrelated",
+    ]);
+    const deleted: string[] = [];
+    const mockRedisClient = {
+      status: "ready",
+      eval: vi.fn(),
+      keys: vi.fn(async (pattern: string) => {
+        const regex = new RegExp("^" + pattern.replace(/\\*/g, ".*") + "$");
+        return [...redisKeys].filter((key) => regex.test(key));
+      }),
+      del: vi.fn(async (...keys: string[]) => {
+        deleted.push(...keys);
+        for (const key of keys) redisKeys.delete(key);
+        return keys.length;
+      }),
+      flushdb: vi.fn(),
+    };
+
+    const adapter = new RedisTokenStorageAdapter(mockRedisClient as any);
+    await adapter.reset();
+
+    expect(mockRedisClient.keys.mock.calls.map(([pattern]) => pattern)).toEqual([
+      "token:*",
+      "family:*:tokens",
+      "user:*:tokens",
+    ]);
+    expect(new Set(deleted)).toEqual(new Set([
+      "token:refresh-hash",
+      "family:family-123:tokens",
+      "user:user-123:tokens",
+    ]));
+    expect([...redisKeys]).toEqual([
+      "ratelimit:login:ip",
+      "family:family-123:metadata",
+      "tokenized:unrelated",
+    ]);
+    expect(mockRedisClient.flushdb).not.toHaveBeenCalled();
+  });
+
 });
