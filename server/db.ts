@@ -215,7 +215,7 @@ export class DatabaseStore implements IDatabaseAdapter {
   private findUserByEmailSync(email: string): UserRecord | null {
     const normalized = normalizeEmail(email);
     for (const user of this.users.values()) {
-      if (user.email === normalized) return user;
+      if (user.email === normalized && user.isDeleted !== true) return user;
     }
     return null;
   }
@@ -927,7 +927,7 @@ export class DatabaseStore implements IDatabaseAdapter {
   public async getGlobalStats(): Promise<any> {
     return {
       total_tenants: this.companies.size,
-      total_users: this.users.size,
+      total_users: Array.from(this.users.values()).filter((user) => user.isDeleted !== true).length,
       total_reports: this.reports.size,
       total_clients: this.customers.size,
       system_status: "Operational · 100% Zero-Trust Active (In-Memory)",
@@ -1045,12 +1045,105 @@ export class DatabaseStore implements IDatabaseAdapter {
     }
   }
 
+  public async setUserBannedWithAudit(
+    userId: string,
+    companyId: string,
+    isBanned: boolean,
+    banReason: string | null,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<UserRecord | null> {
+    const target = this.users.get(userId);
+    if (!target || target.companyId !== companyId || target.isDeleted === true) return null;
+    if (target.platformRole === "ceo" || target.role === "superadmin") {
+      throw new ForbiddenError("L'account CEO/piattaforma non può essere bannato o riattivato da questa operazione.");
+    }
+    if (isBanned && target.isActive && (target.role === "owner" || target.role === "admin")) {
+      const otherAdmins = Array.from(this.users.values()).filter((user) =>
+        user.companyId === companyId && user.id !== userId && user.isActive &&
+        user.isDeleted !== true && (user.role === "owner" || user.role === "admin"),
+      );
+      if (otherAdmins.length === 0) {
+        throw new ForbiddenError("Impossibile bannare l'ultimo amministratore attivo dell'azienda.");
+      }
+    }
+    // Validate and persist the audit event before changing state so failures do not leave
+    // an unaudited ban. The in-memory adapter performs these mutations synchronously.
+    await this.createAdminAuditEvent({
+      ...audit,
+      targetType: "user",
+      targetId: userId,
+      metadata: { ...(audit.metadata ?? {}), companyId, isBanned, reasonProvided: Boolean(isBanned && banReason) },
+    });
+    const updated: UserRecord = {
+      ...target,
+      isBanned,
+      banReason: isBanned ? banReason : null,
+      authVersion: (target.authVersion || 0) + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    this.users.set(userId, updated);
+    return { ...updated };
+  }
+
+  public async eraseUserIdentityWithAudit(
+    userId: string,
+    companyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<UserRecord | null> {
+    const target = this.users.get(userId);
+    if (!target || target.companyId !== companyId || target.isDeleted === true) return null;
+    if (target.platformRole === "ceo" || target.role === "superadmin") {
+      throw new ForbiddenError("L'account CEO/piattaforma non può essere eliminato.");
+    }
+    if (target.isActive && (target.role === "owner" || target.role === "admin")) {
+      const otherAdmins = Array.from(this.users.values()).filter((user) =>
+        user.companyId === companyId && user.id !== userId && user.isActive &&
+        user.isDeleted !== true && (user.role === "owner" || user.role === "admin"),
+      );
+      if (otherAdmins.length === 0) {
+        throw new ForbiddenError("Impossibile eliminare l'ultimo amministratore attivo dell'azienda.");
+      }
+    }
+    await this.createAdminAuditEvent({
+      ...audit,
+      targetType: "user",
+      targetId: userId,
+      metadata: { ...(audit.metadata ?? {}), companyId, identityErased: true, operationalRecordsRetained: true },
+    });
+    const updated: UserRecord = {
+      ...target,
+      email: `deleted-${randomUUID()}@deleted.invalid`,
+      fullName: "Account eliminato",
+      passwordHash: `revoked-${randomUUID()}`,
+      salt: randomUUID(),
+      isActive: false,
+      isBanned: false,
+      banReason: null,
+      isDeleted: true,
+      emailConfirmed: false,
+      phoneNumber: "",
+      avatarDataUrl: null,
+      authVersion: (target.authVersion || 0) + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    this.users.set(userId, updated);
+    for (const [hash, token] of this.authTokens.entries()) {
+      if (token.userId === userId) this.authTokens.delete(hash);
+    }
+    for (const [hash, invite] of this.inviteTokens.entries()) {
+      if (invite.invitedBy === userId && !invite.consumed) {
+        this.inviteTokens.set(hash, { ...invite, revoked: true });
+      }
+    }
+    return { ...updated };
+  }
+
   // --- Team Management Operations ---
 
   public async getUsersByCompany(companyId: string): Promise<UserRecord[]> {
     const list: UserRecord[] = [];
     for (const u of this.users.values()) {
-      if (u.companyId === companyId && u.role !== "superadmin") {
+      if (u.companyId === companyId && u.role !== "superadmin" && u.isDeleted !== true) {
         list.push(u);
       }
     }
