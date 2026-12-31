@@ -21,7 +21,7 @@ describe("AssetService rejects updates without editable fields", () => {
     await expect(
       service.updateAsset("company-1", "asset-1", {
         companyId: "company-attacker",
-        customerId: "customer-attacker",
+        id: "asset-attacker",
       } as any),
     ).rejects.toBeInstanceOf(BadRequestError);
     expect(db.updateAsset).not.toHaveBeenCalled();
