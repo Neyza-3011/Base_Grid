@@ -331,8 +331,10 @@ export class ProductionEmailService implements IEmailService {
   }
 
   public async sendPasswordResetEmail(to: string, token: string, fullName?: string): Promise<{ success: boolean; error?: string }> {
-    const frontendUrl = config.FRONTEND_URL || "https://app.basegrid.io";
-    const resetUrl = `${frontendUrl}/reset-password?token=${token}`;
+    const frontendUrl = process.env.FRONTEND_URL || config.FRONTEND_URL || "https://app.basegrid.io";
+    const resetUrlObject = new URL("/reset-password", frontendUrl);
+    resetUrlObject.searchParams.set("token", token);
+    const resetUrl = resetUrlObject.toString();
     const rawName = fullName ? fullName.trim() : "Gentile Utente";
     const safeName = escapeHtml(rawName);
     const safeResetUrl = escapeHtml(resetUrl);
