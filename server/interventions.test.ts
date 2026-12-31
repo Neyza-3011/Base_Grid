@@ -2294,4 +2294,16 @@ describe("Interventions Backend Module (P1.4)", () => {
     expect(response.data.detail).toMatch(/valori singoli/i);
   });
 
+
+  it("rejects repeated customerId query filters instead of selecting an ambiguous tenant resource", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const response = await apiRequest(
+      "/api/v1/interventions?customerId=customer-alpha&customerId=customer-beta",
+      { cookies: auth.cookies },
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.data.detail).toMatch(/valori singoli/i);
+  });
+
 });
