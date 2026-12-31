@@ -25,8 +25,15 @@ declare global {
 
 export function reportLovableError(error: unknown, context: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
+
+  // A thrown Response can carry a URL with reset/invitation tokens in its query.
+  // Never send the raw Response object or its URL to telemetry.
+  const reportedError = error instanceof Response
+    ? new Error(`Response ${error.status}`)
+    : error;
+
   window.__lovableEvents?.captureException?.(
-    error,
+    reportedError,
     {
       source: "react_error_boundary",
       route: window.location.pathname,
@@ -38,14 +45,14 @@ export function reportLovableError(error: unknown, context: Record<string, unkno
       severity: "error",
     },
   );
+
   // Prod React does not rethrow boundary-caught errors to window.onerror, so the
   // editor's telemetry never sees them. Forward to lovable.js's reporting hook,
   // which is present only inside the editor preview.
-  // Loaders and server fns commonly throw a raw Response; String(it) is the
-  // opaque "[object Response]", so pull out the status and URL instead.
+  // Keep raw Response URLs out of this secondary telemetry channel as well.
   const message =
     error instanceof Response
-      ? `Response ${error.status}${error.url ? ` at ${error.url}` : ""}`
+      ? `Response ${error.status}`
       : error instanceof Error
         ? error.message
         : String(error);
