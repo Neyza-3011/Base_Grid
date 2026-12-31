@@ -93,8 +93,8 @@ function VerifyEmailPage() {
             <Mail className="h-10 w-10 text-primary mx-auto" />
             <h2 className="text-xl font-semibold">Conferma il tuo indirizzo email</h2>
             <p className="text-sm text-white/60">
-              Per evitare che i sistemi automatici di scansione dei link consumino il token,
-              premi il pulsante qui sotto per completare la verifica.
+              Per evitare che i sistemi automatici di scansione dei link consumino il token, premi
+              il pulsante qui sotto per completare la verifica.
             </p>
             <button
               type="button"
