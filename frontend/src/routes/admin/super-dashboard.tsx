@@ -530,7 +530,9 @@ export function SuperDashboard() {
                 item.id === member.id ? { ...item, is_active: payload.user.is_active } : item,
               ),
               active_user_count: current.users.filter((item) =>
-                item.id === member.id ? payload.user.is_active : item.is_active,
+                item.id === member.id
+                  ? payload.user.is_active && !item.is_banned
+                  : item.is_active && !item.is_banned,
               ).length,
             }
           : current,
