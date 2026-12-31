@@ -410,17 +410,28 @@ adminRouter.delete("/tenants/:companyId/users/:userId", asyncHandler(async (req:
   if (typeof confirmationEmail !== "string" || confirmationEmail.trim().toLowerCase() !== target.email.trim().toLowerCase()) {
     throw new ValidationError("Per confermare, inserisci l'indirizzo email esatto dell'utente.");
   }
-  const erased = await db.eraseUserIdentityWithAudit(userId, companyId, {
+  const result = await db.deleteUserAccountWithAudit(userId, companyId, {
     actorUserId: req.user.id,
-    action: "user.identity.erased",
+    action: "user.account.permanently_deleted",
     targetType: "user",
     targetId: userId,
     metadata: { companyId },
   });
-  if (!erased) throw new NotFoundError("Utente non trovato in questa azienda.");
-  try { if (tokenStore.isAvailable()) await tokenStore.revokeAllUserTokens(userId); } catch { /* isDeleted/authVersion blocks all sessions */ }
+  if (result === "not_found") throw new NotFoundError("Utente non trovato in questa azienda.");
+  if (result === "protected") throw new ForbiddenError("Questo account non può essere eliminato.");
+  if (result === "last_admin") {
+    throw new ConflictError("Impossibile eliminare l'ultimo amministratore attivo dell'azienda.");
+  }
+  if (result === "referenced") {
+    throw new ConflictError(
+      "L'account è collegato a interventi come autore o ultimo modificatore. I riferimenti storici devono essere risolti prima della cancellazione definitiva.",
+    );
+  }
+  // The user row is now absent, so access and refresh authentication fail closed even
+  // if Redis is temporarily unavailable; revoke stored refresh sessions when possible.
+  try { if (tokenStore.isAvailable()) await tokenStore.revokeAllUserTokens(userId); } catch { /* deleted user cannot authenticate */ }
   res.status(200).json({
-    erased: true,
+    deleted: true,
     account_email_reusable: true,
     operational_records_retained: true,
   });
