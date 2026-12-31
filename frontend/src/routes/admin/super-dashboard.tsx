@@ -610,9 +610,7 @@ export function SuperDashboard() {
           : current,
       );
       toast.success(
-        isBanned
-          ? "Account bannato."
-          : "Ban rimosso; le sessioni precedenti restano invalidate.",
+        isBanned ? "Account bannato." : "Ban rimosso; le sessioni precedenti restano invalidate.",
       );
       void loadAuditEvents();
     } catch (error) {
