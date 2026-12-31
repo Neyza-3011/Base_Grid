@@ -14,7 +14,7 @@ describe("team API malformed error bodies", () => {
       ok: false,
       status: 500,
       json: async () => null,
-    } as Response);
+    } as unknown as Response);
     await expect(fetchTeamMembers()).rejects.toThrow("Impossibile caricare il team.");
   });
 
