@@ -46,6 +46,20 @@ const VALID_USER_ROLES: readonly UserRole[] = [
   "cliente",
 ];
 
+function normalizeApiResponse(data: unknown): Record<string, unknown> {
+  if (typeof data !== "object" || data === null || Array.isArray(data)) return {};
+  return data as Record<string, unknown>;
+}
+
+function readApiResponseString(
+  data: Record<string, unknown>,
+  key: "message" | "detail",
+  fallback: string,
+): string {
+  const value = data[key];
+  return typeof value === "string" && value.trim().length > 0 ? value : fallback;
+}
+
 function parseUserSession(data: unknown): UserSession {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("Risposta sessione utente non valida.");
@@ -282,17 +296,17 @@ export async function verifyEmail(
       body: JSON.stringify({ token }),
     });
 
-    const data = await res.json().catch(() => ({}));
+    const data = normalizeApiResponse(await res.json().catch(() => ({})));
     if (res.ok) {
       return {
         success: true,
         user: data.user ? parseUserSession(data.user) : undefined,
-        message: data.message || "Email verificata con successo.",
+        message: readApiResponseString(data, "message", "Email verificata con successo."),
       };
     } else {
       return {
         success: false,
-        error: data.detail || "Token di verifica non valido o scaduto.",
+        error: readApiResponseString(data, "detail", "Token di verifica non valido o scaduto."),
       };
     }
   } catch {
@@ -317,17 +331,17 @@ export async function resendVerificationEmail(
       body: JSON.stringify({ email }),
     });
 
-    const data = await res.json().catch(() => ({}));
+    const data = normalizeApiResponse(await res.json().catch(() => ({})));
     if (res.ok) {
       return {
         success: true,
-        message: data.message || "Email di verifica inviata.",
+        message: readApiResponseString(data, "message", "Email di verifica inviata."),
       };
     } else {
       return {
         success: false,
         message: "",
-        error: data.detail || "Impossibile inviare l'email di verifica.",
+        error: readApiResponseString(data, "detail", "Impossibile inviare l'email di verifica."),
       };
     }
   } catch {
@@ -353,17 +367,17 @@ export async function requestPasswordReset(
       body: JSON.stringify({ email }),
     });
 
-    const data = await res.json().catch(() => ({}));
+    const data = normalizeApiResponse(await res.json().catch(() => ({})));
     if (res.ok) {
       return {
         success: true,
-        message: data.message || "Istruzioni di recupero password inviate.",
+        message: readApiResponseString(data, "message", "Istruzioni di recupero password inviate."),
       };
     } else {
       return {
         success: false,
         message: "",
-        error: data.detail || "Impossibile elaborare la richiesta.",
+        error: readApiResponseString(data, "detail", "Impossibile elaborare la richiesta."),
       };
     }
   } catch {
@@ -390,17 +404,17 @@ export async function resetPassword(
       body: JSON.stringify({ token, new_password: newPassword }),
     });
 
-    const data = await res.json().catch(() => ({}));
+    const data = normalizeApiResponse(await res.json().catch(() => ({})));
     if (res.ok) {
       return {
         success: true,
-        message: data.message || "Password reimpostata con successo.",
+        message: readApiResponseString(data, "message", "Password reimpostata con successo."),
       };
     } else {
       return {
         success: false,
         message: "",
-        error: data.detail || "Impossibile reimpostare la password.",
+        error: readApiResponseString(data, "detail", "Impossibile reimpostare la password."),
       };
     }
   } catch {

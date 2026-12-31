@@ -91,4 +91,29 @@ describe("authentication email-flow API clients", () => {
       error: "Token scaduto.",
     });
   });
+
+  it("uses a safe fallback when a failed email-flow response has a non-string detail", async () => {
+    stubFetch(false, { detail: { internal: "sensitive upstream object" } });
+    await expect(resetPassword("expired-token", "NewPassword123!")).resolves.toMatchObject({
+      success: false,
+      error: "Impossibile reimpostare la password.",
+    });
+  });
+
+  it("uses a safe fallback when a successful email-flow response has a non-string message", async () => {
+    stubFetch(true, { message: { debug: "unexpected object" } });
+    await expect(requestPasswordReset("user@example.com")).resolves.toMatchObject({
+      success: true,
+      message: "Istruzioni di recupero password inviate.",
+    });
+  });
+
+  it("normalizes a null email-flow response to the documented fallback", async () => {
+    stubFetch(false, null);
+    await expect(resendVerificationEmail("user@example.com")).resolves.toMatchObject({
+      success: false,
+      message: "",
+      error: "Impossibile inviare l'email di verifica.",
+    });
+  });
 });
