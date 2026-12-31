@@ -393,7 +393,8 @@ adminRouter.post("/tenants/:companyId/users/:userId/unban", asyncHandler(async (
 
 /**
  * DELETE /api/v1/admin/tenants/:companyId/users/:userId
- * Erases login identity and credentials while retaining operational/audit references as a tombstone.
+ * Physically deletes an eligible user row while retaining operational records and audit events.
+ * Deletion is blocked when historical intervention author/updater references cannot be safely removed.
  * The exact email must be re-entered; the original address becomes available for registration.
  */
 adminRouter.delete("/tenants/:companyId/users/:userId", asyncHandler(async (req: any, res: any): Promise<void> => {
