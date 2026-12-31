@@ -12,6 +12,10 @@ describe("verify-email route token parsing", () => {
     });
   });
 
+  it("accepts tokens up to the backend maximum length", () => {
+    expect(validateSearch({ token: "a".repeat(256) }).token).toHaveLength(256);
+  });
+
   it.each([{}, { token: undefined }, { token: 123 }, { token: ["unexpected"] }, { token: null }])(
     "rejects missing or non-string token input: %o",
     (search) => {
