@@ -91,7 +91,7 @@ describe("authentication email-flow API clients", () => {
       error: "Token scaduto.",
     });
   });
-  
+
   it("uses a safe fallback when a failed email-flow response has a non-string detail", async () => {
     stubFetch(false, { detail: { internal: "sensitive upstream object" } });
     await expect(resetPassword("expired-token", "NewPassword123!")).resolves.toMatchObject({
