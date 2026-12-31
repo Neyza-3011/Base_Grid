@@ -15,4 +15,21 @@ describe("CustomerService tenant-scoped updates", () => {
     const original = await service.getCustomerById("company-alpha", customer.id);
     expect(original.displayName).toBe("Cliente Alpha");
   });
+
+  it("rejects an empty update without changing the tenant-owned customer", async () => {
+    const db = new DatabaseStore();
+    const service = new CustomerService(db);
+    const customer = await service.createCustomer("company-alpha", {
+      displayName: "Cliente Alpha",
+    });
+
+    await expect(
+      service.updateCustomer("company-alpha", customer.id, {}),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    await expect(
+      service.getCustomerById("company-alpha", customer.id),
+    ).resolves.toMatchObject({ displayName: "Cliente Alpha" });
+  });
+
 });
