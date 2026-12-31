@@ -50,6 +50,36 @@ describe("ProductionEmailService Resend adapter", () => {
     });
   });
 
+  it("round-trips reserved characters in production verification tokens", async () => {
+    configureResend();
+    vi.stubEnv("FRONTEND_URL", "https://basegrid.it/");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "email_verification_reserved_token_test" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const token = "token+with&reserved=chars";
+
+    await new ProductionEmailService().sendVerificationEmail(
+      "user@example.com",
+      token,
+      "Test User",
+    );
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const payload = JSON.parse(String(init.body));
+    const textLink = String(payload.text)
+      .split(/[\\r\\n]+/)
+      .map((value: string) => value.trim())
+      .find((value: string) => value.includes("/verify-email"));
+    expect(textLink).toBeDefined();
+    const parsed = new URL(textLink!);
+    expect(parsed.origin).toBe("https://basegrid.it");
+    expect(parsed.pathname).toBe("/verify-email");
+    expect(parsed.searchParams.get("token")).toBe(token);
+    expect(payload.html).toContain("token%2Bwith%26reserved%3Dchars");
+  });
+
   it("builds the production verification URL on the configured frontend origin", async () => {
     configureResend();
     vi.stubEnv("FRONTEND_URL", "https://basegrid.it/");
