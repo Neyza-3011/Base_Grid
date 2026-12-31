@@ -42,6 +42,11 @@ export const authenticate = asyncHandler(async (req: Request, res: Response, nex
   }
 
 
+  if (user.isBanned) {
+    res.status(403).json({ detail: "Account bannato dalla piattaforma." });
+    return;
+  }
+
   if (!user.isActive) {
     res.status(401).json({ detail: "Account disattivato." });
     return;
