@@ -120,6 +120,12 @@ describe("platform-admin user lifecycle controls", () => {
     const originalEmail = technician.email;
     const oldAccessToken = generateTokens(technician).accessToken;
     const path = `/api/v1/admin/tenants/${owner.companyId}/users/${technician.id}`;
+    await db.createAdminAuditEvent({
+      actorUserId: technician.id,
+      action: "test.user.audit",
+      targetType: "user",
+      targetId: technician.id,
+    });
 
     const erased = await requestAs("jack.cardinali15@gmail.com", path, "DELETE", {
       confirmation_email: originalEmail,
@@ -157,6 +163,7 @@ describe("platform-admin user lifecycle controls", () => {
     expect(recreated.user.id).not.toBe(technician.id);
     expect(await db.getAdminAuditEvents(20)).toEqual(expect.arrayContaining([
       expect.objectContaining({ action: "user.account.permanently_deleted", targetId: technician.id }),
+      expect.objectContaining({ action: "test.user.audit", targetId: technician.id, actorUserId: null }),
     ]));
   });
 
