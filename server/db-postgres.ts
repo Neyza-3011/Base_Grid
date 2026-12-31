@@ -395,11 +395,11 @@ export interface IDatabaseAdapter extends DeleteReportAtomicOperation {
     banReason: string | null,
     audit: CreateAdminAuditEventInput,
   ): Promise<UserRecord | null>;
-  eraseUserIdentityWithAudit(
+  deleteUserAccountWithAudit(
     userId: string,
     companyId: string,
     audit: CreateAdminAuditEventInput,
-  ): Promise<UserRecord | null>;
+  ): Promise<"deleted" | "not_found" | "protected" | "last_admin" | "referenced">;
   createUser(params: any): Promise<{ user: UserRecord; company: CompanyRecord }>;
   updateUser(id: string, updates: Partial<UserRecord>): Promise<UserRecord | null>;
   updateUserAndIncrementAuthVersion(id: string, updates: Partial<UserRecord>): Promise<UserRecord | null>;
@@ -2174,59 +2174,69 @@ export class PostgresAdapter implements IDatabaseAdapter {
     });
   }
 
-  public async eraseUserIdentityWithAudit(
+  public async deleteUserAccountWithAudit(
     userId: string,
     companyId: string,
     audit: CreateAdminAuditEventInput,
-  ): Promise<UserRecord | null> {
+  ): Promise<"deleted" | "not_found" | "protected" | "last_admin" | "referenced"> {
     if (!userId || !companyId || audit.targetType !== "user" || audit.targetId !== userId || !audit.actorUserId) {
       throw new Error("ADMIN_AUDIT_INVALID_INPUT");
     }
-    return this.withTransaction(async (client) => {
-      const companyLock = await client.query("SELECT id FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
-      if (!companyLock.rows[0]) return null;
-      const targetResult = await client.query(
-        'SELECT * FROM users WHERE id = $1 AND "companyId" = $2 AND COALESCE("isDeleted", FALSE) = FALSE FOR UPDATE',
-        [userId, companyId],
-      );
-      if (!targetResult.rows[0]) return null;
-      const target = mapUserRow(targetResult.rows[0]);
-      if (target.platformRole === "ceo" || target.role === "superadmin") {
-        throw new ForbiddenError("L'account CEO/piattaforma non può essere eliminato.");
-      }
-      if (target.isActive && target.isBanned !== true && (target.role === "owner" || target.role === "admin")) {
-        const admins = await client.query(
-          'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = TRUE AND COALESCE("isDeleted", FALSE) = FALSE AND COALESCE("isBanned", FALSE) = FALSE AND role IN (\'owner\', \'admin\')',
+    if (userId === audit.actorUserId) return "protected";
+    try {
+      return await this.withTransaction(async (client) => {
+        // Serialize account lifecycle changes for the tenant to protect the last active admin.
+        const companyLock = await client.query("SELECT id FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
+        if (!companyLock.rows[0]) return "not_found";
+        const targetResult = await client.query(
+          'SELECT * FROM users WHERE id = $1 AND "companyId" = $2 AND COALESCE("isDeleted", FALSE) = FALSE FOR UPDATE',
+          [userId, companyId],
+        );
+        if (!targetResult.rows[0]) return "not_found";
+        const target = mapUserRow(targetResult.rows[0]);
+        if (target.platformRole === "ceo" || target.role === "superadmin") return "protected";
+
+        if (
+          target.isActive &&
+          target.isBanned !== true &&
+          (target.role === "owner" || target.role === "admin")
+        ) {
+          const admins = await client.query(
+            'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = TRUE AND COALESCE("isBanned", FALSE) = FALSE AND COALESCE("isDeleted", FALSE) = FALSE AND role IN (\'owner\', \'admin\')',
+            [companyId, userId],
+          );
+          if (Number(admins.rows[0]?.count || 0) === 0) return "last_admin";
+        }
+
+        // Preserve operational history. A user who authored/last-updated an intervention
+        // cannot be hard-deleted until those historical references are explicitly resolved.
+        const references = await client.query(
+          'SELECT COUNT(*)::int AS count FROM interventions WHERE "companyId" = $1 AND ("createdBy" = $2 OR "updatedBy" = $2)',
           [companyId, userId],
         );
-        if (Number(admins.rows[0]?.count || 0) === 0) {
-          throw new ForbiddenError("Impossibile eliminare l'ultimo amministratore attivo dell'azienda.");
-        }
-      }
-      const now = new Date().toISOString();
-      const tombstoneEmail = `deleted-${randomUUID()}@deleted.invalid`;
-      // Keep a minimal tombstone so operational records and immutable audit events retain
-      // their foreign-key identity. Credentials and direct profile identifiers are erased;
-      // the original email becomes available for a fresh registration.
-      const updatedResult = await client.query(
-        'UPDATE users SET email = $1, "fullName" = $2, "passwordHash" = $3, salt = $4, "isActive" = FALSE, "isBanned" = FALSE, "banReason" = NULL, "isDeleted" = TRUE, "emailConfirmed" = FALSE, "phoneNumber" = NULL, "avatarDataUrl" = NULL, "authVersion" = COALESCE("authVersion", 0) + 1, "updatedAt" = $5 WHERE id = $6 AND "companyId" = $7 RETURNING *',
-        [tombstoneEmail, "Account eliminato", `revoked-${randomUUID()}`, randomUUID(), now, userId, companyId],
-      );
-      await client.query('DELETE FROM auth_tokens WHERE "userId" = $1', [userId]);
-      await client.query(
-        'UPDATE invite_tokens SET revoked = TRUE WHERE "invitedBy" = $1 AND consumed = FALSE AND revoked = FALSE',
-        [userId],
-      );
-      await client.query(
-        `INSERT INTO admin_audit_events (id, "actorUserId", action, "targetType", "targetId", metadata)
-         VALUES ($1, $2, $3, 'user', $4, $5::jsonb)`,
-        [
-          `audit-${randomUUID()}`, audit.actorUserId, audit.action, userId,
-          JSON.stringify({ companyId, identityErased: true, operationalRecordsRetained: true }),
-        ],
-      );
-      return updatedResult.rows[0] ? mapUserRow(updatedResult.rows[0]) : null;
-    });
+        if (Number(references.rows[0]?.count || 0) > 0) return "referenced";
+
+        await client.query(
+          `INSERT INTO admin_audit_events (id, "actorUserId", action, "targetType", "targetId", metadata)
+           VALUES ($1, $2, $3, 'user', $4, $5::jsonb)`,
+          [
+            `audit-${randomUUID()}`, audit.actorUserId, audit.action, userId,
+            JSON.stringify({ companyId, accountPermanentlyDeleted: true, operationalRecordsRetained: true }),
+          ],
+        );
+        const deleted = await client.query(
+          'DELETE FROM users WHERE id = $1 AND "companyId" = $2 RETURNING id',
+          [userId, companyId],
+        );
+        if (!deleted.rows[0]) return "not_found";
+        // auth_tokens and pending invite_tokens cascade; historical audit events keep
+        // their rows and receive a NULL actorUserId through the migration's SET NULL FK.
+        return "deleted";
+      });
+    } catch (error) {
+      if ((error as any)?.code === "23503") return "referenced";
+      throw error;
+    }
   }
 
   // --- Team Management Operations ---
