@@ -234,6 +234,36 @@ describe("Production-Grade Server-Authoritative Auth Suite (server/*)", async ()
       });
       expect(second.status).toBe(409);
     });
+
+    it("returns a generic server error when the registration email lookup fails", async () => {
+      const lookup = vi.spyOn(db, "findUserByEmail").mockRejectedValue(
+        new Error("database password=do-not-leak"),
+      );
+      const createUser = vi.spyOn(db, "createUser");
+
+      try {
+        const response = await apiRequest("/api/v1/auth/register", {
+          method: "POST",
+          body: {
+            email: "database.failure@azienda.it",
+            password: "SecurePassword123!",
+            full_name: "Database Failure",
+            company_name: "Test Company",
+          },
+        });
+
+        expect(response.status).toBe(500);
+        expect(response.body).toEqual({
+          detail: "Errore interno durante la registrazione.",
+        });
+        expect(JSON.stringify(response.body)).not.toMatch(/do-not-leak|password=|postgres|stack/i);
+        expect(lookup).toHaveBeenCalledWith("database.failure@azienda.it");
+        expect(createUser).not.toHaveBeenCalled();
+      } finally {
+        lookup.mockRestore();
+        createUser.mockRestore();
+      }
+    });
   });
 
   describe("2. Login (/api/v1/auth/login)", async () => {
