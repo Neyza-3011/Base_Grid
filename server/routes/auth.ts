@@ -466,8 +466,8 @@ authRouter.post("/login", [loginLimiter, loginAccountLimiter], asyncHandler(asyn
       return;
     }
 
-    if (!user.isActive) {
-      res.status(401).json({ detail: "Account disattivato. Contatta l'amministratore." });
+    if (!user.isActive || user.isBanned === true) {
+      res.status(401).json({ detail: "Email o password non corretti." });
       return;
     }
 
@@ -563,8 +563,8 @@ authRouter.post("/refresh", refreshLimiter, asyncHandler(async (req: any, res: a
 
     // Verify user exists and is active
     const user = await db.findUserById(payload.sub);
-    if (!user || !user.isActive) {
-      res.status(401).json({ detail: "Utente non trovato o account disattivato." });
+    if (!user || !user.isActive || user.isBanned === true) {
+      res.status(401).json({ detail: "Utente non trovato o account non disponibile." });
       return;
     }
 
@@ -776,8 +776,8 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
         return;
       }
 
-      if (!existingUser.isActive) {
-        res.status(401).json({ detail: "Account disattivato." });
+      if (!existingUser.isActive || existingUser.isBanned === true) {
+        res.status(401).json({ detail: "Account non disponibile." });
         return;
       }
     } else if (intent === "login") {
@@ -806,8 +806,8 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       return;
     }
 
-    if (!user.isActive) {
-      res.status(401).json({ detail: "Account disattivato." });
+    if (!user.isActive || user.isBanned === true) {
+      res.status(401).json({ detail: "Account non disponibile." });
       return;
     }
 

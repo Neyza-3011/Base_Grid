@@ -684,7 +684,9 @@ export class DatabaseStore implements IDatabaseAdapter {
     for (const [id, item] of this.customers.entries()) if (item.companyId === companyId) this.customers.delete(id);
     for (const [id, item] of this.inviteTokens.entries()) if (item.companyId === companyId || userIds.has(item.invitedBy)) this.inviteTokens.delete(id);
     for (const [id, item] of this.authTokens.entries()) if (userIds.has(item.userId)) this.authTokens.delete(id);
-    for (const [id, event] of this.adminAuditEvents.entries()) if (userIds.has(event.actorUserId)) this.adminAuditEvents.delete(id);
+    for (const [id, event] of this.adminAuditEvents.entries()) {
+      if (event.actorUserId !== null && userIds.has(event.actorUserId)) this.adminAuditEvents.delete(id);
+    }
     for (const userId of userIds) this.users.delete(userId);
     this.companies.delete(companyId);
     await Promise.all([startedAudit, completedAudit]);
@@ -1045,6 +1047,113 @@ export class DatabaseStore implements IDatabaseAdapter {
     }
   }
 
+  public async setUserBannedWithAudit(
+    userId: string,
+    companyId: string,
+    isBanned: boolean,
+    banReason: string | null,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<UserRecord | null> {
+    const target = this.users.get(userId);
+    if (!target || target.companyId !== companyId) return null;
+    if (target.platformRole === "ceo" || target.role === "superadmin") {
+      throw new ForbiddenError("L'account CEO/piattaforma non può essere bannato o riattivato da questa operazione.");
+    }
+    if (isBanned && target.isActive && (target.role === "owner" || target.role === "admin")) {
+      const otherAdmins = Array.from(this.users.values()).filter((user) =>
+        user.companyId === companyId && user.id !== userId && user.isActive &&
+        user.isBanned !== true && (user.role === "owner" || user.role === "admin"),
+      );
+      if (otherAdmins.length === 0) {
+        throw new ForbiddenError("Impossibile bannare l'ultimo amministratore attivo dell'azienda.");
+      }
+    }
+    // Validate and persist the audit event before changing state so failures do not leave
+    // an unaudited ban. The in-memory adapter performs these mutations synchronously.
+    await this.createAdminAuditEvent({
+      ...audit,
+      targetType: "user",
+      targetId: userId,
+      metadata: { ...(audit.metadata ?? {}), companyId, isBanned, reasonProvided: Boolean(isBanned && banReason) },
+    });
+    const updated: UserRecord = {
+      ...target,
+      isBanned,
+      banReason: isBanned ? banReason : null,
+      authVersion: (target.authVersion || 0) + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    this.users.set(userId, updated);
+    return { ...updated };
+  }
+
+  public async deleteUserAccountWithAudit(
+    userId: string,
+    companyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<"deleted" | "not_found" | "protected" | "last_admin" | "referenced"> {
+    const target = this.users.get(userId);
+    if (!target || target.companyId !== companyId) return "not_found";
+    if (target.platformRole === "ceo" || target.role === "superadmin" || userId === audit.actorUserId) {
+      return "protected";
+    }
+    if (
+      target.isActive &&
+      target.isBanned !== true &&
+      (target.role === "owner" || target.role === "admin")
+    ) {
+      const remainingAdmins = Array.from(this.users.values()).filter((candidate) =>
+        candidate.id !== userId &&
+        candidate.companyId === companyId &&
+        candidate.isActive &&
+        candidate.isBanned !== true &&
+        (candidate.role === "owner" || candidate.role === "admin"),
+      );
+      if (remainingAdmins.length === 0) return "last_admin";
+    }
+
+    // Historical author/updater references are not silently rewritten or discarded.
+    for (const intervention of this.interventions.values()) {
+      if (intervention.createdBy === userId || intervention.updatedBy === userId) {
+        return "referenced";
+      }
+    }
+
+    await this.createAdminAuditEvent({
+      ...audit,
+      action: audit.action || "user.account.permanently_deleted",
+      targetType: "user",
+      targetId: userId,
+      metadata: {
+        ...(audit.metadata ?? {}),
+        companyId,
+        accountPermanentlyDeleted: true,
+        operationalRecordsRetained: true,
+      },
+    });
+
+    for (const [key, token] of this.authTokens.entries()) {
+      if (token.userId === userId) this.authTokens.delete(key);
+    }
+    for (const [key, invite] of this.inviteTokens.entries()) {
+      if (invite.invitedBy === userId) this.inviteTokens.delete(key);
+    }
+    for (const [id, intervention] of this.interventions.entries()) {
+      if (intervention.technicianId === userId) {
+        this.interventions.set(id, { ...intervention, technicianId: undefined });
+      }
+    }
+    // Preserve audit events but anonymize the actor reference when the deleted user
+    // previously performed an administrative action.
+    for (const [id, event] of this.adminAuditEvents.entries()) {
+      if (event.actorUserId === userId) {
+        this.adminAuditEvents.set(id, { ...event, actorUserId: null });
+      }
+    }
+    this.users.delete(userId);
+    return "deleted";
+  }
+
   // --- Team Management Operations ---
 
   public async getUsersByCompany(companyId: string): Promise<UserRecord[]> {
@@ -1272,6 +1381,7 @@ export class DatabaseStore implements IDatabaseAdapter {
         u.companyId === companyId &&
         (u.role === "owner" || u.role === "admin") &&
         u.isActive &&
+        u.isBanned !== true &&
         u.id !== excludeUserId
       ) {
         count++;

@@ -43,6 +43,9 @@ export interface UserRecord {
   passwordHash: string;
   salt: string;
   isActive: boolean;
+  /** Persisted platform ban; checked by every authentication path. */
+  isBanned?: boolean;
+  banReason?: string | null;
   provider: "local" | "google";
   emailConfirmed: boolean;
   phoneNumber?: string;
@@ -109,7 +112,7 @@ export type AdminAuditTargetType = "company" | "user" | "platform";
 
 export interface AdminAuditEventRecord {
   id: string;
-  actorUserId: string;
+  actorUserId: string | null;
   action: string;
   targetType: AdminAuditTargetType;
   targetId: string;
