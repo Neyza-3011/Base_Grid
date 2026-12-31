@@ -28,9 +28,7 @@ export function reportLovableError(error: unknown, context: Record<string, unkno
 
   // A thrown Response can carry a URL with reset/invitation tokens in its query.
   // Never send the raw Response object or its URL to telemetry.
-  const reportedError = error instanceof Response
-    ? new Error(`Response ${error.status}`)
-    : error;
+  const reportedError = error instanceof Response ? new Error(`Response ${error.status}`) : error;
 
   window.__lovableEvents?.captureException?.(
     reportedError,
