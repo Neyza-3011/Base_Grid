@@ -2,7 +2,12 @@ export function printPdfFrame(frame: Pick<HTMLIFrameElement, "contentWindow"> | 
   const printWindow = frame?.contentWindow;
   if (!printWindow) return false;
 
-  printWindow.focus();
-  printWindow.print();
-  return true;
+  try {
+    printWindow.focus();
+    printWindow.print();
+    return true;
+  } catch {
+    // Embedded previews may be blocked or not yet ready; callers can show a fallback.
+    return false;
+  }
 }
