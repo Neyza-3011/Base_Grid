@@ -30,9 +30,20 @@ describe("commercial subscription plan catalogue", () => {
     expect(() => getSubscriptionPlanOrThrow("enterprise")).toThrow("Unknown subscription plan");
   });
 
-  it("does not mutate the plan catalogue through a returned plan reference", () => {
+  it("freezes the plan catalogue and nested values at runtime", () => {
     const plan = getSubscriptionPlan("starter");
     expect(plan).not.toBeNull();
-    expect(plan?.maxUsers).toBe(3);
+    expect(Object.isFrozen(SUBSCRIPTION_PLANS)).toBe(true);
+    expect(Object.isFrozen(plan)).toBe(true);
+    expect(Object.isFrozen(plan?.features)).toBe(true);
+    expect(Object.isFrozen(plan?.includedCapabilities)).toBe(true);
+
+    expect(Reflect.set(plan!, "maxUsers", 999)).toBe(false);
+    expect(Reflect.set(plan!.features, "assetRegister", true)).toBe(false);
+    expect(Reflect.set(plan!.includedCapabilities, "0", "Injected capability")).toBe(false);
+
+    expect(getSubscriptionPlan("starter")?.maxUsers).toBe(3);
+    expect(getSubscriptionPlan("starter")?.features.assetRegister).toBe(false);
+    expect(getSubscriptionPlan("starter")?.includedCapabilities[0]).toBe("Gestione clienti e sedi");
   });
 });
