@@ -1060,7 +1060,7 @@ export class DatabaseStore implements IDatabaseAdapter {
     if (isBanned && target.isActive && (target.role === "owner" || target.role === "admin")) {
       const otherAdmins = Array.from(this.users.values()).filter((user) =>
         user.companyId === companyId && user.id !== userId && user.isActive &&
-        user.isDeleted !== true && (user.role === "owner" || user.role === "admin"),
+        user.isBanned !== true && user.isDeleted !== true && (user.role === "owner" || user.role === "admin"),
       );
       if (otherAdmins.length === 0) {
         throw new ForbiddenError("Impossibile bannare l'ultimo amministratore attivo dell'azienda.");
@@ -1095,10 +1095,10 @@ export class DatabaseStore implements IDatabaseAdapter {
     if (target.platformRole === "ceo" || target.role === "superadmin") {
       throw new ForbiddenError("L'account CEO/piattaforma non può essere eliminato.");
     }
-    if (target.isActive && (target.role === "owner" || target.role === "admin")) {
+    if (target.isActive && target.isBanned !== true && (target.role === "owner" || target.role === "admin")) {
       const otherAdmins = Array.from(this.users.values()).filter((user) =>
         user.companyId === companyId && user.id !== userId && user.isActive &&
-        user.isDeleted !== true && (user.role === "owner" || user.role === "admin"),
+        user.isBanned !== true && user.isDeleted !== true && (user.role === "owner" || user.role === "admin"),
       );
       if (otherAdmins.length === 0) {
         throw new ForbiddenError("Impossibile eliminare l'ultimo amministratore attivo dell'azienda.");
@@ -1365,6 +1365,8 @@ export class DatabaseStore implements IDatabaseAdapter {
         u.companyId === companyId &&
         (u.role === "owner" || u.role === "admin") &&
         u.isActive &&
+        u.isBanned !== true &&
+        u.isDeleted !== true &&
         u.id !== excludeUserId
       ) {
         count++;
