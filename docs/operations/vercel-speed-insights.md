@@ -2,7 +2,7 @@
 
 ## Scope and current state
 
-BaseGrid uses the official `@vercel/speed-insights` React integration in the frontend root route. Performance route labels are restricted to a static allow-list; dynamic and unknown paths are collapsed to `/other`. This intentionally avoids exposing customer, report, or other record IDs as route dimensions.
+BaseGrid uses the official `@vercel/speed-insights` React integration in the frontend root route. Performance route labels are restricted to a static allow-list; dynamic and unknown paths are collapsed to `/other`. Before sending, the event URL is also reduced to the origin plus that safe route, removing query strings and fragments. Password-reset, email-verification, invitation, admin, and billing routes are dropped entirely. This prevents tokens and customer identifiers from being transmitted in the full URL.
 
 Adding the component to source is not proof that the Vercel project is enabled or that production events are arriving. Record the deployed commit and verify the live result after the PR is merged and a controlled deployment is authorized.
 
@@ -21,7 +21,8 @@ Adding the component to source is not proof that the Vercel project is enabled o
 
 - Google Tag Manager / Google Analytics scripts are absent from the shipped frontend bundle and network requests.
 - The Vercel Speed Insights component is present in the production build.
-- Dynamic paths are represented as `/other`; query strings and fragments are not used as route labels.
+- Dynamic paths are represented as `/other`; the transmitted URL is sanitized to origin + allow-listed route, without query strings or fragments.
+- Password-reset, email-verification, invitation, admin, and billing events are dropped.
 - Production events are visible in the Vercel dashboard after a verified deployment and real visits.
 - No production deployment or paid add-on is initiated without explicit authorization.
 
