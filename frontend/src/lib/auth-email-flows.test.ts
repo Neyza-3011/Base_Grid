@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  requestPasswordReset,
-  resetPassword,
-  resendVerificationEmail,
-  verifyEmail,
-} from "./auth";
+import { requestPasswordReset, resetPassword, resendVerificationEmail, verifyEmail } from "./auth";
 
 function stubFetch(ok: boolean, body: unknown) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -53,7 +48,9 @@ describe("authentication email-flow API clients", () => {
   });
 
   it("posts a password recovery request without exposing account state in the client contract", async () => {
-    const fetchMock = stubFetch(true, { message: "If the account exists, instructions were sent." });
+    const fetchMock = stubFetch(true, {
+      message: "If the account exists, instructions were sent.",
+    });
     await expect(requestPasswordReset("user@example.com")).resolves.toMatchObject({
       success: true,
       message: "If the account exists, instructions were sent.",
