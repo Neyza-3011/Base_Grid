@@ -60,7 +60,11 @@ export class AssetsApiError extends Error {
 
 async function parseResponseOrThrow<T>(res: Response): Promise<T> {
   if (res.ok) {
-    return (await res.json()) as T;
+    try {
+      return (await res.json()) as T;
+    } catch {
+      throw new AssetsApiError("Risposta non valida dal server degli impianti.", 502);
+    }
   }
 
   let errorMessage = "Errore durante la richiesta.";
