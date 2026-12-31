@@ -77,6 +77,9 @@ function mapUserRow(row: any): UserRecord {
     passwordHash: row.passwordHash,
     salt: row.salt,
     isActive: Boolean(row.isActive),
+    isBanned: Boolean(row.isBanned),
+    banReason: typeof row.banReason === "string" && row.banReason ? row.banReason : null,
+    isDeleted: Boolean(row.isDeleted),
     provider: row.provider as "local" | "google",
     emailConfirmed: Boolean(row.emailConfirmed),
     phoneNumber: row.phoneNumber || "",
@@ -385,6 +388,18 @@ export type UpdateDraftReportResult =
 export interface IDatabaseAdapter extends DeleteReportAtomicOperation {
   findUserById(id: string): Promise<UserRecord | null>;
   findUserByEmail(email: string): Promise<UserRecord | null>;
+  setUserBannedWithAudit(
+    userId: string,
+    companyId: string,
+    isBanned: boolean,
+    banReason: string | null,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<UserRecord | null>;
+  eraseUserIdentityWithAudit(
+    userId: string,
+    companyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<UserRecord | null>;
   createUser(params: any): Promise<{ user: UserRecord; company: CompanyRecord }>;
   updateUser(id: string, updates: Partial<UserRecord>): Promise<UserRecord | null>;
   updateUserAndIncrementAuthVersion(id: string, updates: Partial<UserRecord>): Promise<UserRecord | null>;
@@ -904,9 +919,10 @@ export class PostgresAdapter implements IDatabaseAdapter {
   }
 
   public async findUserByEmail(email: string): Promise<UserRecord | null> {
-    const res = await this.pool.query("SELECT * FROM users WHERE email = $1 LIMIT 1", [
-      normalizeEmail(email),
-    ]);
+    const res = await this.pool.query(
+      'SELECT * FROM users WHERE email = $1 AND COALESCE("isDeleted", FALSE) = FALSE LIMIT 1',
+      [normalizeEmail(email)],
+    );
     return res.rows[0] ? mapUserRow(res.rows[0]) : null;
   }
 
@@ -1955,7 +1971,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
 
   public async getGlobalStats(): Promise<any> {
     const tenants = await this.pool.query("SELECT COUNT(*) FROM companies");
-    const users = await this.pool.query("SELECT COUNT(*) FROM users");
+    const users = await this.pool.query('SELECT COUNT(*) FROM users WHERE COALESCE("isDeleted", FALSE) = FALSE');
     const reports = await this.pool.query("SELECT COUNT(*) FROM reports");
     const customers = await this.pool.query("SELECT COUNT(*) FROM customers");
 
@@ -2109,11 +2125,115 @@ export class PostgresAdapter implements IDatabaseAdapter {
     );
   }
 
+  public async setUserBannedWithAudit(
+    userId: string,
+    companyId: string,
+    isBanned: boolean,
+    banReason: string | null,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<UserRecord | null> {
+    if (!userId || !companyId || audit.targetType !== "user" || audit.targetId !== userId || !audit.actorUserId) {
+      throw new Error("ADMIN_AUDIT_INVALID_INPUT");
+    }
+    return this.withTransaction(async (client) => {
+      // Serialize account lifecycle changes for the tenant to protect the last active admin.
+      const companyLock = await client.query("SELECT id FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
+      if (!companyLock.rows[0]) return null;
+      const targetResult = await client.query(
+        'SELECT * FROM users WHERE id = $1 AND "companyId" = $2 AND COALESCE("isDeleted", FALSE) = FALSE FOR UPDATE',
+        [userId, companyId],
+      );
+      if (!targetResult.rows[0]) return null;
+      const target = mapUserRow(targetResult.rows[0]);
+      if (target.platformRole === "ceo" || target.role === "superadmin") {
+        throw new ForbiddenError("L'account CEO/piattaforma non può essere bannato o riattivato da questa operazione.");
+      }
+      if (isBanned && target.isActive && (target.role === "owner" || target.role === "admin")) {
+        const admins = await client.query(
+          'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = TRUE AND COALESCE("isDeleted", FALSE) = FALSE AND role IN (\'owner\', \'admin\')',
+          [companyId, userId],
+        );
+        if (Number(admins.rows[0]?.count || 0) === 0) {
+          throw new ForbiddenError("Impossibile bannare l'ultimo amministratore attivo dell'azienda.");
+        }
+      }
+      const now = new Date().toISOString();
+      const updatedResult = await client.query(
+        'UPDATE users SET "isBanned" = $1, "banReason" = $2, "authVersion" = COALESCE("authVersion", 0) + 1, "updatedAt" = $3 WHERE id = $4 AND "companyId" = $5 RETURNING *',
+        [isBanned, isBanned ? banReason : null, now, userId, companyId],
+      );
+      await client.query(
+        `INSERT INTO admin_audit_events (id, "actorUserId", action, "targetType", "targetId", metadata)
+         VALUES ($1, $2, $3, 'user', $4, $5::jsonb)`,
+        [
+          `audit-${randomUUID()}`, audit.actorUserId, audit.action, userId,
+          JSON.stringify({ companyId, isBanned, reasonProvided: Boolean(isBanned && banReason) }),
+        ],
+      );
+      return updatedResult.rows[0] ? mapUserRow(updatedResult.rows[0]) : null;
+    });
+  }
+
+  public async eraseUserIdentityWithAudit(
+    userId: string,
+    companyId: string,
+    audit: CreateAdminAuditEventInput,
+  ): Promise<UserRecord | null> {
+    if (!userId || !companyId || audit.targetType !== "user" || audit.targetId !== userId || !audit.actorUserId) {
+      throw new Error("ADMIN_AUDIT_INVALID_INPUT");
+    }
+    return this.withTransaction(async (client) => {
+      const companyLock = await client.query("SELECT id FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
+      if (!companyLock.rows[0]) return null;
+      const targetResult = await client.query(
+        'SELECT * FROM users WHERE id = $1 AND "companyId" = $2 AND COALESCE("isDeleted", FALSE) = FALSE FOR UPDATE',
+        [userId, companyId],
+      );
+      if (!targetResult.rows[0]) return null;
+      const target = mapUserRow(targetResult.rows[0]);
+      if (target.platformRole === "ceo" || target.role === "superadmin") {
+        throw new ForbiddenError("L'account CEO/piattaforma non può essere eliminato.");
+      }
+      if (target.isActive && (target.role === "owner" || target.role === "admin")) {
+        const admins = await client.query(
+          'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = TRUE AND COALESCE("isDeleted", FALSE) = FALSE AND role IN (\'owner\', \'admin\')',
+          [companyId, userId],
+        );
+        if (Number(admins.rows[0]?.count || 0) === 0) {
+          throw new ForbiddenError("Impossibile eliminare l'ultimo amministratore attivo dell'azienda.");
+        }
+      }
+      const now = new Date().toISOString();
+      const tombstoneEmail = `deleted-${randomUUID()}@deleted.invalid`;
+      // Keep a minimal tombstone so operational records and immutable audit events retain
+      // their foreign-key identity. Credentials and direct profile identifiers are erased;
+      // the original email becomes available for a fresh registration.
+      const updatedResult = await client.query(
+        'UPDATE users SET email = $1, "fullName" = $2, "passwordHash" = $3, salt = $4, "isActive" = FALSE, "isBanned" = FALSE, "banReason" = NULL, "isDeleted" = TRUE, "emailConfirmed" = FALSE, "phoneNumber" = NULL, "avatarDataUrl" = NULL, "authVersion" = COALESCE("authVersion", 0) + 1, "updatedAt" = $5 WHERE id = $6 AND "companyId" = $7 RETURNING *',
+        [tombstoneEmail, "Account eliminato", `revoked-${randomUUID()}`, randomUUID(), now, userId, companyId],
+      );
+      await client.query('DELETE FROM auth_tokens WHERE "userId" = $1', [userId]);
+      await client.query(
+        'UPDATE invite_tokens SET revoked = TRUE WHERE "invitedBy" = $1 AND consumed = FALSE AND revoked = FALSE',
+        [userId],
+      );
+      await client.query(
+        `INSERT INTO admin_audit_events (id, "actorUserId", action, "targetType", "targetId", metadata)
+         VALUES ($1, $2, $3, 'user', $4, $5::jsonb)`,
+        [
+          `audit-${randomUUID()}`, audit.actorUserId, audit.action, userId,
+          JSON.stringify({ companyId, identityErased: true, operationalRecordsRetained: true }),
+        ],
+      );
+      return updatedResult.rows[0] ? mapUserRow(updatedResult.rows[0]) : null;
+    });
+  }
+
   // --- Team Management Operations ---
 
   public async getUsersByCompany(companyId: string): Promise<UserRecord[]> {
     const res = await this.pool.query(
-      `SELECT * FROM users WHERE "companyId" = $1 AND role != 'superadmin' ORDER BY "createdAt" ASC`,
+      `SELECT * FROM users WHERE "companyId" = $1 AND role != 'superadmin' AND COALESCE("isDeleted", FALSE) = FALSE ORDER BY "createdAt" ASC`,
       [companyId],
     );
     return res.rows.map(mapUserRow);
@@ -2131,7 +2251,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
     if (!companyId) throw new Error("DB_CONTRACT_ERROR: missing companyId in getUsersByIdsAndCompany");
     if (userIds.length === 0) return [];
     const res = await this.pool.query(
-      `SELECT * FROM users WHERE "companyId" = $1 AND id = ANY($2::varchar[])`,
+      `SELECT * FROM users WHERE "companyId" = $1 AND id = ANY($2::varchar[]) AND COALESCE("isDeleted", FALSE) = FALSE`,
       [companyId, [...new Set(userIds)]],
     );
     return res.rows.map(mapUserRow);
