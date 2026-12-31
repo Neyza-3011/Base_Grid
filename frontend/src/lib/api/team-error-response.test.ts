@@ -23,7 +23,7 @@ describe("team API malformed error bodies", () => {
       ok: false,
       status: 400,
       json: async () => "bad request",
-    } as Response);
+    } as unknown as Response);
     await expect(fetchInviteInfo("invite-token")).rejects.toThrow("Invito non valido o scaduto.");
   });
 
@@ -32,7 +32,7 @@ describe("team API malformed error bodies", () => {
       ok: false,
       status: 403,
       json: async () => ({ detail: "Accesso negato" }),
-    } as Response);
+    } as unknown as Response);
     await expect(fetchTeamMembers()).rejects.toThrow("Accesso negato");
   });
 
@@ -43,7 +43,7 @@ describe("team API malformed error bodies", () => {
       json: async () => {
         throw new SyntaxError("upstream body was not JSON");
       },
-    } as Response);
+    } as unknown as Response);
 
     await expect(fetchTeamMembers()).rejects.toThrow("Impossibile caricare il team.");
   });
@@ -55,7 +55,7 @@ describe("team API malformed error bodies", () => {
       json: async () => {
         throw new SyntaxError("unexpected upstream response");
       },
-    } as Response);
+    } as unknown as Response);
 
     await expect(fetchTeamMembers()).rejects.toThrow("Risposta non valida dal server del team.");
   });
