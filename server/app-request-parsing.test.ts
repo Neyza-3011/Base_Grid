@@ -59,4 +59,15 @@ describe("API request body parsing contract", () => {
     expect(response.body.detail).not.toBe("Payload troppo grande.");
   });
 
+  it("rejects a registration request with an unsupported content type without leaking internals", async () => {
+    const response = await request(createApp())
+      .post("/api/v1/auth/register")
+      .set("Content-Type", "text/plain")
+      .send('{"email":"person@example.com","password":"not-a-real-password"}');
+
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(response.status).toBeLessThan(500);
+    expect(JSON.stringify(response.body)).not.toMatch(/stack|SyntaxError|node_modules|SQLSTATE/i);
+  });
+
 });
