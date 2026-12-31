@@ -69,7 +69,7 @@ describe("ProductionEmailService Resend adapter", () => {
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     const payload = JSON.parse(String(init.body));
     const textLink = String(payload.text)
-      .split(/[\\r\\n]+/)
+      .split(/[\r\n]+/)
       .map((value: string) => value.trim())
       .find((value: string) => value.includes("/verify-email"));
     expect(textLink).toBeDefined();
