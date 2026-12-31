@@ -392,4 +392,34 @@ suiteDescribe("P0.4.4-H2 — Distributed Redis Production Verification", () => {
       expect(adapter.isAvailable()).toBe(true);
     });
   });
+
+    it("allows exactly one concurrent consumer across Redis instances and detects the replay", async () => {
+      const storeA = new RefreshTokenStore(tokenAdapterA);
+      const storeB = new RefreshTokenStore(tokenAdapterB);
+      const rawToken = `dist_token_${runPrefix}_concurrent_consume`;
+      const familyId = `${runPrefix}:fam_concurrent_consume`;
+      const userId = `${runPrefix}:usr_concurrent_consume`;
+      createdTokens.push(rawToken);
+
+      await storeA.registerToken({
+        token: rawToken,
+        jti: "jti_concurrent_consume",
+        userId,
+        familyId,
+        expiresInMs: 60000,
+      });
+
+      const results = await Promise.all([
+        storeA.consumeToken(rawToken),
+        storeB.consumeToken(rawToken),
+      ]);
+
+      expect(results.filter((result) => result.success)).toHaveLength(1);
+      const failures = results.filter((result) => !result.success);
+      expect(failures).toHaveLength(1);
+      if (!failures[0].success) {
+        expect(failures[0].reason).toBe("already_used");
+      }
+    });
+
 });
