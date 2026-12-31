@@ -43,6 +43,10 @@ export interface UserRecord {
   passwordHash: string;
   salt: string;
   isActive: boolean;
+  /** Platform-enforced account ban, independent from ordinary deactivation. */
+  isBanned?: boolean;
+  banReason?: string | null;
+  bannedAt?: string | null;
   provider: "local" | "google";
   emailConfirmed: boolean;
   phoneNumber?: string;
