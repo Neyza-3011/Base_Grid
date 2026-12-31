@@ -2196,7 +2196,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
       }
       if (target.isActive && target.isBanned !== true && (target.role === "owner" || target.role === "admin")) {
         const admins = await client.query(
-          'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = TRUE AND COALESCE("isDeleted", FALSE) = FALSE AND role IN (\'owner\', \'admin\')',
+          'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = TRUE AND COALESCE("isDeleted", FALSE) = FALSE AND COALESCE("isBanned", FALSE) = FALSE AND role IN (\'owner\', \'admin\')',
           [companyId, userId],
         );
         if (Number(admins.rows[0]?.count || 0) === 0) {
