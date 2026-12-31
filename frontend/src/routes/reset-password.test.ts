@@ -27,5 +27,4 @@ describe("reset-password route token parsing", () => {
       token: rawToken,
     });
   });
-
 });
