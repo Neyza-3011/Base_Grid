@@ -262,7 +262,9 @@ describe("fetchAssets runtime search type validation", () => {
 });
 
 describe("assets API malformed successful JSON", () => {
+  const originalFetch = globalThis.fetch;
   afterEach(() => {
+    globalThis.fetch = originalFetch;
     vi.restoreAllMocks();
   });
 
