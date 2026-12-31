@@ -1160,7 +1160,7 @@ export class DatabaseStore implements IDatabaseAdapter {
     if (!companyId) throw new Error("DB_CONTRACT_ERROR: missing companyId in getUsersByIdsAndCompany");
     const ids = new Set(userIds);
     return Array.from(ids, (id) => this.users.get(id))
-      .filter((user): user is UserRecord => Boolean(user && user.companyId === companyId))
+      .filter((user): user is UserRecord => Boolean(user && user.companyId === companyId && user.isDeleted !== true))
       .map((user) => ({ ...user }));
   }
 
