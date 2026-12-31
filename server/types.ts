@@ -114,7 +114,7 @@ export type AdminAuditTargetType = "company" | "user" | "platform";
 
 export interface AdminAuditEventRecord {
   id: string;
-  actorUserId: string;
+  actorUserId: string | null;
   action: string;
   targetType: AdminAuditTargetType;
   targetId: string;
