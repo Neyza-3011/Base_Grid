@@ -215,7 +215,7 @@ export class DatabaseStore implements IDatabaseAdapter {
   private findUserByEmailSync(email: string): UserRecord | null {
     const normalized = normalizeEmail(email);
     for (const user of this.users.values()) {
-      if (user.email === normalized && user.isDeleted !== true) return user;
+      if (user.email === normalized) return user;
     }
     return null;
   }
@@ -929,7 +929,7 @@ export class DatabaseStore implements IDatabaseAdapter {
   public async getGlobalStats(): Promise<any> {
     return {
       total_tenants: this.companies.size,
-      total_users: Array.from(this.users.values()).filter((user) => user.isDeleted !== true).length,
+      total_users: this.users.size,
       total_reports: this.reports.size,
       total_clients: this.customers.size,
       system_status: "Operational · 100% Zero-Trust Active (In-Memory)",
@@ -1055,14 +1055,14 @@ export class DatabaseStore implements IDatabaseAdapter {
     audit: CreateAdminAuditEventInput,
   ): Promise<UserRecord | null> {
     const target = this.users.get(userId);
-    if (!target || target.companyId !== companyId || target.isDeleted === true) return null;
+    if (!target || target.companyId !== companyId) return null;
     if (target.platformRole === "ceo" || target.role === "superadmin") {
       throw new ForbiddenError("L'account CEO/piattaforma non può essere bannato o riattivato da questa operazione.");
     }
     if (isBanned && target.isActive && (target.role === "owner" || target.role === "admin")) {
       const otherAdmins = Array.from(this.users.values()).filter((user) =>
         user.companyId === companyId && user.id !== userId && user.isActive &&
-        user.isBanned !== true && user.isDeleted !== true && (user.role === "owner" || user.role === "admin"),
+        user.isBanned !== true && (user.role === "owner" || user.role === "admin"),
       );
       if (otherAdmins.length === 0) {
         throw new ForbiddenError("Impossibile bannare l'ultimo amministratore attivo dell'azienda.");
@@ -1093,7 +1093,7 @@ export class DatabaseStore implements IDatabaseAdapter {
     audit: CreateAdminAuditEventInput,
   ): Promise<"deleted" | "not_found" | "protected" | "last_admin" | "referenced"> {
     const target = this.users.get(userId);
-    if (!target || target.companyId !== companyId || target.isDeleted === true) return "not_found";
+    if (!target || target.companyId !== companyId) return "not_found";
     if (target.platformRole === "ceo" || target.role === "superadmin" || userId === audit.actorUserId) {
       return "protected";
     }
@@ -1160,7 +1160,7 @@ export class DatabaseStore implements IDatabaseAdapter {
   public async getUsersByCompany(companyId: string): Promise<UserRecord[]> {
     const list: UserRecord[] = [];
     for (const u of this.users.values()) {
-      if (u.companyId === companyId && u.role !== "superadmin" && u.isDeleted !== true) {
+      if (u.companyId === companyId && u.role !== "superadmin") {
         list.push(u);
       }
     }
@@ -1177,7 +1177,7 @@ export class DatabaseStore implements IDatabaseAdapter {
     if (!companyId) throw new Error("DB_CONTRACT_ERROR: missing companyId in getUsersByIdsAndCompany");
     const ids = new Set(userIds);
     return Array.from(ids, (id) => this.users.get(id))
-      .filter((user): user is UserRecord => Boolean(user && user.companyId === companyId && user.isDeleted !== true))
+      .filter((user): user is UserRecord => Boolean(user && user.companyId === companyId))
       .map((user) => ({ ...user }));
   }
 
@@ -1383,7 +1383,6 @@ export class DatabaseStore implements IDatabaseAdapter {
         (u.role === "owner" || u.role === "admin") &&
         u.isActive &&
         u.isBanned !== true &&
-        u.isDeleted !== true &&
         u.id !== excludeUserId
       ) {
         count++;
