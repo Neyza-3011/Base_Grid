@@ -21,6 +21,7 @@ describe("App Express Error Handler Integration", () => {
     authRouter.get("/test-trigger-500", (_req, _res, next) => {
       const err: any = new Error("SUPER_SECRET_DATABASE_PASSWORD_LEAK");
       err.status = 500;
+      err.name = "SENSITIVE_ERROR_NAME_WITH_SECRET";
       next(err);
     });
 
@@ -37,6 +38,9 @@ describe("App Express Error Handler Integration", () => {
     );
     expect(consoleSpy).not.toHaveBeenCalledWith(
       expect.stringContaining("SUPER_SECRET_DATABASE_PASSWORD_LEAK")
+    );
+    expect(consoleSpy).not.toHaveBeenCalledWith(
+      expect.stringContaining("SENSITIVE_ERROR_NAME_WITH_SECRET")
     );
     
     consoleSpy.mockRestore();

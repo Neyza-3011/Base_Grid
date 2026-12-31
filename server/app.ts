@@ -127,7 +127,7 @@ export function createApp(): Express {
     // Log the error safely (never log err.message or stack trace for 5xx to prevent leakage of credentials/SQL)
     if (status >= 500) {
       const errorId = crypto.randomUUID();
-      console.error(`[ServerError] ${err?.name || "Error"}: Internal Server Error (ID: ${errorId})`);
+      console.error(`[ServerError] Error: Internal Server Error (ID: ${errorId})`);
     } else {
       // Client error messages may contain attacker-controlled values or control characters.
       // Keep logs structured and bounded; the safe response message is still returned below.
