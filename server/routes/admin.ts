@@ -332,6 +332,101 @@ for (const isActive of [true, false]) {
 
 
 /**
+ * POST /api/v1/admin/tenants/:companyId/users/:userId/ban|unban
+ * Persistent account restrictions are enforced by every auth path and increment authVersion.
+ */
+adminRouter.post("/tenants/:companyId/users/:userId/ban", asyncHandler(async (req: any, res: any): Promise<void> => {
+  const { companyId, userId } = req.params;
+  if (typeof companyId !== "string" || !companyId.trim() || typeof userId !== "string" || !userId.trim()) {
+    throw new ValidationError("Identificativi azienda/utente non validi.");
+  }
+  const reason = req.body?.reason;
+  if (typeof reason !== "string" || reason.trim().length < 3 || reason.trim().length > 500) {
+    throw new ValidationError("Inserisci una motivazione del ban da 3 a 500 caratteri.");
+  }
+  const target = await db.getUserByIdAndCompany(userId, companyId);
+  if (!target || target.isDeleted === true) throw new NotFoundError("Utente non trovato in questa azienda.");
+  if (target.platformRole === "ceo" || target.role === "superadmin" || userId === req.user.id) {
+    throw new ForbiddenError("Non puoi bannare l'account CEO/piattaforma o il tuo stesso account.");
+  }
+  const updated = await db.setUserBannedWithAudit(userId, companyId, true, reason.trim(), {
+    actorUserId: req.user.id,
+    action: "user.banned",
+    targetType: "user",
+    targetId: userId,
+    metadata: { companyId },
+  });
+  if (!updated) throw new NotFoundError("Utente non trovato in questa azienda.");
+  // The persisted ban and authVersion change are authoritative. Refresh also checks
+  // both fields, so a temporary token-store failure cannot restore access.
+  try { if (tokenStore.isAvailable()) await tokenStore.revokeAllUserTokens(userId); } catch { /* fail closed via DB auth state */ }
+  res.status(200).json({ user: {
+    id: updated.id, email: updated.email, full_name: updated.fullName, role: updated.role,
+    is_active: updated.isActive, is_banned: updated.isBanned === true, ban_reason: updated.banReason ?? null,
+  } });
+}));
+
+adminRouter.post("/tenants/:companyId/users/:userId/unban", asyncHandler(async (req: any, res: any): Promise<void> => {
+  const { companyId, userId } = req.params;
+  if (typeof companyId !== "string" || !companyId.trim() || typeof userId !== "string" || !userId.trim()) {
+    throw new ValidationError("Identificativi azienda/utente non validi.");
+  }
+  const target = await db.getUserByIdAndCompany(userId, companyId);
+  if (!target || target.isDeleted === true) throw new NotFoundError("Utente non trovato in questa azienda.");
+  if (target.platformRole === "ceo" || target.role === "superadmin" || userId === req.user.id) {
+    throw new ForbiddenError("Questa operazione non è consentita per l'account CEO/piattaforma o per il tuo stesso account.");
+  }
+  const updated = await db.setUserBannedWithAudit(userId, companyId, false, null, {
+    actorUserId: req.user.id,
+    action: "user.unbanned",
+    targetType: "user",
+    targetId: userId,
+    metadata: { companyId },
+  });
+  if (!updated) throw new NotFoundError("Utente non trovato in questa azienda.");
+  try { if (tokenStore.isAvailable()) await tokenStore.revokeAllUserTokens(userId); } catch { /* authVersion invalidates prior sessions */ }
+  res.status(200).json({ user: {
+    id: updated.id, email: updated.email, full_name: updated.fullName, role: updated.role,
+    is_active: updated.isActive, is_banned: updated.isBanned === true, ban_reason: updated.banReason ?? null,
+  } });
+}));
+
+/**
+ * DELETE /api/v1/admin/tenants/:companyId/users/:userId
+ * Erases login identity and credentials while retaining operational/audit references as a tombstone.
+ * The exact email must be re-entered; the original address becomes available for registration.
+ */
+adminRouter.delete("/tenants/:companyId/users/:userId", asyncHandler(async (req: any, res: any): Promise<void> => {
+  const { companyId, userId } = req.params;
+  if (typeof companyId !== "string" || !companyId.trim() || typeof userId !== "string" || !userId.trim()) {
+    throw new ValidationError("Identificativi azienda/utente non validi.");
+  }
+  const target = await db.getUserByIdAndCompany(userId, companyId);
+  if (!target || target.isDeleted === true) throw new NotFoundError("Utente non trovato in questa azienda.");
+  if (target.platformRole === "ceo" || target.role === "superadmin" || userId === req.user.id) {
+    throw new ForbiddenError("Non puoi eliminare l'account CEO/piattaforma o il tuo stesso account.");
+  }
+  const confirmationEmail = req.body?.confirmation_email;
+  if (typeof confirmationEmail !== "string" || confirmationEmail.trim().toLowerCase() !== target.email.trim().toLowerCase()) {
+    throw new ValidationError("Per confermare, inserisci l'indirizzo email esatto dell'utente.");
+  }
+  const erased = await db.eraseUserIdentityWithAudit(userId, companyId, {
+    actorUserId: req.user.id,
+    action: "user.identity.erased",
+    targetType: "user",
+    targetId: userId,
+    metadata: { companyId },
+  });
+  if (!erased) throw new NotFoundError("Utente non trovato in questa azienda.");
+  try { if (tokenStore.isAvailable()) await tokenStore.revokeAllUserTokens(userId); } catch { /* isDeleted/authVersion blocks all sessions */ }
+  res.status(200).json({
+    erased: true,
+    account_email_reusable: true,
+    operational_records_retained: true,
+  });
+}));
+
+/**
  * POST /api/v1/admin/tenants/:companyId/suspend|reactivate
  * Company suspension is reversible, invalidates all tenant auth versions and records an audit event atomically.
  */
@@ -529,6 +624,9 @@ adminRouter.get("/tenants/:companyId", asyncHandler(async (req: any, res: any): 
     full_name: member.fullName,
     role: member.role,
     is_active: member.isActive,
+    is_banned: member.isBanned === true,
+    ban_reason: member.banReason ?? null,
+    is_deleted: member.isDeleted === true,
     email_confirmed: member.emailConfirmed,
     phone_number: member.phoneNumber || null,
     created_at: member.createdAt,
