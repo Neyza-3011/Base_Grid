@@ -274,6 +274,9 @@ for (const isActive of [true, false]) {
     if (target.platformRole === "ceo" || target.role === "superadmin") {
       throw new ForbiddenError("L'account CEO/piattaforma non può essere disattivato da questa operazione.");
     }
+    if (isActive && target.isBanned) {
+      throw new ConflictError("Account bannato: annulla il ban prima di riattivare l'account.");
+    }
     if (!isActive && !target.isActive) {
       const member = await teamService.changeMemberStatus(
         companyId,
@@ -381,6 +384,117 @@ for (const isActive of [false, true]) {
     });
   }));
 }
+
+/**
+ * POST /api/v1/admin/tenants/:companyId/users/:userId/ban|unban
+ * Platform-level ban persists independently from ordinary account deactivation.
+ */
+for (const isBanned of [true, false]) {
+  const action = isBanned ? "ban" : "unban";
+  adminRouter.post(`/tenants/:companyId/users/:userId/${action}`, asyncHandler(async (req: any, res: any): Promise<void> => {
+    const { companyId, userId } = req.params;
+    if (typeof companyId !== "string" || !companyId.trim() || typeof userId !== "string" || !userId.trim()) {
+      throw new ValidationError("Identificativi azienda/utente non validi.");
+    }
+    let reason: string | null = null;
+    if (isBanned) {
+      if (!req.body || typeof req.body !== "object" || Array.isArray(req.body) ||
+          Object.keys(req.body).some((key) => key !== "reason") ||
+          typeof req.body.reason !== "string") {
+        throw new ValidationError("Per bannare un account è obbligatorio indicare un motivo.");
+      }
+      reason = req.body.reason.trim();
+      if (reason.length < 3 || reason.length > 500) {
+        throw new ValidationError("Il motivo del ban deve contenere da 3 a 500 caratteri.");
+      }
+    }
+
+    const target = await db.getUserByIdAndCompany(userId, companyId);
+    if (!target) throw new NotFoundError("Utente non trovato in questa azienda.");
+    if (target.platformRole === "ceo" || target.role === "superadmin" || userId === req.user.id) {
+      throw new ForbiddenError("L'account CEO/piattaforma o la sessione amministrativa corrente non può essere bannato o sbloccato.");
+    }
+    if (isBanned && target.isActive && ADMIN_OWNER_ROLES.includes(target.role)) {
+      const adminCount = await db.countAdminOwnersByCompany(companyId, userId);
+      if (adminCount === 0) {
+        throw new ForbiddenError("Impossibile bannare l'ultimo amministratore attivo dell'azienda.");
+      }
+    }
+    if (!tokenStore.isAvailable()) {
+      res.status(503).json({ detail: "Servizio sessioni non disponibile: operazione annullata." });
+      return;
+    }
+    try {
+      await tokenStore.revokeAllUserTokens(userId);
+    } catch {
+      res.status(503).json({ detail: "Impossibile revocare tutte le sessioni: operazione annullata." });
+      return;
+    }
+
+    const member = await db.setUserBanWithAudit(userId, companyId, isBanned, reason, req.user.id);
+    if (!member) throw new NotFoundError("Utente non trovato in questa azienda.");
+    res.status(200).json({
+      user: {
+        id: member.id,
+        email: member.email,
+        full_name: member.fullName,
+        role: member.role,
+        phone_number: member.phoneNumber,
+        is_active: member.isActive,
+        is_banned: Boolean(member.isBanned),
+        ban_reason: member.banReason ?? null,
+        banned_at: member.bannedAt ?? null,
+        email_confirmed: member.emailConfirmed,
+        created_at: member.createdAt,
+      },
+      changed: Boolean(target.isBanned) !== isBanned,
+    });
+  }));
+}
+
+/**
+ * POST /api/v1/admin/tenants/:companyId/users/:userId/permanently-delete
+ * Permanently removes one user identity, never the company or its operational records.
+ * The email must be typed exactly; referenced historical records block deletion.
+ */
+adminRouter.post("/tenants/:companyId/users/:userId/permanently-delete", asyncHandler(async (req: any, res: any): Promise<void> => {
+  const { companyId, userId } = req.params;
+  if (typeof companyId !== "string" || !companyId.trim() || typeof userId !== "string" || !userId.trim()) {
+    throw new ValidationError("Identificativi azienda/utente non validi.");
+  }
+  if (!req.body || typeof req.body !== "object" || Array.isArray(req.body) ||
+      Object.keys(req.body).length !== 1 || typeof req.body.confirm_email !== "string") {
+    throw new ValidationError("Per eliminare definitivamente l'account devi confermare l'email.");
+  }
+
+  const target = await db.getUserByIdAndCompany(userId, companyId);
+  if (!target) throw new NotFoundError("Utente non trovato in questa azienda.");
+  if (target.platformRole === "ceo" || target.role === "superadmin" || userId === req.user.id) {
+    throw new ForbiddenError("L'account CEO/piattaforma o la sessione amministrativa corrente non può essere eliminato.");
+  }
+  if (req.body.confirm_email.trim().toLowerCase() !== target.email.trim().toLowerCase()) {
+    throw new ValidationError("L'email di conferma non corrisponde all'account selezionato.");
+  }
+  if (!tokenStore.isAvailable()) {
+    res.status(503).json({ detail: "Servizio sessioni non disponibile: eliminazione annullata." });
+    return;
+  }
+  try {
+    await tokenStore.revokeAllUserTokens(userId);
+  } catch {
+    res.status(503).json({ detail: "Impossibile revocare tutte le sessioni: eliminazione annullata." });
+    return;
+  }
+
+  const result = await db.deleteUserAccountWithAudit(userId, companyId, req.user.id);
+  if (result === "not_found") throw new NotFoundError("Utente non trovato in questa azienda.");
+  if (result === "protected") throw new ForbiddenError("Questo account non può essere eliminato.");
+  if (result === "last_admin") throw new ConflictError("Impossibile eliminare l'ultimo amministratore attivo dell'azienda.");
+  if (result === "referenced") {
+    throw new ConflictError("L'account è collegato a record operativi o storici che devono essere conservati. Rimuovi prima le dipendenze o trasferisci la proprietà; nessun record è stato eliminato.");
+  }
+  res.status(200).json({ deleted: true, user_id: userId, email_released: true });
+}));
 
 /**
  * POST /api/v1/admin/tenants/:companyId/schedule-deletion
@@ -531,6 +645,9 @@ adminRouter.get("/tenants/:companyId", asyncHandler(async (req: any, res: any): 
     is_active: member.isActive,
     email_confirmed: member.emailConfirmed,
     phone_number: member.phoneNumber || null,
+    is_banned: Boolean(member.isBanned),
+    ban_reason: member.banReason ?? null,
+    banned_at: member.bannedAt ?? null,
     created_at: member.createdAt,
     updated_at: member.updatedAt,
   }));
