@@ -72,5 +72,4 @@ describe("printPdfFrame", () => {
     expect(focus).toHaveBeenCalledOnce();
     expect(print).toHaveBeenCalledOnce();
   });
-
 });
