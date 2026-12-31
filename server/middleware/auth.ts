@@ -42,7 +42,7 @@ export const authenticate = asyncHandler(async (req: Request, res: Response, nex
   }
 
 
-  if (!user.isActive || user.isBanned === true || user.isDeleted === true) {
+  if (!user.isActive || user.isBanned === true) {
     res.status(401).json({ detail: "Account non disponibile." });
     return;
   }
@@ -155,7 +155,7 @@ export const optionalAuthenticate = asyncHandler(async (req: Request, res: Respo
   if (payload && payload.sub) {
     const user = await db.findUserById(payload.sub);
 
-    if (user && user.isActive && user.isBanned !== true && user.isDeleted !== true && (!config.EMAIL_VERIFICATION_ENABLED || user.emailConfirmed)) {
+    if (user && user.isActive && user.isBanned !== true && (!config.EMAIL_VERIFICATION_ENABLED || user.emailConfirmed)) {
       const tokenAuthVersion = payload.authVersion ?? 0;
       if (tokenAuthVersion === user.authVersion) {
         const company = await db.findCompanyById(user.companyId);
