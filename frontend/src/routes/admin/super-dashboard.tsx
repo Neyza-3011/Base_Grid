@@ -75,6 +75,9 @@ type TenantDetails = {
     full_name: string;
     role: string;
     is_active: boolean;
+    is_banned?: boolean;
+    ban_reason?: string | null;
+    banned_at?: string | null;
     email_confirmed: boolean;
     phone_number?: string | null;
     created_at?: string;
@@ -539,6 +542,127 @@ export function SuperDashboard() {
       toast.error(
         error instanceof Error ? error.message : `Errore durante l'operazione: ${actionLabel}.`,
       );
+    } finally {
+      setUserActionId(null);
+    }
+  };
+
+  const changeTenantUserBan = async (
+    member: TenantDetails["users"][number],
+    isBanned: boolean,
+  ) => {
+    if (!selectedTenant || userActionId) return;
+    let reason: string | null = null;
+    if (isBanned) {
+      const enteredReason = window.prompt("Motivo del ban (3–500 caratteri):");
+      if (enteredReason === null) return;
+      reason = enteredReason.trim();
+      if (reason.length < 3 || reason.length > 500) {
+        toast.error("Il motivo del ban deve contenere da 3 a 500 caratteri.");
+        return;
+      }
+    }
+
+    const confirmed = await requestConfirmation({
+      title: isBanned ? "Bannare definitivamente l'accesso" : "Annullare il ban",
+      description: isBanned
+        ? `L'account ${member.email} verrà bloccato anche dopo un nuovo login. Le sessioni saranno revocate. Il ban è distinto dalla semplice disattivazione.`
+        : `Annullare il ban di ${member.email}? L'account resterà disattivato e dovrà essere riattivato separatamente.`,
+      confirmLabel: isBanned ? "Banna account" : "Annulla ban",
+      tone: isBanned ? "danger" : "normal",
+    });
+    if (!confirmed) return;
+
+    setUserActionId(member.id);
+    try {
+      const response = await fetch(
+        `/api/v1/admin/tenants/${encodeURIComponent(selectedTenant.company.id)}/users/${encodeURIComponent(member.id)}/${isBanned ? "ban" : "unban"}`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: appendCsrfHeaders({
+            Accept: "application/json",
+            ...(isBanned ? { "Content-Type": "application/json" } : {}),
+          }),
+          ...(isBanned ? { body: JSON.stringify({ reason }) } : {}),
+        },
+      );
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.user || typeof payload.user.is_banned !== "boolean") {
+        throw new Error(payload?.detail || "Impossibile modificare il ban dell'account.");
+      }
+      setSelectedTenant((current) =>
+        current
+          ? {
+              ...current,
+              users: current.users.map((item) =>
+                item.id === member.id
+                  ? {
+                      ...item,
+                      is_banned: payload.user.is_banned,
+                      ban_reason: payload.user.ban_reason ?? null,
+                      banned_at: payload.user.banned_at ?? null,
+                      is_active: payload.user.is_active,
+                    }
+                  : item,
+              ),
+              active_user_count: current.users.filter((item) =>
+                item.id === member.id ? payload.user.is_active : item.is_active,
+              ).length,
+            }
+          : current,
+      );
+      toast.success(isBanned ? "Account bannato e sessioni revocate." : "Ban annullato; l'account resta disattivato.");
+      void loadAuditEvents();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante la modifica del ban.");
+    } finally {
+      setUserActionId(null);
+    }
+  };
+
+  const permanentlyDeleteTenantUser = async (member: TenantDetails["users"][number]) => {
+    if (!selectedTenant || userActionId) return;
+    const company = selectedTenant.company;
+    const confirmed = await requestConfirmation({
+      title: "Eliminare definitivamente l'account",
+      description: `L'identità ${member.email} verrà eliminata senza cancellare l'azienda. L'email potrà essere registrata di nuovo. L'operazione viene rifiutata se l'account è l'ultimo amministratore o se esistono riferimenti storici non eliminabili; i dati operativi non vengono cancellati automaticamente.`,
+      confirmLabel: "Continua",
+      tone: "danger",
+    });
+    if (!confirmed) return;
+
+    const typedEmail = window.prompt(`Per confermare, digita esattamente l'email: ${member.email}`);
+    if (typedEmail === null) return;
+    if (typedEmail.trim().toLowerCase() !== member.email.trim().toLowerCase()) {
+      toast.error("Email di conferma non corrispondente. Nessuna modifica eseguita.");
+      return;
+    }
+
+    setUserActionId(member.id);
+    try {
+      const response = await fetch(
+        `/api/v1/admin/tenants/${encodeURIComponent(company.id)}/users/${encodeURIComponent(member.id)}/permanently-delete`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: appendCsrfHeaders({
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          }),
+          body: JSON.stringify({ confirm_email: typedEmail }),
+        },
+      );
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || payload?.deleted !== true) {
+        throw new Error(payload?.detail || "Impossibile eliminare definitivamente l'account.");
+      }
+      toast.success("Account eliminato. L'email è nuovamente disponibile per una registrazione.");
+      await loadAdminData();
+      await loadAuditEvents();
+      await inspectTenant(company.id);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante l'eliminazione dell'account.");
     } finally {
       setUserActionId(null);
     }
@@ -1388,7 +1512,14 @@ export function SuperDashboard() {
                                 <div className="text-white/50">{member.email}</div>
                               </td>
                               <td className="p-3 text-white/70">{member.role}</td>
-                              <td className="p-3">{member.is_active ? "Attivo" : "Disattivato"}</td>
+                              <td className="p-3">
+                                <div>{member.is_banned ? "Bannato" : member.is_active ? "Attivo" : "Disattivato"}</div>
+                                {member.is_banned && member.ban_reason ? (
+                                  <div className="mt-1 max-w-56 break-words text-[10px] text-red-200/70">
+                                    Motivo: {member.ban_reason}
+                                  </div>
+                                ) : null}
+                              </td>
                               <td className="p-3">{member.email_confirmed ? "Sì" : "No"}</td>
                               <td className="p-3">
                                 {member.role === "superadmin" ? (
@@ -1436,7 +1567,7 @@ export function SuperDashboard() {
                                       onClick={() =>
                                         void changeTenantUserStatus(member, !member.is_active)
                                       }
-                                      disabled={userActionId !== null}
+                                      disabled={userActionId !== null || Boolean(member.is_banned)}
                                       className={
                                         member.is_active
                                           ? "rounded-md border border-red-400/20 px-2 py-1.5 text-[10px] font-semibold text-red-200 hover:bg-red-400/10 disabled:opacity-40"
@@ -1445,9 +1576,31 @@ export function SuperDashboard() {
                                     >
                                       {userActionId === member.id
                                         ? "Operazione in corso..."
-                                        : member.is_active
-                                          ? "Disattiva account"
-                                          : "Riattiva account"}
+                                        : member.is_banned
+                                          ? "Ban attivo"
+                                          : member.is_active
+                                            ? "Disattiva account"
+                                            : "Riattiva account"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void changeTenantUserBan(member, !member.is_banned)}
+                                      disabled={userActionId !== null}
+                                      className={
+                                        member.is_banned
+                                          ? "rounded-md border border-emerald-400/20 px-2 py-1.5 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-400/10 disabled:opacity-40"
+                                          : "rounded-md border border-amber-400/20 px-2 py-1.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-400/10 disabled:opacity-40"
+                                      }
+                                    >
+                                      {member.is_banned ? "Annulla ban" : "Banna account"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void permanentlyDeleteTenantUser(member)}
+                                      disabled={userActionId !== null}
+                                      className="rounded-md border border-red-500/30 px-2 py-1.5 text-[10px] font-semibold text-red-100 hover:bg-red-500/10 disabled:opacity-40"
+                                    >
+                                      Elimina definitivamente
                                     </button>
                                   </div>
                                 )}
