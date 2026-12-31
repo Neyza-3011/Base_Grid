@@ -10,7 +10,6 @@ const SENSITIVE_PERFORMANCE_ROUTES = new Set([
 
 type PerformanceEvent = {
   url: string;
-  [key: string]: unknown;
 };
 
 /**
