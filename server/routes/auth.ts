@@ -466,6 +466,11 @@ authRouter.post("/login", [loginLimiter, loginAccountLimiter], asyncHandler(asyn
       return;
     }
 
+    if (user.isBanned) {
+      res.status(403).json({ detail: "Account bannato dalla piattaforma." });
+      return;
+    }
+
     if (!user.isActive) {
       res.status(401).json({ detail: "Account disattivato. Contatta l'amministratore." });
       return;
@@ -563,8 +568,8 @@ authRouter.post("/refresh", refreshLimiter, asyncHandler(async (req: any, res: a
 
     // Verify user exists and is active
     const user = await db.findUserById(payload.sub);
-    if (!user || !user.isActive) {
-      res.status(401).json({ detail: "Utente non trovato o account disattivato." });
+    if (!user || user.isBanned || !user.isActive) {
+      res.status(401).json({ detail: "Utente non trovato, bannato o account disattivato." });
       return;
     }
 
@@ -776,6 +781,11 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
         return;
       }
 
+      if (existingUser.isBanned) {
+        res.status(403).json({ detail: "Account bannato dalla piattaforma." });
+        return;
+      }
+
       if (!existingUser.isActive) {
         res.status(401).json({ detail: "Account disattivato." });
         return;
@@ -803,6 +813,11 @@ authRouter.post("/google", googleAuthLimiter, asyncHandler(async (req: any, res:
       res.status(404).json({
         detail: "Non esiste un account BaseGrid associato a questo account Google. Registrati prima.",
       });
+      return;
+    }
+
+    if (user.isBanned) {
+      res.status(403).json({ detail: "Account bannato dalla piattaforma." });
       return;
     }
 
