@@ -14,7 +14,7 @@ describe("team API malformed error bodies", () => {
       ok: false,
       status: 500,
       json: async () => null,
-    } as Response);
+    } as unknown as Response);
     await expect(fetchTeamMembers()).rejects.toThrow("Impossibile caricare il team.");
   });
 
@@ -23,7 +23,7 @@ describe("team API malformed error bodies", () => {
       ok: false,
       status: 400,
       json: async () => "bad request",
-    } as Response);
+    } as unknown as Response);
     await expect(fetchInviteInfo("invite-token")).rejects.toThrow("Invito non valido o scaduto.");
   });
 
@@ -32,7 +32,31 @@ describe("team API malformed error bodies", () => {
       ok: false,
       status: 403,
       json: async () => ({ detail: "Accesso negato" }),
-    } as Response);
+    } as unknown as Response);
     await expect(fetchTeamMembers()).rejects.toThrow("Accesso negato");
+  });
+
+  it("uses the endpoint fallback when parsing an error response rejects", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 502,
+      json: async () => {
+        throw new SyntaxError("upstream body was not JSON");
+      },
+    } as unknown as Response);
+
+    await expect(fetchTeamMembers()).rejects.toThrow("Impossibile caricare il team.");
+  });
+
+  it("uses a safe fallback when a successful response body cannot be parsed", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("unexpected upstream response");
+      },
+    } as unknown as Response);
+
+    await expect(fetchTeamMembers()).rejects.toThrow("Risposta non valida dal server del team.");
   });
 });
