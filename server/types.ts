@@ -46,8 +46,6 @@ export interface UserRecord {
   /** Persisted platform ban; checked by every authentication path. */
   isBanned?: boolean;
   banReason?: string | null;
-  /** Identity was erased; the row remains only as an operational/audit tombstone. */
-  isDeleted?: boolean;
   provider: "local" | "google";
   emailConfirmed: boolean;
   phoneNumber?: string;
