@@ -2294,4 +2294,15 @@ describe("Interventions Backend Module (P1.4)", () => {
     expect(response.data.detail).toMatch(/valori singoli/i);
   });
 
+
+  it("rejects an unsafe integer list limit before querying interventions", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const response = await apiRequest("/api/v1/interventions?limit=9007199254740992", {
+      cookies: auth.cookies,
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.data.detail).toMatch(/limit non valido/i);
+  });
+
 });
