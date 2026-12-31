@@ -76,6 +76,8 @@ function VerifyEmailPage() {
       } else {
         toast.error(res.error || "Impossibile inviare l'email di verifica.");
       }
+    } catch {
+      toast.error("Errore di rete durante il nuovo invio dell'email di verifica.");
     } finally {
       setResending(false);
     }
