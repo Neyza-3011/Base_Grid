@@ -986,4 +986,15 @@ describe("Customers & Locations Server-Side RBAC, Archive/Reactivate & Tenant Is
     expect(response.data.detail).toMatch(/255 caratteri/i);
   });
 
+
+  it("rejects an unsafe integer list limit before querying customers", async () => {
+    const auth = await createTestUserAndLogin(companyA, "admin");
+    const response = await apiRequest("/api/v1/customers?limit=9007199254740992", {
+      cookies: auth.cookies,
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.data.detail).toMatch(/limit non valido/i);
+  });
+
 });
