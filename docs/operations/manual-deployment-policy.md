@@ -8,6 +8,7 @@ BaseGrid intentionally keeps automatic deployments disabled while the commercial
 - `frontend/vercel.json` sets `git.deploymentEnabled: false`, disabling automatic Git deployments for all branches.
 - `render.yaml` sets `autoDeploy: false`.
 - The live Render service `Base_Grid` has been read back with `autoDeploy: no` and `autoDeployTrigger: off`.
+- The same live service currently reports `pullRequestPreviewsEnabled: yes`. This is separate from production auto-deploy and means PR preview deployments can still be created automatically. The Render connector available here cannot edit this service setting, so it remains an outstanding dashboard action: open the service's **Previews** tab and change **Pull Request Previews** from Automatic to Manual. In Manual mode, previews should be created only on explicit request (for example with the documented `[render preview]` title marker).
 
 The Vercel project dashboard should also be checked under Project Settings → Git to confirm the UI toggle agrees with the repository configuration. The Vercel project API response available to the operator does not expose that Git toggle, so this document does not claim that the dashboard value was independently read back.
 
