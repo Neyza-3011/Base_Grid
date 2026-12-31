@@ -27,4 +27,20 @@ describe("transactional email HTML safety", () => {
     expect(email?.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(email?.html).not.toContain(hostileName);
   });
+  
+  it("URL-encodes verification and reset tokens before placing them in query strings", async () => {
+    const service = new DevEmailService();
+    const token = "token&next=https://attacker.example/path?x=1";
+
+    await service.sendVerificationEmail("user@example.com", token);
+    const verificationEmail = service.getLastEmail();
+    expect(verificationEmail?.html).toContain("token=token%26next%3Dhttps%3A%2F%2Fattacker.example%2Fpath%3Fx%3D1");
+    expect(verificationEmail?.html).not.toContain("token=token&next=");
+
+    await service.sendPasswordResetEmail("user@example.com", token);
+    const resetEmail = service.getLastEmail();
+    expect(resetEmail?.html).toContain("token=token%26next%3Dhttps%3A%2F%2Fattacker.example%2Fpath%3Fx%3D1");
+    expect(resetEmail?.html).not.toContain("token=token&next=");
+  });
+
 });

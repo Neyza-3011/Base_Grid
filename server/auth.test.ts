@@ -1924,7 +1924,7 @@ describe("Production-Grade Server-Authoritative Auth Suite (server/*)", async ()
       const sent = emailSvc.sentEmails[emailSvc.sentEmails.length - 1];
       expect(sent.html).toContain("&lt;img src=x onerror=alert(&quot;xss&quot;)&gt;");
       expect(sent.html).not.toContain(maliciousName); // Raw HTML must NOT be in template
-      expect(sent.html).toContain("token123&amp;param=evil&lt;script&gt;");
+      expect(sent.html).toContain("token123%26param%3Devil%3Cscript%3E");
       expect(sent.text).toContain(maliciousName); // Plain text keeps raw string
     });
 

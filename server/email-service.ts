@@ -58,7 +58,7 @@ export class DevEmailService implements IEmailService {
 
   public async sendVerificationEmail(to: string, token: string, fullName?: string): Promise<{ success: boolean; error?: string }> {
     const frontendUrl = config.FRONTEND_URL || "http://localhost:5173";
-    const verificationUrl = `${frontendUrl}/verify-email?token=${token}`;
+    const verificationUrl = `${frontendUrl}/verify-email?token=${encodeURIComponent(token)}`;
     const rawName = fullName ? fullName.trim() : "Gentile Utente";
     const safeName = escapeHtml(rawName);
     const safeVerificationUrl = escapeHtml(verificationUrl);
@@ -105,7 +105,7 @@ export class DevEmailService implements IEmailService {
 
   public async sendPasswordResetEmail(to: string, token: string, fullName?: string): Promise<{ success: boolean; error?: string }> {
     const frontendUrl = config.FRONTEND_URL || "http://localhost:5173";
-    const resetUrl = `${frontendUrl}/reset-password?token=${token}`;
+    const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(token)}`;
     const rawName = fullName ? fullName.trim() : "Gentile Utente";
     const safeName = escapeHtml(rawName);
     const safeResetUrl = escapeHtml(resetUrl);
