@@ -243,4 +243,47 @@ describe("Distributed Rate Limiting (Redis Verification)", () => {
       expect(key).not.toContain(loginTestEmails.secondary);
     }
   });
+
+  it.skipIf(!requireRealRedis && !redisAvailable)("applies account limits across email case and whitespace variants", async () => {
+    if (!redisAvailable) return;
+
+    const app = express();
+    app.set("trust proxy", 1);
+    app.use(express.json());
+
+    const { loginLimiter, loginAccountLimiter } = await import("./rate-limiter");
+    const email = `Normalization-${uniqueRunId}@test.com`;
+    const accountKey = `ratelimit:rl:login:acct:${crypto.createHash("sha256").update(email.toLowerCase().trim()).digest("hex")}`;
+    const testIps = Array.from({ length: 11 }, (_, index) => `203.0.113.${index + 1}`);
+    loginAccountKeys.push(accountKey);
+    loginTestIps.push(...testIps);
+
+    app.post("/login-normalization", [loginLimiter, loginAccountLimiter], (_req, res) => {
+      res.send("OK");
+    });
+
+    for (let index = 0; index < 10; index++) {
+      const submittedEmail = index % 2 === 0 ? email.toUpperCase() : `  ${email}  `;
+      const response = await request(app)
+        .post("/login-normalization")
+        .set("X-Test-RateLimit", "enable")
+        .set("X-Forwarded-For", testIps[index])
+        .send({ email: submittedEmail, password: "wrong" });
+      expect(response.status).toBe(200);
+    }
+
+    const blocked = await request(app)
+      .post("/login-normalization")
+      .set("X-Test-RateLimit", "enable")
+      .set("X-Forwarded-For", testIps[10])
+      .send({ email, password: "wrong" });
+
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.detail).toContain("account");
+    const redisClient = await rateLimiter.getRedisClient();
+    expect(redisClient).not.toBeNull();
+    expect(await redisClient!.exists(accountKey)).toBe(1);
+    expect(accountKey).not.toContain(email);
+  });
+
 });
