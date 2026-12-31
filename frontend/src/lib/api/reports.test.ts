@@ -983,7 +983,9 @@ describe("fetchReports limit bounds", () => {
 });
 
 describe("reports API malformed successful JSON", () => {
+  const originalFetch = globalThis.fetch;
   afterEach(() => {
+    globalThis.fetch = originalFetch;
     vi.restoreAllMocks();
   });
 
