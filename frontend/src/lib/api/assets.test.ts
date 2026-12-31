@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchAssets } from "./assets";
+import { archiveAsset, fetchAsset, fetchAssets, reactivateAsset, updateAsset } from "./assets";
 
 describe("fetchAssets limit validation", () => {
   const originalFetch = globalThis.fetch;
@@ -279,4 +279,64 @@ describe("assets API malformed successful JSON", () => {
       message: "Risposta non valida dal server degli impianti.",
     });
   });
+});
+
+describe("asset API entity ID validation", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([undefined, null, "", "   ", "x".repeat(101)])(
+    "rejects an invalid ID before fetching an asset (%s)",
+    async (id) => {
+      globalThis.fetch = vi.fn();
+      await expect(fetchAsset(id as string)).rejects.toMatchObject({
+        name: "AssetsApiError",
+        status: 400,
+        message: "Identificativo impianto non valido.",
+      });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([undefined, null, "", "   ", "x".repeat(101)])(
+    "rejects an invalid ID before updating an asset (%s)",
+    async (id) => {
+      globalThis.fetch = vi.fn();
+      await expect(updateAsset(id as string, { name: "Quadro nuovo" })).rejects.toMatchObject({
+        name: "AssetsApiError",
+        status: 400,
+        message: "Identificativo impianto non valido.",
+      });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([undefined, null, "", "   ", "x".repeat(101)])(
+    "rejects an invalid ID before archiving an asset (%s)",
+    async (id) => {
+      globalThis.fetch = vi.fn();
+      await expect(archiveAsset(id as string)).rejects.toMatchObject({
+        name: "AssetsApiError",
+        status: 400,
+        message: "Identificativo impianto non valido.",
+      });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([undefined, null, "", "   ", "x".repeat(101)])(
+    "rejects an invalid ID before reactivating an asset (%s)",
+    async (id) => {
+      globalThis.fetch = vi.fn();
+      await expect(reactivateAsset(id as string)).rejects.toMatchObject({
+        name: "AssetsApiError",
+        status: 400,
+        message: "Identificativo impianto non valido.",
+      });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
 });
