@@ -171,7 +171,11 @@ function validateCustomerId(customerId: unknown): asserts customerId is string {
 
 async function parseResponseOrThrow<T>(res: Response): Promise<T> {
   if (res.ok) {
-    return (await res.json()) as T;
+    try {
+      return (await res.json()) as T;
+    } catch {
+      throw new CustomersApiError("Risposta non valida dal server di clienti e sedi.", 502);
+    }
   }
 
   let errorMessage = "Errore durante la richiesta.";
