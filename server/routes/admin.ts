@@ -654,7 +654,7 @@ adminRouter.get("/tenants/:companyId", asyncHandler(async (req: any, res: any): 
     },
     users: safeUsers,
     user_count: safeUsers.length,
-    active_user_count: safeUsers.filter((member) => member.is_active).length,
+    active_user_count: safeUsers.filter((member) => member.is_active && !member.is_banned).length,
     deletion_impact: deletionImpact,
     owner: safeUsers.find((member) => member.role === "owner") || null,
   });
