@@ -2521,7 +2521,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
     const now = new Date().toISOString();
     const res = await this.pool.query(
       `UPDATE invite_tokens SET consumed = true, "consumedAt" = $1
-       WHERE "tokenHash" = $2 AND consumed = false AND revoked = false`,
+       WHERE "tokenHash" = $2 AND consumed = false AND revoked = false AND "expiresAt" > NOW()`,
       [now, tokenHash],
     );
     return Boolean(res.rowCount && res.rowCount > 0);
