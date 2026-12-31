@@ -345,7 +345,7 @@ adminRouter.post("/tenants/:companyId/users/:userId/ban", asyncHandler(async (re
     throw new ValidationError("Inserisci una motivazione del ban da 3 a 500 caratteri.");
   }
   const target = await db.getUserByIdAndCompany(userId, companyId);
-  if (!target || target.isDeleted === true) throw new NotFoundError("Utente non trovato in questa azienda.");
+  if (!target) throw new NotFoundError("Utente non trovato in questa azienda.");
   if (target.platformRole === "ceo" || target.role === "superadmin" || userId === req.user.id) {
     throw new ForbiddenError("Non puoi bannare l'account CEO/piattaforma o il tuo stesso account.");
   }
@@ -372,7 +372,7 @@ adminRouter.post("/tenants/:companyId/users/:userId/unban", asyncHandler(async (
     throw new ValidationError("Identificativi azienda/utente non validi.");
   }
   const target = await db.getUserByIdAndCompany(userId, companyId);
-  if (!target || target.isDeleted === true) throw new NotFoundError("Utente non trovato in questa azienda.");
+  if (!target) throw new NotFoundError("Utente non trovato in questa azienda.");
   if (target.platformRole === "ceo" || target.role === "superadmin" || userId === req.user.id) {
     throw new ForbiddenError("Questa operazione non è consentita per l'account CEO/piattaforma o per il tuo stesso account.");
   }
@@ -402,7 +402,7 @@ adminRouter.delete("/tenants/:companyId/users/:userId", asyncHandler(async (req:
     throw new ValidationError("Identificativi azienda/utente non validi.");
   }
   const target = await db.getUserByIdAndCompany(userId, companyId);
-  if (!target || target.isDeleted === true) throw new NotFoundError("Utente non trovato in questa azienda.");
+  if (!target) throw new NotFoundError("Utente non trovato in questa azienda.");
   if (target.platformRole === "ceo" || target.role === "superadmin" || userId === req.user.id) {
     throw new ForbiddenError("Non puoi eliminare l'account CEO/piattaforma o il tuo stesso account.");
   }
@@ -637,7 +637,6 @@ adminRouter.get("/tenants/:companyId", asyncHandler(async (req: any, res: any): 
     is_active: member.isActive,
     is_banned: member.isBanned === true,
     ban_reason: member.banReason ?? null,
-    is_deleted: member.isDeleted === true,
     email_confirmed: member.emailConfirmed,
     phone_number: member.phoneNumber || null,
     created_at: member.createdAt,
