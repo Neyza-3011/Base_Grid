@@ -350,6 +350,12 @@ export async function verifyGoogleIdToken(
     throw new Error("Email assente nel payload Google.");
   }
 
+  // The subject is the stable Google account identifier; do not return an
+  // incomplete identity object if a malformed or mocked payload omits it.
+  if (typeof payload.sub !== "string" || payload.sub.trim().length === 0) {
+    throw new Error("Identificativo utente Google assente o non valido.");
+  }
+
   const fullName = (payload.name || payload.given_name || payload.email.split("@")[0] || "Google User").trim();
 
   return {
