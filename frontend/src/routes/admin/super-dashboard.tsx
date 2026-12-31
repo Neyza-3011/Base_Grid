@@ -640,7 +640,7 @@ export function SuperDashboard() {
     }
     const confirmed = await requestConfirmation({
       title: "Eliminare definitivamente l'account",
-      description: `L'identità e le credenziali di "${member.email}" saranno rimosse e l'email sarà riutilizzabile per una nuova registrazione. I documenti operativi e lo storico amministrativo saranno conservati con un riferimento anonimo per mantenere l'integrità dei dati.`,
+      description: `L'account e le credenziali di "${member.email}" saranno eliminati definitivamente e l'email sarà riutilizzabile. I documenti operativi e lo storico di audit saranno conservati; l'operazione viene rifiutata se l'utente è autore o ultimo modificatore di interventi storici che devono restare integri.`,
       confirmLabel: "Elimina account",
       tone: "danger",
     });
@@ -661,7 +661,7 @@ export function SuperDashboard() {
         },
       );
       const payload = await response.json().catch(() => null);
-      if (!response.ok || payload?.erased !== true || payload?.account_email_reusable !== true) {
+      if (!response.ok || payload?.deleted !== true || payload?.account_email_reusable !== true) {
         throw new Error(payload?.detail || "Impossibile eliminare l'account.");
       }
       setSelectedTenant((current) =>
@@ -683,7 +683,7 @@ export function SuperDashboard() {
         return next;
       });
       toast.success(
-        "Account eliminato; email riutilizzabile. I riferimenti operativi e di audit sono conservati in forma anonimizzata.",
+        "Account eliminato definitivamente; email riutilizzabile. I dati operativi compatibili e lo storico di audit sono stati conservati.",
       );
       void loadAuditEvents();
     } catch (error) {
