@@ -66,6 +66,13 @@ describePostgres("PostgreSQL public-role privilege hardening", () => {
     });
   });
 
+  it("applies the privilege hardening migration after the tenant-index migration", async () => {
+    const result = await testPool!.query(
+      "SELECT version FROM schema_migrations WHERE version IN ('021', '022') ORDER BY version",
+    );
+    expect(result.rows.map((row) => row.version)).toEqual(["021", "022"]);
+  });
+
   it("keeps broad table and sequence privileges revoked for new objects", async () => {
     await testPool!.query("CREATE TABLE privilege_probe (id INTEGER)");
     await testPool!.query("CREATE SEQUENCE privilege_probe_seq");
