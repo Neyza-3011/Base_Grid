@@ -84,3 +84,16 @@ Preparare e sottoporre a revisione un'informativa basata sui flussi effettivi. A
 - Regolamento (UE) 2016/679, in particolare artt. 5, 12, 13, 25 e 28: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
 
 Questa checklist è un gate tecnico-operativo, non consulenza legale. La decisione finale dipende dal modello commerciale reale, dai trattamenti effettivi e dalla revisione del professionista incaricato.
+
+## Google Identity Services — produzione
+
+L'errore Google `400: origin_mismatch` è un rifiuto della configurazione OAuth lato Google, non un errore risolvibile soltanto modificando il componente React.
+
+- In Google Cloud Console, aprire **APIs & Services → Credentials → OAuth 2.0 Client ID** usato da `VITE_GOOGLE_CLIENT_ID`.
+- In **Authorized JavaScript origins**, registrare gli origin esatti usati dagli utenti: `https://basegrid.it` e `https://www.basegrid.it`. Gli origin non devono contenere path, query o slash finale.
+- Usare lo stesso OAuth Client ID nel frontend (`VITE_GOOGLE_CLIENT_ID`) e nel backend Render (`GOOGLE_CLIENT_ID`); abilitare `GOOGLE_AUTH_ENABLED=true` solo quando entrambi sono coerenti.
+- Salvare la configurazione Google, attendere la propagazione e testare login e signup su entrambi i domini. Non aggiungere origini preview o localhost alle credenziali production se non strettamente necessario.
+- Verificare che il backend convalidi audience/issuer del token Google e che il browser riceva sessione via cookie; non considerare il solo rendering del pulsante come prova di login funzionante.
+
+Non inserire client secrets o token nel repository. La modifica di Google Cloud Console è una configurazione esterna manuale e deve essere verificata separatamente.
+
