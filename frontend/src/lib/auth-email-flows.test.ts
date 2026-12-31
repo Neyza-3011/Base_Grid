@@ -116,5 +116,4 @@ describe("authentication email-flow API clients", () => {
       error: "Impossibile inviare l'email di verifica.",
     });
   });
-
 });
