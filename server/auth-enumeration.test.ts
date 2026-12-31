@@ -33,6 +33,26 @@ async function createKnownAccount(emailConfirmed = true) {
 }
 
 describe("Password reset account enumeration protection", () => {
+  it("keeps the generic response when the account lookup fails", async () => {
+    const user = await createKnownAccount();
+    vi.spyOn(db, "findUserByEmail").mockRejectedValue(
+      new Error("database password=must-not-leak"),
+    );
+
+    const knownAccount = await request(app)
+      .post("/api/v1/auth/forgot-password")
+      .send({ email: user.email });
+    const unknownAccount = await request(app)
+      .post("/api/v1/auth/forgot-password")
+      .send({ email: "not-registered@example.com" });
+
+    expect(knownAccount.status).toBe(200);
+    expect(unknownAccount.status).toBe(200);
+    expect(knownAccount.body).toEqual(unknownAccount.body);
+    expect(JSON.stringify(knownAccount.body)).not.toMatch(/must-not-leak|database password|stack/i);
+  });
+
+
   it("returns the same response when the email provider reports failure", async () => {
     const user = await createKnownAccount();
     vi.spyOn(emailService, "sendPasswordResetEmail").mockResolvedValue({
