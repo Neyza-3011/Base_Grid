@@ -1,0 +1,123 @@
+name: Deploy Render after successful main CI
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy and verify exact main commit
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RENDER_BASE_URL: ${{ vars.RENDER_BASE_URL }}
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Validate configuration and reject stale CI runs
+        id: guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${RENDER_DEPLOY_HOOK_URL}" ]]; then
+            echo "::error::Set the repository Actions secret RENDER_DEPLOY_HOOK_URL before enabling production deploys."
+            exit 1
+          fi
+          if [[ ! "${RENDER_BASE_URL}" =~ ^https:// ]]; then
+            echo "::error::Set the repository Actions variable RENDER_BASE_URL to the public HTTPS Render backend URL."
+            exit 1
+          fi
+          current_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
+          if [[ "${current_sha}" != "${EXPECTED_SHA}" ]]; then
+            echo "::notice::Skipping stale CI run ${EXPECTED_SHA}; main is now ${current_sha}."
+            echo "skip=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          response_file="$(mktemp)"
+          trap 'rm -f "${response_file}"' EXIT
+          http_code="$(curl --silent --show-error --location --max-time 10 \
+            --output "${response_file}" --write-out '%{http_code}' "${RENDER_BASE_URL%/}/health" 2>/dev/null || true)"
+          if [[ "${http_code}" == "200" ]] && jq --exit-status --arg sha "${EXPECTED_SHA}" '.status == "healthy" and .commit == $sha' "${response_file}" >/dev/null 2>&1; then
+            echo "::notice::Commit ${EXPECTED_SHA} is already live; duplicate deploy skipped."
+            echo "already_live=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "already_live=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Trigger Render deploy for the CI-verified commit
+        if: steps.guard.outputs.skip != 'true' && steps.guard.outputs.already_live != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          separator='?'
+          if [[ "${RENDER_DEPLOY_HOOK_URL}" == *'?'* ]]; then
+            separator='&'
+          fi
+          response_file="$(mktemp)"
+          trap 'rm -f "${response_file}"' EXIT
+          http_code="$(curl --silent --show-error --location --max-time 30 \
+            --output "${response_file}" --write-out '%{http_code}' \
+            --request POST "${RENDER_DEPLOY_HOOK_URL}${separator}ref=${EXPECTED_SHA}")"
+          if [[ "${http_code}" != "200" && "${http_code}" != "202" ]]; then
+            echo "::error::Render deploy hook failed with HTTP ${http_code}."
+            exit 1
+          fi
+          echo "Render accepted or queued deployment for ${EXPECTED_SHA} (HTTP ${http_code})."
+
+      - name: Wait for the exact commit to become healthy
+        if: steps.guard.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          trap 'rm -f "${response_file}"' EXIT
+          for attempt in $(seq 1 90); do
+            http_code="$(curl --silent --show-error --location --max-time 10 \
+              --output "${response_file}" --write-out '%{http_code}' \
+              "${RENDER_BASE_URL%/}/health" 2>/dev/null || true)"
+            if [[ "${http_code}" == "200" ]] && jq --exit-status --arg sha "${EXPECTED_SHA}" '.status == "healthy" and .commit == $sha' "${response_file}" >/dev/null 2>&1; then
+              echo "PASS: exact commit ${EXPECTED_SHA} is live and healthy."
+              exit 0
+            fi
+            echo "Attempt ${attempt}/90: waiting for ${EXPECTED_SHA} (HTTP ${http_code:-unknown})."
+            sleep 10
+          done
+          echo "::error::The exact commit did not become healthy within 15 minutes."
+          exit 1
+
+      - name: Verify database and Redis readiness
+        if: steps.guard.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          trap 'rm -f "${response_file}"' EXIT
+          for attempt in $(seq 1 18); do
+            http_code="$(curl --silent --show-error --location --max-time 10 \
+              --output "${response_file}" --write-out '%{http_code}' \
+              "${RENDER_BASE_URL%/}/ready" 2>/dev/null || true)"
+            if [[ "${http_code}" == "200" ]] && jq --exit-status '.status == "ready"' "${response_file}" >/dev/null 2>&1; then
+              echo "PASS: PostgreSQL and Redis readiness verified."
+              exit 0
+            fi
+            echo "Attempt ${attempt}/18: readiness not yet healthy (HTTP ${http_code:-unknown})."
+            sleep 10
+          done
+          echo "::error::Render readiness failed after the deploy."
+          exit 1
