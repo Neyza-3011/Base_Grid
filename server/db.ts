@@ -684,7 +684,9 @@ export class DatabaseStore implements IDatabaseAdapter {
     for (const [id, item] of this.customers.entries()) if (item.companyId === companyId) this.customers.delete(id);
     for (const [id, item] of this.inviteTokens.entries()) if (item.companyId === companyId || userIds.has(item.invitedBy)) this.inviteTokens.delete(id);
     for (const [id, item] of this.authTokens.entries()) if (userIds.has(item.userId)) this.authTokens.delete(id);
-    for (const [id, event] of this.adminAuditEvents.entries()) if (userIds.has(event.actorUserId)) this.adminAuditEvents.delete(id);
+    for (const [id, event] of this.adminAuditEvents.entries()) {
+      if (event.actorUserId !== null && userIds.has(event.actorUserId)) this.adminAuditEvents.delete(id);
+    }
     for (const userId of userIds) this.users.delete(userId);
     this.companies.delete(companyId);
     await Promise.all([startedAudit, completedAudit]);
