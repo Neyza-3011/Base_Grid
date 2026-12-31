@@ -59,5 +59,4 @@ describe("team API malformed error bodies", () => {
 
     await expect(fetchTeamMembers()).rejects.toThrow("Risposta non valida dal server del team.");
   });
-
 });
