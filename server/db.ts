@@ -1320,6 +1320,8 @@ export class DatabaseStore implements IDatabaseAdapter {
   public async consumeInviteToken(tokenHash: string): Promise<boolean> {
     const token = this.inviteTokens.get(tokenHash);
     if (!token || token.consumed || token.revoked) return false;
+    const expiresAt = new Date(token.expiresAt).getTime();
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return false;
     token.consumed = true;
     token.consumedAt = new Date().toISOString();
     this.inviteTokens.set(tokenHash, token);
