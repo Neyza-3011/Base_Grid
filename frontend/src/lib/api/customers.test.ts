@@ -246,4 +246,18 @@ describe("customer and location runtime filter validation", () => {
     });
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
+
+  it("rejects a successful response whose customer list payload is not an array", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [] }),
+    } as Response);
+
+    await expect(fetchCustomers()).rejects.toMatchObject({
+      name: "CustomersApiError",
+      status: 502,
+    });
+  });
+
 });
