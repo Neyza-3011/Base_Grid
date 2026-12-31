@@ -118,7 +118,6 @@ describe("platform-admin user lifecycle controls", () => {
   it("permanently deletes the account, preserves audit history, and frees the email for registration", async () => {
     const { owner, technician } = await createTechnician();
     const originalEmail = technician.email;
-    const originalHash = technician.passwordHash;
     const oldAccessToken = generateTokens(technician).accessToken;
     const path = `/api/v1/admin/tenants/${owner.companyId}/users/${technician.id}`;
 
