@@ -79,7 +79,6 @@ function mapUserRow(row: any): UserRecord {
     isActive: Boolean(row.isActive),
     isBanned: Boolean(row.isBanned),
     banReason: typeof row.banReason === "string" && row.banReason ? row.banReason : null,
-    isDeleted: Boolean(row.isDeleted),
     provider: row.provider as "local" | "google",
     emailConfirmed: Boolean(row.emailConfirmed),
     phoneNumber: row.phoneNumber || "",
@@ -920,7 +919,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
 
   public async findUserByEmail(email: string): Promise<UserRecord | null> {
     const res = await this.pool.query(
-      'SELECT * FROM users WHERE email = $1 AND COALESCE("isDeleted", FALSE) = FALSE LIMIT 1',
+      'SELECT * FROM users WHERE email = $1 LIMIT 1',
       [normalizeEmail(email)],
     );
     return res.rows[0] ? mapUserRow(res.rows[0]) : null;
@@ -1971,7 +1970,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
 
   public async getGlobalStats(): Promise<any> {
     const tenants = await this.pool.query("SELECT COUNT(*) FROM companies");
-    const users = await this.pool.query('SELECT COUNT(*) FROM users WHERE COALESCE("isDeleted", FALSE) = FALSE');
+    const users = await this.pool.query('SELECT COUNT(*) FROM users ');
     const reports = await this.pool.query("SELECT COUNT(*) FROM reports");
     const customers = await this.pool.query("SELECT COUNT(*) FROM customers");
 
@@ -2140,7 +2139,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
       const companyLock = await client.query("SELECT id FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
       if (!companyLock.rows[0]) return null;
       const targetResult = await client.query(
-        'SELECT * FROM users WHERE id = $1 AND "companyId" = $2 AND COALESCE("isDeleted", FALSE) = FALSE FOR UPDATE',
+        'SELECT * FROM users WHERE id = $1 AND "companyId" = $2 FOR UPDATE',
         [userId, companyId],
       );
       if (!targetResult.rows[0]) return null;
@@ -2150,7 +2149,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
       }
       if (isBanned && target.isActive && (target.role === "owner" || target.role === "admin")) {
         const admins = await client.query(
-          'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = TRUE AND COALESCE("isDeleted", FALSE) = FALSE AND COALESCE("isBanned", FALSE) = FALSE AND role IN (\'owner\', \'admin\')',
+          'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = TRUE AND COALESCE("isBanned", FALSE) = FALSE AND role IN (\'owner\', \'admin\')',
           [companyId, userId],
         );
         if (Number(admins.rows[0]?.count || 0) === 0) {
@@ -2189,7 +2188,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
         const companyLock = await client.query("SELECT id FROM companies WHERE id = $1 FOR UPDATE", [companyId]);
         if (!companyLock.rows[0]) return "not_found";
         const targetResult = await client.query(
-          'SELECT * FROM users WHERE id = $1 AND "companyId" = $2 AND COALESCE("isDeleted", FALSE) = FALSE FOR UPDATE',
+          'SELECT * FROM users WHERE id = $1 AND "companyId" = $2 FOR UPDATE',
           [userId, companyId],
         );
         if (!targetResult.rows[0]) return "not_found";
@@ -2202,7 +2201,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
           (target.role === "owner" || target.role === "admin")
         ) {
           const admins = await client.query(
-            'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = TRUE AND COALESCE("isBanned", FALSE) = FALSE AND COALESCE("isDeleted", FALSE) = FALSE AND role IN (\'owner\', \'admin\')',
+            'SELECT COUNT(*)::int AS count FROM users WHERE "companyId" = $1 AND id <> $2 AND "isActive" = TRUE AND COALESCE("isBanned", FALSE) = FALSE AND role IN (\'owner\', \'admin\')',
             [companyId, userId],
           );
           if (Number(admins.rows[0]?.count || 0) === 0) return "last_admin";
@@ -2243,7 +2242,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
 
   public async getUsersByCompany(companyId: string): Promise<UserRecord[]> {
     const res = await this.pool.query(
-      `SELECT * FROM users WHERE "companyId" = $1 AND role != 'superadmin' AND COALESCE("isDeleted", FALSE) = FALSE ORDER BY "createdAt" ASC`,
+      `SELECT * FROM users WHERE "companyId" = $1 AND role != 'superadmin' ORDER BY "createdAt" ASC`,
       [companyId],
     );
     return res.rows.map(mapUserRow);
@@ -2261,7 +2260,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
     if (!companyId) throw new Error("DB_CONTRACT_ERROR: missing companyId in getUsersByIdsAndCompany");
     if (userIds.length === 0) return [];
     const res = await this.pool.query(
-      `SELECT * FROM users WHERE "companyId" = $1 AND id = ANY($2::varchar[]) AND COALESCE("isDeleted", FALSE) = FALSE`,
+      `SELECT * FROM users WHERE "companyId" = $1 AND id = ANY($2::varchar[])`,
       [companyId, [...new Set(userIds)]],
     );
     return res.rows.map(mapUserRow);
@@ -2575,7 +2574,7 @@ export class PostgresAdapter implements IDatabaseAdapter {
   }
 
   public async countAdminOwnersByCompany(companyId: string, excludeUserId?: string): Promise<number> {
-    let sql = `SELECT COUNT(*) FROM users WHERE "companyId" = $1 AND role IN ('owner', 'admin') AND "isActive" = true AND COALESCE("isBanned", FALSE) = FALSE AND COALESCE("isDeleted", FALSE) = FALSE`;
+    let sql = `SELECT COUNT(*) FROM users WHERE "companyId" = $1 AND role IN ('owner', 'admin') AND "isActive" = true AND COALESCE("isBanned", FALSE) = FALSE`;
     const params: any[] = [companyId];
 
     if (excludeUserId) {
