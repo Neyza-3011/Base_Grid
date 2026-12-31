@@ -105,7 +105,7 @@ type GlobalStats = {
 
 type AdminAuditEvent = {
   id: string | number;
-  actor_user_id: string;
+  actor_user_id: string | null;
   action: string;
   target_type: string;
   target_id: string;
