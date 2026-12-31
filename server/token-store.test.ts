@@ -280,7 +280,7 @@ describe("Redis token revocation failure handling", () => {
       status: "ready",
       eval: vi.fn(),
       keys: vi.fn(async (pattern: string) => {
-        const regex = new RegExp("^" + pattern.replace(/\\*/g, ".*") + "$");
+        const regex = new RegExp("^" + pattern.replace(/\*/g, ".*") + "$");
         return [...redisKeys].filter((key) => regex.test(key));
       }),
       del: vi.fn(async (...keys: string[]) => {
