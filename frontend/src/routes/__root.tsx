@@ -15,6 +15,7 @@ import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import { Analytics } from "@vercel/analytics/react";
 import { getSafePerformanceRoute } from "@/lib/performance-route";
 
 function NotFoundComponent() {
@@ -137,6 +138,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <SpeedInsights route={getSafePerformanceRoute(pathname)} />
+      <Analytics />
       <Outlet />
       <Toaster
         theme="dark"
