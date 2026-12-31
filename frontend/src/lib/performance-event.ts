@@ -16,7 +16,9 @@ type PerformanceEvent = {
  * Strip query strings, fragments, and dynamic path segments from telemetry URLs.
  * Authentication, invitation, admin, and billing routes are excluded entirely.
  */
-export function sanitizePerformanceEvent<T extends PerformanceEvent>(event: T): T | null {
+export function sanitizePerformanceEvent<T extends PerformanceEvent>(
+  event: T,
+): (Omit<T, "url"> & { url: string }) | null {
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(event.url);
