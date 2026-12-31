@@ -284,8 +284,10 @@ export class ProductionEmailService implements IEmailService {
   }
 
   public async sendVerificationEmail(to: string, token: string, fullName?: string): Promise<{ success: boolean; error?: string }> {
-    const frontendUrl = config.FRONTEND_URL || "https://app.basegrid.io";
-    const verificationUrl = `${frontendUrl}/verify-email?token=${token}`;
+    const frontendUrl = process.env.FRONTEND_URL || config.FRONTEND_URL || "https://app.basegrid.io";
+    const verificationUrlObject = new URL("/verify-email", frontendUrl);
+    verificationUrlObject.searchParams.set("token", token);
+    const verificationUrl = verificationUrlObject.toString();
     const rawName = fullName ? fullName.trim() : "Gentile Utente";
     const safeName = escapeHtml(rawName);
     const safeVerificationUrl = escapeHtml(verificationUrl);
