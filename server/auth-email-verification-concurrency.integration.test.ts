@@ -67,4 +67,20 @@ describePostgres("PostgreSQL email-verification token concurrency", () => {
     );
     expect(stored.rows[0]).toEqual({ emailConfirmed: true, consumed: true });
   });
+  it("does not confirm an account when a verification token is unknown", async () => {
+    const created = await adapter!.createUser({
+      email: "verify-invalid-" + randomUUID() + "@example.test",
+      fullName: "Invalid Verification Token",
+      password: "Initial-password-123!",
+      companyName: "Invalid Verification Token Test",
+    });
+    await testPool!.query('UPDATE users SET "emailConfirmed" = false WHERE id = $1', [created.user.id]);
+
+    const result = await adapter!.verifyEmailWithToken("unknown-" + randomUUID());
+
+    expect(result).toMatchObject({ success: false });
+    const stored = await testPool!.query('SELECT "emailConfirmed" FROM users WHERE id = $1', [created.user.id]);
+    expect(stored.rows[0]).toEqual({ emailConfirmed: false });
+  });
+
 });
